@@ -1,0 +1,21 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "nome": "Centro (EXEMPLO - substituir pelo arquivo oficial)" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-50.4000, -26.1850], [-50.3800, -26.1850], [-50.3800, -26.1680], [-50.4000, -26.1680], [-50.4000, -26.1850]]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "nome": "Norte (EXEMPLO - substituir pelo arquivo oficial)" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-50.4000, -26.1680], [-50.3800, -26.1680], [-50.3800, -26.1500], [-50.4000, -26.1500], [-50.4000, -26.1680]]]
+      }
+    }
+  ]
+}

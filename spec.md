@@ -197,7 +197,7 @@ Projeto_Virgiraiva/
 │   │   ├── migrations/            # arquivos SQL numerados, executados em ordem
 │   │   │   ├── 001_criar_tabelas.sql
 │   │   │   └── 002_status_padrao.sql
-│   │   ├── bairros.geojson        # polígonos dos bairros de Canoinhas (fornecido pela Prefeitura)
+│   │   ├── bairros.geojson        # polígonos dos bairros de Canoinhas (extraídos do CIGA Geo de Canoinhas, RN09)
 │   │   └── vigiraiva.sqlite       # gerado; NÃO versionar
 │   │
 │   ├── storage/
@@ -343,6 +343,7 @@ Regras da estrutura:
 
 ### RN09 - Identificação do bairro (nova)
 
+- **Fonte oficial dos dados geográficos:** os polígonos dos bairros, o limite do município e qualquer outra camada de geolocalização usada pelo sistema devem ser obtidos do **CIGA Geo de Canoinhas** (portal de geoprocessamento do município, mantido pelo CIGA: https://canoinhas.geo.ciga.sc.gov.br/externo). Não usar dados de outras fontes (OpenStreetMap, IBGE, desenhos manuais) para os bairros. Se a camada vier em outro formato ou sistema de coordenadas (ex.: Shapefile, SIRGAS 2000 / UTM), converter para GeoJSON em latitude/longitude (WGS84) antes de importar, mantendo o nome do bairro na propriedade `nome`.
 - Ao criar ou alterar a localização de um registro, o `GeoService` verifica em qual polígono de `bairro` o ponto está (algoritmo ray casting, suportando `Polygon` e `MultiPolygon`).
 - Se o ponto não estiver em nenhum bairro, `bairro_id` fica `NULL` e o registro aparece como "Bairro não identificado". Usuários autenticados podem corrigir o bairro manualmente.
 - Coordenadas fora da caixa limite do município (definida em `config.php`) são **rejeitadas** com mensagem clara.
