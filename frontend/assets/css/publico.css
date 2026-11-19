@@ -1,0 +1,189 @@
+/*
+ * Área pública: página inicial e formulário anônimo.
+ * Pensada para o cidadão que abre pelo celular pela primeira vez.
+ */
+
+/* === Estrutura === */
+.publico {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.publico__topo {
+    border-bottom: var(--borda) solid var(--cor-borda);
+    background: var(--cor-superficie);
+}
+
+.publico__topo-interno,
+.publico__conteudo,
+.publico__rodape-interno {
+    width: 100%;
+    max-width: var(--largura-formulario);
+    margin: 0 auto;
+    padding-left: var(--esp-4);
+    padding-right: var(--esp-4);
+}
+
+.publico__topo-interno {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    padding-top: var(--esp-3);
+    padding-bottom: var(--esp-3);
+}
+
+.marca {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-2);
+    color: var(--cor-texto);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: var(--tamanho-medio);
+}
+
+.marca:hover {
+    color: var(--cor-texto);
+}
+
+.marca svg {
+    width: 2rem;
+    height: 2rem;
+    color: var(--cor-destaque);
+}
+
+.marca__parceiros {
+    font-size: var(--tamanho-pequeno);
+    color: var(--cor-texto-suave);
+    text-align: right;
+}
+
+.publico__conteudo {
+    flex: 1;
+    padding-top: var(--esp-8);
+    padding-bottom: var(--esp-12);
+}
+
+.publico__rodape {
+    border-top: var(--borda) solid var(--cor-borda);
+    font-size: var(--tamanho-pequeno);
+    color: var(--cor-texto-suave);
+}
+
+.publico__rodape-interno {
+    display: grid;
+    gap: var(--esp-2);
+    padding-top: var(--esp-4);
+    padding-bottom: var(--esp-6);
+}
+
+/* === Página inicial === */
+.chamada {
+    display: grid;
+    gap: var(--esp-4);
+    margin-bottom: var(--esp-8);
+}
+
+.chamada__titulo {
+    font-size: var(--tamanho-destaque);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+}
+
+.chamada__texto {
+    font-size: var(--tamanho-medio);
+    color: var(--cor-texto-suave);
+}
+
+.escolhas {
+    display: grid;
+    gap: var(--esp-3);
+    margin-bottom: var(--esp-8);
+}
+
+.escolha {
+    justify-content: flex-start;
+    text-align: left;
+}
+
+.escolha svg {
+    width: 2rem;
+    height: 2rem;
+}
+
+.escolha__textos {
+    display: grid;
+    gap: var(--esp-1);
+}
+
+.escolha__detalhe {
+    font-size: var(--tamanho-pequeno);
+    font-weight: 400;
+    opacity: 0.9;
+}
+
+/* === Formulário público === */
+.cabecalho-formulario {
+    display: grid;
+    gap: var(--esp-2);
+    margin-bottom: var(--esp-6);
+}
+
+.voltar {
+    justify-self: start;
+    font-size: var(--tamanho-pequeno);
+}
+
+.secao-local {
+    display: grid;
+    gap: var(--esp-3);
+}
+
+.secao-local__status {
+    font-size: var(--tamanho-pequeno);
+    color: var(--cor-texto-suave);
+}
+
+/* === Tela de sucesso === */
+.sucesso {
+    display: grid;
+    gap: var(--esp-6);
+    justify-items: center;
+    text-align: center;
+}
+
+.sucesso__icone {
+    width: 4rem;
+    height: 4rem;
+    color: var(--cor-sucesso);
+}
+
+.protocolo {
+    display: grid;
+    gap: var(--esp-2);
+    width: 100%;
+    padding: var(--esp-6) var(--esp-4);
+    border: var(--borda) solid var(--cor-borda-forte);
+    border-radius: var(--raio-grande);
+    background: var(--cor-superficie);
+}
+
+.protocolo__rotulo {
+    color: var(--cor-texto-suave);
+}
+
+.protocolo__numero {
+    font-family: var(--fonte-mono);
+    font-size: var(--tamanho-protocolo);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.1;
+}
+
+@media (min-width: 40rem) {
+    .escolhas {
+        grid-template-columns: 1fr 1fr;
+    }
+}

@@ -1,0 +1,3 @@
+# Proteção extra para Apache: nada dentro de backend/ é acessível diretamente.
+# A API é exposta apenas pelo alias /api -> backend/public/index.php (veja o README).
+Require all denied

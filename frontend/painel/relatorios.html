@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Relatórios | Painel Vigiraiva</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/variaveis.css">
+    <link rel="stylesheet" href="/assets/css/base.css">
+    <link rel="stylesheet" href="/assets/css/componentes.css">
+    <link rel="stylesheet" href="/assets/css/painel.css">
+</head>
+<body class="painel">
+<a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+<header id="menu-painel"></header>
+<main id="conteudo" class="painel__conteudo" tabindex="-1">
+    <div class="painel__cabecalho">
+        <div class="painel__titulo-grupo">
+            <h1 id="titulo-pagina">Relatórios e indicadores</h1>
+            <p class="painel__subtitulo">Somente registros com status que contabiliza entram nas estatísticas e no relatório.</p>
+        </div>
+    </div>
+    <div id="aviso-pagina" aria-live="polite"></div>
+    <div id="filtros"></div>
+    <section class="secao nao-imprimir" aria-labelledby="titulo-indicadores">
+        <h2 id="titulo-indicadores">Indicadores</h2>
+        <div id="indicadores"></div>
+    </section>
+    <section class="secao nao-imprimir" aria-labelledby="titulo-campos">
+        <h2 id="titulo-campos">Montar relatório</h2>
+        <form id="formulario-relatorio" class="formulario" novalidate></form>
+    </section>
+    <section class="secao" id="resultado-relatorio" aria-live="polite"></section>
+</main>
+<script type="module" src="/assets/js/paginas/relatorios.js"></script>
+</body>
+</html>

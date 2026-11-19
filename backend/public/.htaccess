@@ -1,0 +1,8 @@
+# A pasta public/ é a única liberada: todas as requisições vão para index.php.
+Require all granted
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>

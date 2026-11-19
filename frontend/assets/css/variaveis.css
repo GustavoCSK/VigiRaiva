@@ -1,0 +1,106 @@
+/*
+ * Variáveis de design do Vigiraiva.
+ * Toda cor, espaçamento, raio, fonte e duração usada no CSS vem daqui.
+ * Ritmo de espaçamento: múltiplos de 4px.
+ */
+
+/* === Tema claro (padrão) === */
+:root {
+    color-scheme: light;
+
+    --cor-fundo: #f6f4ef;
+    --cor-superficie: #ffffff;
+    --cor-superficie-2: #efece5;
+    --cor-texto: #1d1b18;
+    --cor-texto-suave: #5c5850;
+    --cor-borda: #d9d4c9;
+    --cor-borda-forte: #b3ad9f;
+
+    --cor-destaque: #0d5b4b;
+    --cor-destaque-hover: #0a4a3d;
+    --cor-destaque-texto: #ffffff;
+    --cor-destaque-fundo: #e2efe9;
+
+    --cor-perigo: #a3201b;
+    --cor-perigo-hover: #861a16;
+    --cor-perigo-texto: #ffffff;
+    --cor-perigo-fundo: #f8e6e4;
+
+    --cor-aviso: #8a5a00;
+    --cor-aviso-fundo: #fbf0d9;
+    --cor-sucesso: #1f6b3a;
+    --cor-sucesso-fundo: #e3f1e7;
+
+    --cor-foco: #0d5b4b;
+    --cor-sombra: rgba(29, 27, 24, 0.12);
+    --cor-veu: rgba(29, 27, 24, 0.45);
+
+    /* Espaçamentos (ritmo de 4px) */
+    --esp-1: 0.25rem;
+    --esp-2: 0.5rem;
+    --esp-3: 0.75rem;
+    --esp-4: 1rem;
+    --esp-5: 1.25rem;
+    --esp-6: 1.5rem;
+    --esp-8: 2rem;
+    --esp-10: 2.5rem;
+    --esp-12: 3rem;
+    --esp-16: 4rem;
+
+    /* Tipografia: fonte do sistema (sem fontes externas, por privacidade e CSP) */
+    --fonte: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --fonte-mono: ui-monospace, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+    --tamanho-pequeno: 0.875rem;
+    --tamanho-base: 1rem;
+    --tamanho-medio: 1.125rem;
+    --tamanho-grande: 1.5rem;
+    --tamanho-titulo: 2rem;
+    --tamanho-destaque: 2.5rem;
+    --tamanho-protocolo: 3.5rem;
+    --altura-linha: 1.5;
+
+    /* Formas e movimento */
+    --raio-pequeno: 6px;
+    --raio: 10px;
+    --raio-grande: 16px;
+    --borda: 1px;
+    --alvo-toque: 44px;
+    --duracao: 150ms;
+    --largura-conteudo: 72rem;
+    --largura-formulario: 40rem;
+    --largura-menu: 15rem;
+}
+
+/* === Tema escuro (segue o sistema) === */
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+
+        --cor-fundo: #161513;
+        --cor-superficie: #201f1c;
+        --cor-superficie-2: #2a2925;
+        --cor-texto: #ece9e2;
+        --cor-texto-suave: #b0aba0;
+        --cor-borda: #3a3833;
+        --cor-borda-forte: #57544c;
+
+        --cor-destaque: #5fc2a8;
+        --cor-destaque-hover: #7fd3bd;
+        --cor-destaque-texto: #0b1f1a;
+        --cor-destaque-fundo: #173a31;
+
+        --cor-perigo: #f08a82;
+        --cor-perigo-hover: #f5a59f;
+        --cor-perigo-texto: #2a0b09;
+        --cor-perigo-fundo: #3d1b19;
+
+        --cor-aviso: #e8b65a;
+        --cor-aviso-fundo: #3a2e15;
+        --cor-sucesso: #7fcf98;
+        --cor-sucesso-fundo: #1b3324;
+
+        --cor-foco: #5fc2a8;
+        --cor-sombra: rgba(0, 0, 0, 0.4);
+        --cor-veu: rgba(0, 0, 0, 0.6);
+    }
+}
