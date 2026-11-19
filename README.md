@@ -5,7 +5,9 @@ Sistema de registro georreferenciado de cães errantes e de agressões/mordidas 
 - **Área pública** (`/`): o cidadão registra, sem login e de forma anônima, um cão avistado ou uma agressão, com local (GPS ou mapa), características do animal e fotos. Ao final recebe um número de protocolo.
 - **Painel da equipe** (`/painel/`): alertas de agressão (lidos e não lidos por usuário), mapa de pontos e de calor, fila de triagem com status, aba Saúde, animais e matilhas, indicadores, relatórios (tela/PDF e CSV), cadastro de status e de usuários.
 
-Documentos do projeto: `prd.md` (requisitos), `spec.md` (especificação técnica), `PROGRESSO.md` (estado e decisões) e `INSTALACAO.md` (guia passo a passo).
+**Para rodar no Windows pela primeira vez, siga o [PASSO-A-PASSO.md](PASSO-A-PASSO.md).**
+
+Documentos do projeto: `prd.md` (requisitos), `spec.md` (especificação técnica), `PROGRESSO.md` (estado e decisões) e `INSTALACAO.md` (instalação detalhada e produção).
 
 ## Requisitos
 
