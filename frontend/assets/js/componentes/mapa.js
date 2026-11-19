@@ -37,7 +37,10 @@ export function criarMapa(elemento, { centro = CENTRO_PADRAO, zoom = ZOOM_PADRAO
     const L = leaflet();
     const mapa = L.map(elemento, { center: centro, zoom, scrollWheelZoom: true });
     mapa.attributionControl.setPrefix(false);
-    L.tileLayer(URL_TILES, { maxZoom: 19, attribution: ATRIBUICAO }).addTo(mapa);
+    // As páginas usam Referrer-Policy "no-referrer", mas a política de uso dos
+    // servidores do OpenStreetMap recusa (403) imagens pedidas sem Referer.
+    // "origin" envia só o endereço do site, nunca a página nem dados do usuário.
+    L.tileLayer(URL_TILES, { maxZoom: 19, attribution: ATRIBUICAO, referrerPolicy: 'origin' }).addTo(mapa);
     return mapa;
 }
 
