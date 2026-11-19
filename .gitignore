@@ -7,9 +7,6 @@ backend/storage/fotos/
 backend/storage/logs/*
 !backend/storage/logs/.gitkeep
 
-# Bairros reais (importados localmente)
-backend/database/bairros.geojson
-
 # Editor / SO
 .vscode/
 .idea/

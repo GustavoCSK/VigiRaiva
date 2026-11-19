@@ -128,15 +128,19 @@ Todos os comandos abaixo são rodados **na pasta raiz do projeto**. No Windows, 
 
 2. Importar os bairros.
 
-   > **Fonte dos dados:** os dados de geolocalização (polígonos dos bairros e limite do município) devem ser retirados do **CIGA Geo de Canoinhas**, o portal de geoprocessamento do município mantido pelo CIGA: https://canoinhas.geo.ciga.sc.gov.br/externo. Exporte a camada de bairros de lá. Se ela vier como Shapefile ou em outro sistema de coordenadas (ex.: SIRGAS 2000 / UTM), converta para GeoJSON em latitude/longitude (WGS84), por exemplo com o QGIS (botão direito na camada > Exportar > Salvar feições como > formato GeoJSON, SRC EPSG:4326). Garanta que cada bairro tenha a propriedade `nome`.
+   O projeto já traz `backend/database/bairros.geojson` com os **15 bairros oficiais do CIGA Geo de Canoinhas** (camada `canoinhas:bairro`, obtida em 18/11/2026). Basta rodar:
 
-   - Com o arquivo do CIGA Geo salvo como `backend/database/bairros.geojson`:
+   ```powershell
+   .\php-dev.cmd backend\bin\importar-bairros.php
+   ```
 
-     ```powershell
-     .\php-dev.cmd backend\bin\importar-bairros.php
-     ```
+   > **Fonte dos dados:** os dados de geolocalização devem vir do **CIGA Geo de Canoinhas** (https://canoinhas.geo.ciga.sc.gov.br/externo), mantido pelo CIGA. O serviço WFS do portal está desligado, então o arquivo foi gerado pelo WMS público do GeoServer, que devolve a camada como vetores em KML (sem simplificação), depois convertida para GeoJSON com a propriedade `nome`:
+   >
+   > `https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?service=WMS&version=1.1.1&request=GetMap&layers=canoinhas:bairro&styles=&srs=EPSG:4326&bbox=-50.9,-26.7,-49.8,-25.8&width=2048&height=2048&format=application/vnd.google-earth.kml%2Bxml&format_options=mode:download;kmscore:100;kmattr:true`
+   >
+   > Se a Prefeitura alterar os bairros, baixe de novo por esse endereço (ou exporte a camada pelo QGIS em GeoJSON, SRC EPSG:4326), salve como `backend/database/bairros.geojson` e rode o importador outra vez. A caixa limite do município em `backend/config/config.php` foi calculada a partir da camada `canoinhas:limite_municipal` do mesmo serviço.
 
-   - Só para testar, enquanto o arquivo oficial não chega (2 bairros fictícios no centro):
+   - Só para testes, existe também um arquivo com 2 bairros fictícios:
 
      ```powershell
      .\php-dev.cmd backend\bin\importar-bairros.php backend\database\bairros.exemplo.geojson
@@ -160,11 +164,14 @@ Todos os comandos abaixo são rodados **na pasta raiz do projeto**. No Windows, 
 .\iniciar.cmd
 ```
 
-Abra http://localhost:8000 no navegador. Para usar outra porta: `.\iniciar.cmd 8080`.
+Abra no navegador:
 
-Para parar, use `Ctrl+C` no terminal.
+- http://localhost:8000: área pública (registro anônimo);
+- http://localhost:8000/painel/login.html: painel da equipe (entre com o administrador criado no passo 5.3).
 
-> **Situação atual:** o backend (API) está pronto, mas as páginas do frontend ainda não foram criadas (veja `PROGRESSO.md`). Por enquanto, a raiz do site mostra "Página não encontrada". Para conferir se a API está no ar, abra http://localhost:8000/api/opcoes: deve aparecer um JSON com as opções dos formulários.
+Para usar outra porta: `.\iniciar.cmd 8080`. Para parar, use `Ctrl+C` no terminal.
+
+Para conferir só a API, abra http://localhost:8000/api/opcoes: deve aparecer um JSON com as opções dos formulários.
 
 ### Testar no celular na mesma rede
 

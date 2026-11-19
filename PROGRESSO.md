@@ -13,10 +13,10 @@
 | Backend (API PHP + SQLite) | **Concluído e testado** (40 de 40 verificações automáticas passaram) |
 | Banco de dados (migrations, scripts de linha de comando) | **Concluído e testado** |
 | Bibliotecas do mapa (Leaflet 1.9.4 + Leaflet.heat 0.2.0) | **Baixadas** em `frontend/assets/vendor/` |
-| Frontend (HTML, CSS, JS) | **Não iniciado.** Nenhum arquivo de `frontend/` foi criado além de `vendor/` |
-| `README.md` e `.gitignore` | **Pendentes** |
+| Frontend (HTML, CSS, JS) | **Concluído e testado no navegador** (Edge, computador e celular; ver seção 4.2) |
+| `README.md` e `.gitignore` | **Concluídos** |
 
-As fases 1 a 10 da seção 12 do spec estão prontas **no lado do backend**. O que falta é todo o lado do frontend dessas fases e a fase 11 (acabamento).
+As fases 1 a 11 da seção 12 do spec estão prontas. Os bairros oficiais do CIGA Geo já estão no projeto (`backend/database/bairros.geojson`). O que falta para entrar em produção está na seção 5: a publicação em servidor com HTTPS.
 
 ---
 
@@ -45,6 +45,7 @@ Estrutura igual à seção 3 do spec. Arquivos criados:
 - `app/Services/`: todos os do spec + `UsuarioService`
 - `app/Controllers/`: todos os 14 do spec
 - `database/migrations/001_criar_tabelas.sql` e `002_status_padrao.sql`
+- `database/bairros.geojson`: **15 bairros oficiais do CIGA Geo** (camada `canoinhas:bairro`, obtida em 18/11/2026 pelo WMS público em KML, pois o WFS do portal está desligado). A caixa `limites_municipio` do `config.php` foi recalculada pela camada `canoinhas:limite_municipal`: a anterior (`min_lat -26.55`) cortava o sul do município, que vai até -26.61.
 - `database/bairros.exemplo.geojson`: **2 bairros fictícios** (retângulos no centro de Canoinhas), só para teste
 - `bin/migrar.php`, `bin/criar-admin.php`, `bin/importar-bairros.php`
 
@@ -52,12 +53,14 @@ Todas as rotas da seção 7 do spec estão implementadas em `backend/routes/api.
 
 ### 2.3 Frontend (`frontend/`)
 
-Só existe `frontend/assets/vendor/`:
+Segue a seção 8 do spec.
 
-```
-frontend/assets/vendor/leaflet/leaflet.js, leaflet.css, images/*.png
-frontend/assets/vendor/leaflet-heat/leaflet-heat.js
-```
+- **Páginas públicas:** `index.html` (estática, sem script) e `registrar.html`.
+- **Painel (`painel/`):** `login`, `inicio`, `mapa`, `registros`, `registro`, `novo-registro`, `animais`, `animal`, `matilhas`, `relatorios`, `status`, `usuarios`. Cada uma tem um script com o mesmo nome em `assets/js/paginas/`.
+- **CSS (`assets/css/`):** `variaveis.css` (cores, espaçamentos, tema escuro), `base.css`, `componentes.css`, `publico.css`, `painel.css` (inclui `@media print` do relatório).
+- **JS core:** `api.js`, `sessao.js`, `dom.js`, `formatadores.js`, `opcoes.js`.
+- **JS componentes:** `mapa.js`, `seletor-local.js`, `upload-fotos.js`, `filtros.js`, `tabela.js`, `alertas.js`, `menu-painel.js`, e os extras `campos.js`, `dialogo.js`, `formulario-registro.js`.
+- `assets/img/icone.svg` (ícone do site).
 
 ---
 
@@ -84,6 +87,14 @@ Atualize o `spec.md` com estes pontos se quiser manter o spec como fonte única.
     - `/registros/{id}` traz `fotos` (lista de `{id, numero, nome_arquivo}`), `avaliacao` (ou `null`) e `historico`.
     - A imagem de cada foto é `GET /api/fotos/{id}` (exige login; funciona direto em `<img src>` porque usa o cookie da sessão).
 
+15. **Decisões do frontend:**
+    - As **estatísticas** (`/api/estatisticas`) aparecem em `relatorios.html` como "Indicadores", com os mesmos filtros do relatório; não foi criada uma página separada.
+    - `animal.html` sem `?id=` é a tela de **cadastro de novo animal**.
+    - Os filtros de cada página ficam guardados na aba do navegador (`sessionStorage`); os atalhos do início ("Ver fila", "Ver agressões") abrem a lista já filtrada.
+    - A edição de registro envia **JSON** (o PHP só lê `multipart` em POST). No seletor de bairro, "Manter ou identificar pelo mapa" não envia `bairro_id`; "Bairro não identificado" envia vazio.
+    - Na aba Saúde, "Vacinado?" mostra só Sim/Não (PRD); "Em andamento" aparece apenas se já estiver gravado.
+    - A conferência dos campos obrigatórios é feita também no navegador, antes do envio, para não mandar as fotos à toa.
+
 ---
 
 ## 4. Testes realizados
@@ -106,46 +117,28 @@ O script de teste usado (`testar-api.sh`, com `curl`) ficou na pasta temporária
 
 > **Nenhum banco foi criado dentro do projeto.** Na nova máquina, siga o `INSTALACAO.md` para criar o banco e o primeiro administrador.
 
+### 4.2 Testes do frontend (18/11/2026)
+
+Feitos com o Edge em modo headless, comandado pelo protocolo DevTools, contra um banco de teste temporário (fora do projeto), com PHP 8.5.12. **Nenhum erro de JavaScript nem violação de CSP** em nenhuma página. Verificado:
+
+- Formulário público no celular: GPS preenche o local, erros aparecem por campo e somem ao corrigir, "Quantos cães?" só com "Em grupo = Sim", miniaturas com remoção, envio com fotos, protocolo `0001` em destaque, **nenhum cookie** criado.
+- Login (senha errada mostra a mensagem genérica), redirecionamento para o login sem sessão e retorno para a página pedida, logout.
+- Início: cartões-resumo e alerta não lido; marcar como lido some o selo do menu só para quem marcou (o agente continuou com o alerta não lido).
+- Registro: abas, foto protegida carregando, aba Saúde com várias lesões (registro passou de Pendente a Validado), histórico, troca de status com observação, edição de dados, criação de animal a partir do registro.
+- Animais (cadastro manual e edição), matilha com dois animais, status novo, usuário novo (com erro de senha curta exibido no campo), cadastro interno (protocolo `0003`, já Validado).
+- Mapa: marcadores, contornos dos bairros, modo calor só com agressões que contam.
+- Relatórios: indicadores, relatório na tela com todos os campos, erro ao gerar sem campos.
+- Agente: menu sem Status e Usuários, página de usuários bloqueada, aba Saúde só para leitura.
+- Menu do celular abrindo e fechando.
+
+**Não testado no navegador:** o download do CSV (o endpoint já tinha sido testado no backend) e o GPS de um celular real (exige HTTPS fora do `localhost`).
+
 ---
 
 ## 5. Próximos passos (o que falta)
 
-### 5.1 Frontend: arquivos a criar
-
-Siga a seção 8 do spec. Lista completa:
-
-**CSS** (`frontend/assets/css/`): `variaveis.css`, `base.css`, `componentes.css`, `publico.css`, `painel.css` (incluir `@media print` para o relatório).
-
-**JS core** (`frontend/assets/js/core/`): `api.js`, `sessao.js`, `dom.js`, `formatadores.js`. Sugestão: um `opcoes.js` que busca e guarda `/api/opcoes`.
-
-**JS componentes** (`frontend/assets/js/componentes/`): `mapa.js`, `seletor-local.js`, `upload-fotos.js`, `filtros.js`, `tabela.js`, `alertas.js`, `menu-painel.js`. Sugestão: um `formulario-registro.js` compartilhado entre `registrar.html` e `painel/novo-registro.html`.
-
-**Páginas:** `index.html`, `registrar.html` e, em `painel/`: `login`, `inicio`, `mapa`, `registros`, `registro`, `novo-registro`, `animais`, `animal`, `matilhas`, `relatorios`, `status`, `usuarios`. Um script por página em `assets/js/paginas/` com o mesmo nome.
-
-### 5.2 Direção visual já definida (não chegou a ser gravada)
-
-- **Tom:** serviço público de saúde, calmo e confiável; cidadão de primeira viagem no celular, equipe usando no dia a dia.
-- **Cores:** fundo branco quente `#f6f4ef`, texto quase preto `#1d1b18`, **uma única cor de destaque** verde-petróleo `#0d5b4b` (hover `#0a4a3d`), perigo `#a3201b`; tema escuro via `prefers-color-scheme`. Todas as cores, espaçamentos (ritmo de 4px), raios e durações como variáveis CSS em `variaveis.css`.
-- **Tipografia:** fonte do sistema (sem Google Fonts, por privacidade e pela CSP); título de destaque com 2,5rem (2,5x o corpo).
-- **Página inicial:** o botão "Houve uma agressão/mordida" tem o peso visual principal (preenchido); "Avistei um cão" é secundário.
-- **Formulário público:** opções (porte, agressivo, condição, em grupo) como botões grandes de rádio, não como `<select>`; "Quantos cães?" aparece só com "Em grupo = Sim"; protocolo exibido grande na tela de sucesso, com botão de copiar.
-- **Regras de interface:** layout pensado primeiro para celular (`min-width` para telas maiores); sem emoji; sem travessão nos textos da interface; avisos com borda fina em todos os lados + ícone + texto (sem barra colorida só de um lado); ícones como SVG inline com `currentColor`; botão de excluir sempre na cor de perigo (inclusive no diálogo de confirmação); confirmações com `<dialog>`.
-
-### 5.3 Cuidados técnicos no frontend
-
-- **CSP:** o `router.php` envia `style-src 'self'` e `script-src 'self'`. Ou seja: **nada de `<style>`, `style="..."` ou `<script>` inline nas páginas**. Use arquivos `.css`/`.js`. Alterar estilo pelo JS com `elemento.style.x = ...` é permitido. Os tiles do mapa vêm de `https://tile.openstreetmap.org` (já liberado na CSP); mostre a atribuição do OpenStreetMap.
-- **CSRF:** depois do login (ou de `GET /api/auth/eu`), guarde `csrf_token` e envie no cabeçalho `X-CSRF-Token` em todo POST, PUT, PATCH e DELETE do painel.
-- **Formulário público:** enviar `multipart/form-data` com `fotos[]`, o campo-isca oculto `site` (vazio) e `preenchido_em_ms` (tempo desde que a página abriu). A página pública não pode criar cookie nem carregar script de terceiros.
-- **Erros:** a API devolve `erro.campos` com a mensagem de cada campo; o campo de localização chama `localizacao`.
-- **Segurança:** nunca usar `innerHTML` com dados vindos da API (`textContent` ou helpers de `dom.js`).
-- **Padrões do mapa:** centro `-26.1766, -50.3900`, zoom 13; padrão da lista e do mapa: últimos 30 dias, todos os status exceto Rejeitado. O mapa de calor usa só agressões com status que contabiliza (`status_contabiliza = 1`).
-
-### 5.4 Depois do frontend
-
-1. `README.md` na raiz (o spec 11.3 diz o que ele deve conter; boa parte já está no `INSTALACAO.md`).
-2. `.gitignore`: ignorar `backend/database/*.sqlite*`, `backend/storage/fotos/*`, `backend/storage/logs/*`.
-3. Testar no navegador (celular e computador) os critérios de aceite da seção 13 do spec.
-4. Substituir `bairros.exemplo.geojson` pelos dados oficiais de bairros **retirados do CIGA Geo de Canoinhas** (https://canoinhas.geo.ciga.sc.gov.br/externo), que é a fonte obrigatória dos dados de geolocalização (RN09 do spec). Aproveitar para conferir a caixa limite do município em `backend/config/config.php` (`limites_municipio`) contra o limite municipal do CIGA Geo.
+1. Publicar em servidor com HTTPS (README e `INSTALACAO.md`, seção 7) e testar no celular de verdade os critérios de aceite da seção 13 do spec, principalmente o GPS.
+2. Opcional: testes automatizados versionados (pasta `tests/`).
 
 ---
 
@@ -153,4 +146,4 @@ Siga a seção 8 do spec. Lista completa:
 
 Envie esta mensagem junto com a pasta do projeto:
 
-> Continue o desenvolvimento do projeto Vigiraiva. Leia `prd.md`, `spec.md`, `PROGRESSO.md` e `INSTALACAO.md`. O backend está pronto e testado; implemente o frontend conforme a seção 5 do `PROGRESSO.md` e a seção 8 do `spec.md`, depois o `README.md` e o `.gitignore`.
+> Continue o desenvolvimento do projeto Vigiraiva. Leia `prd.md`, `spec.md`, `PROGRESSO.md` e `INSTALACAO.md`. Backend e frontend estão prontos e testados; veja a seção 5 do `PROGRESSO.md` para o que falta.

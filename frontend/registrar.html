@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Registrar ocorrência | Vigiraiva</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="/assets/css/variaveis.css">
+    <link rel="stylesheet" href="/assets/css/base.css">
+    <link rel="stylesheet" href="/assets/css/componentes.css">
+    <link rel="stylesheet" href="/assets/css/publico.css">
+</head>
+<body>
+<div class="publico">
+    <header class="publico__topo">
+        <div class="publico__topo-interno">
+            <a class="marca" href="/">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                Vigiraiva
+            </a>
+            <p class="marca__parceiros">Registro anônimo</p>
+        </div>
+    </header>
+
+    <main class="publico__conteudo" id="conteudo">
+        <section id="tela-formulario">
+            <div class="cabecalho-formulario">
+                <a class="voltar" href="/">Voltar ao início</a>
+                <h1 id="titulo-formulario">Registrar ocorrência</h1>
+                <p class="texto-suave">Leva menos de um minuto. Os campos marcados como opcionais podem ficar em branco.</p>
+            </div>
+            <div id="aviso-carregamento" aria-live="polite"></div>
+            <form id="formulario-registro" aria-labelledby="titulo-formulario"></form>
+        </section>
+
+        <section id="tela-sucesso" class="sucesso" hidden aria-labelledby="titulo-sucesso">
+            <svg class="sucesso__icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>
+            <h1 id="titulo-sucesso" tabindex="-1">Registro enviado</h1>
+            <p>Obrigado. A Vigilância Sanitária vai analisar as informações.</p>
+            <div class="protocolo">
+                <p class="protocolo__rotulo">Seu número de protocolo</p>
+                <p class="protocolo__numero" id="numero-protocolo"></p>
+                <div class="acoes">
+                    <button class="botao botao--bloco" type="button" id="copiar-protocolo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>
+                        Copiar protocolo
+                    </button>
+                </div>
+                <p class="texto-pequeno texto-suave" id="status-copia" aria-live="polite"></p>
+            </div>
+            <p class="texto-suave">Anote ou guarde este número caso precise falar com a Vigilância Sanitária sobre este registro.</p>
+            <div class="acoes">
+                <a class="botao botao--primario" id="novo-registro" href="/registrar.html">Fazer outro registro</a>
+                <a class="botao botao--texto" href="/">Voltar ao início</a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="publico__rodape">
+        <div class="publico__rodape-interno">
+            <p>O registro é anônimo: não pedimos dados pessoais e o sistema não guarda o endereço de internet nem dados do aparelho. As informações gravadas dentro das fotos (modelo do celular e localização) são apagadas.</p>
+            <p>O mapa usa imagens do OpenStreetMap. Ao carregá-lo, seu navegador se conecta aos servidores do OpenStreetMap, que recebem o seu endereço de internet. O Vigiraiva não guarda essa informação.</p>
+        </div>
+    </footer>
+</div>
+<script src="/assets/vendor/leaflet/leaflet.js"></script>
+<script type="module" src="/assets/js/paginas/registrar.js"></script>
+</body>
+</html>

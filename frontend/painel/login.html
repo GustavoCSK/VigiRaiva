@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Entrar | Painel Vigiraiva</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/variaveis.css">
+    <link rel="stylesheet" href="/assets/css/base.css">
+    <link rel="stylesheet" href="/assets/css/componentes.css">
+    <link rel="stylesheet" href="/assets/css/painel.css">
+</head>
+<body>
+<main class="login" id="conteudo">
+    <div class="cartao login__cartao">
+        <div class="painel__titulo-grupo">
+            <a class="menu__marca" href="/">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+                Vigiraiva
+            </a>
+            <h1>Acesso da equipe</h1>
+            <p class="texto-suave">Vigilância Sanitária e Zoonoses de Canoinhas</p>
+        </div>
+
+        <form id="formulario-login" class="formulario" novalidate>
+            <div id="aviso-login" aria-live="assertive"></div>
+            <div class="campo">
+                <label class="campo__rotulo" for="campo-email">E-mail</label>
+                <input class="entrada" id="campo-email" name="email" type="email" autocomplete="username" required aria-describedby="campo-email-erro">
+                <p class="campo__erro" id="campo-email-erro" data-erro-para="email" aria-live="polite"></p>
+            </div>
+            <div class="campo">
+                <label class="campo__rotulo" for="campo-senha">Senha</label>
+                <input class="entrada" id="campo-senha" name="senha" type="password" autocomplete="current-password" required aria-describedby="campo-senha-erro">
+                <p class="campo__erro" id="campo-senha-erro" data-erro-para="senha" aria-live="polite"></p>
+            </div>
+            <button class="botao botao--primario botao--bloco" type="submit" id="botao-entrar">Entrar</button>
+        </form>
+
+        <p class="texto-pequeno texto-suave">Esqueceu a senha? Peça ao administrador do sistema para redefinir.</p>
+        <a class="texto-pequeno" href="/">Ir para a página pública</a>
+    </div>
+</main>
+<script type="module" src="/assets/js/paginas/login.js"></script>
+</body>
+</html>

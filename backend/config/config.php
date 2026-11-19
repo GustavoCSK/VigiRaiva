@@ -41,14 +41,15 @@ return [
 
     /**
      * Caixa limite do município de Canoinhas/SC. Coordenadas fora dela são
-     * rejeitadas (RN09). A caixa é propositalmente um pouco maior que o
-     * território para não recusar pontos de divisa.
+     * rejeitadas (RN09). Calculada a partir da camada canoinhas:limite_municipal
+     * do CIGA Geo (extensão: lat -26.6095 a -26.0019, lng -50.7025 a -50.2932),
+     * com cerca de 1 km de folga para não recusar pontos de divisa.
      */
     'limites_municipio' => [
-        'min_lat' => -26.55,
-        'max_lat' => -25.90,
-        'min_lng' => -50.80,
-        'max_lng' => -49.90,
+        'min_lat' => -26.62,
+        'max_lat' => -25.99,
+        'min_lng' => -50.715,
+        'max_lng' => -50.28,
     ],
 
     'sessao' => [

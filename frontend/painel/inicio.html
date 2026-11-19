@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Início | Painel Vigiraiva</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/variaveis.css">
+    <link rel="stylesheet" href="/assets/css/base.css">
+    <link rel="stylesheet" href="/assets/css/componentes.css">
+    <link rel="stylesheet" href="/assets/css/painel.css">
+</head>
+<body class="painel">
+<a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+<header id="menu-painel"></header>
+<main id="conteudo" class="painel__conteudo" tabindex="-1">
+    <div class="painel__cabecalho">
+        <div class="painel__titulo-grupo">
+            <h1 id="titulo-pagina">Início</h1>
+            <p class="painel__subtitulo" id="subtitulo"></p>
+        </div>
+    </div>
+    <div id="aviso-pagina" aria-live="polite"></div>
+    <section class="secao" aria-labelledby="titulo-resumo">
+        <h2 id="titulo-resumo" class="so-leitor">Resumo</h2>
+        <div class="grade grade--3" id="resumo"></div>
+    </section>
+    <section class="secao" aria-labelledby="titulo-alertas">
+        <h2 id="titulo-alertas">Alertas de agressão</h2>
+        <div id="lista-alertas"></div>
+    </section>
+</main>
+<script type="module" src="/assets/js/paginas/inicio.js"></script>
+</body>
+</html>
