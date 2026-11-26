@@ -7,7 +7,7 @@ Sistema de registro georreferenciado de cães errantes e de agressões/mordidas 
 
 **Para rodar no Windows pela primeira vez, siga o [PASSO-A-PASSO.md](PASSO-A-PASSO.md).**
 
-Documentos do projeto: `DOCUMENTACAO.md` (atualizações pedidas pela Vigilância Sanitária), `PROGRESSO.md` (estado e decisões), `INSTALACAO.md` (instalação detalhada e produção) e `PASSO-A-PASSO.md` (guia rápido no Windows).
+Documentos do projeto: `DOCUMENTACAO.md` (atualizações pedidas pela Vigilância Sanitária), `PROGRESSO.md` (estado e decisões), `INSTALACAO.md` (instalação detalhada e produção), `PUBLICACAO.md` (guia para publicar no servidor) e `PASSO-A-PASSO.md` (guia rápido no Windows).
 
 ## Requisitos
 
