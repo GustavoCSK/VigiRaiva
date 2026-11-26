@@ -57,7 +57,8 @@ header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: DENY');
 header(
     "Content-Security-Policy: default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; "
-    . "style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; "
+    . "style-src 'self'; script-src 'self' https://challenges.cloudflare.com; "
+    . "frame-src https://challenges.cloudflare.com; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; "
     . "base-uri 'none'; form-action 'self'"
 );
 // Só o GPS é usado (formulário de registro); o resto fica desligado.

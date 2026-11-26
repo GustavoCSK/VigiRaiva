@@ -138,7 +138,8 @@ Agora abra o navegador (Chrome, Edge ou Firefox):
 3. No mesmo registro, clique em **Criar animal a partir deste registro**.
 4. **Mapa:** alterne entre **Pontos** e **Calor** e marque **Mostrar contornos dos bairros**.
 5. **Matilhas**, **Status** e **Usuários:** crie um item em cada. Crie um usuário com perfil **Agente** e entre com ele para ver o que esse perfil pode fazer.
-6. **Relatórios:** veja os indicadores, marque os campos e clique em **Gerar na tela** ou **Baixar CSV**.
+6. **Relatórios:** veja os indicadores, marque os campos e clique em **Gerar na tela** (tabela e gráficos por bairro, tipo de ocorrência, porte e status) ou **Baixar PDF**.
+7. **Fotos dos animais:** compare as fotos das denúncias, marque as que mostram o mesmo cão e clique em **Juntar no mesmo animal** (informe o código de um animal já cadastrado ou deixe em branco para criar um novo).
 
 ---
 

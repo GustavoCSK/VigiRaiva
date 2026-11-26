@@ -1,7 +1,7 @@
 # PROGRESSO - Projeto Vigiraiva
 
 > Este arquivo registra **onde o desenvolvimento parou**, **o que já foi testado** e **as decisões tomadas durante a implementação**.
-> Última atualização: 19/11/2026.
+> Última atualização: 25/11/2026.
 
 ---
 
@@ -163,10 +163,19 @@ No computador, o "GPS" é estimado pela internet ou pelo Wi-Fi e costuma cair em
 - **Localização desligada no Windows:** o Edge deixava o pedido de GPS parado para sempre, o botão ficava desativado e nada acontecia. O limite de tempo do navegador só conta depois da permissão, por isso agora há um limite próprio de 20 s. Ao estourar, o botão volta a funcionar e a mensagem explica onde ligar a localização. Se o GPS responder atrasado, ele não move um local já marcado por toque.
 - O `router.php` envia `Cache-Control: no-cache`, para o navegador não usar JS/CSS antigos depois de uma atualização.
 
+### 4.6 Pedidos da Vigilância Sanitária (25/11/2026)
+
+- **Identidade visual:** a cor de destaque passou ao azul da Prefeitura de Canoinhas. O topo e o rodapé da página pública mostram "Vigilância Sanitária de Canoinhas" no lugar de "IFSC e Prefeitura". A página inicial ganhou a frase "Inicie clicando em uma das opções abaixo."
+- **Relatórios com gráficos e PDF:** o relatório mostra gráficos de barras por bairro, tipo de ocorrência, porte e status, na tela e no PDF. O botão "Baixar CSV" deu lugar a "Baixar PDF". O PDF é gerado no servidor por `App\Core\Pdf` (sem bibliotecas externas): A4 deitado, cabeçalho da Vigilância Sanitária, gráficos, tabela com quebra de linha e cabeçalho repetido a cada página, numeração "Página X de Y". O CSV continua disponível na API (`formato: "csv"`).
+- **Tela "Fotos dos animais"** (`painel/fotos.html`, perfis agente, gestor e admin): mostra os registros com foto lado a lado (filtros RN11 e opção "só sem animal vinculado"). A equipe marca as denúncias do mesmo cão e junta todas num animal existente ou novo, numa única transação (`POST /api/animais/juntar-registros`, até 50 registros por vez). Lista em `GET /api/registros/galeria`.
+- **Cloudflare Turnstile:** verificação "Não sou um robô" opcional no formulário público e no login, ligada pelas variáveis `VIGIRAIVA_TURNSTILE_SITE_KEY` e `VIGIRAIVA_TURNSTILE_SECRET_KEY`. O token é conferido no servidor (falha fechada) sem enviar o IP do cidadão. A CSP libera `https://challenges.cloudflare.com` em `script-src` e `frame-src`; o `php-dev.cmd` liga a extensão openssl. Guia de proxy/WAF do Cloudflare no `INSTALACAO.md`, seção 7.
+- **Testes:** os 56 testes de `testes/seguranca.sh` continuam passando. Testados também: galeria e junção (inclusive lista vazia, animal inexistente e falta do token CSRF), PDF gerado pela API e aberto num leitor de PDF, e o Turnstile com as chaves de teste do Cloudflare (aprova com token; recusa sem token e com a chave que sempre recusa).
+
 ---
 
 ## 5. Próximos passos (o que falta)
 
 1. Publicar em servidor com HTTPS (README e `INSTALACAO.md`, seção 7) e testar no celular de verdade, principalmente o GPS.
-2. Opcional: ampliar os testes automatizados (hoje há `testes/seguranca.sh`).
+2. Criar as chaves do Cloudflare Turnstile para o domínio definitivo e configurar as variáveis de ambiente no servidor.
+3. Opcional: ampliar os testes automatizados (hoje há `testes/seguranca.sh`).
 

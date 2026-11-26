@@ -323,12 +323,107 @@
     font-size: var(--tamanho-pequeno);
 }
 
+.relatorio__orgao {
+    font-size: var(--tamanho-pequeno);
+    font-weight: 600;
+    color: var(--cor-destaque);
+}
+
+/* Gráficos de barras do relatório */
+.grafico {
+    display: grid;
+    gap: var(--esp-3);
+    margin: 0;
+}
+
+.grafico__titulo {
+    font-weight: 600;
+}
+
+.grafico__lista {
+    display: grid;
+    gap: var(--esp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.grafico__item {
+    display: grid;
+    grid-template-columns: minmax(6rem, 2fr) 3fr auto;
+    align-items: center;
+    gap: var(--esp-2);
+    font-size: var(--tamanho-pequeno);
+}
+
+.grafico__rotulo {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.grafico__barra {
+    height: 0.75rem;
+    border-radius: var(--raio-pequeno);
+    background: var(--cor-superficie-2);
+    overflow: hidden;
+}
+
+.grafico__preenchimento {
+    display: block;
+    height: 100%;
+    background: var(--cor-destaque);
+}
+
+.grafico__valor {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 .grupo-campos__cabecalho {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--esp-2);
+}
+
+/* === Fotos dos animais (juntar denúncias repetidas) === */
+.barra-selecao {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    gap: var(--esp-2);
+    margin-bottom: var(--esp-4);
+}
+
+.grade-fotos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: var(--esp-4);
+}
+
+.cartao-foto {
+    display: grid;
+    align-content: start;
+    gap: var(--esp-2);
+    border: 2px solid transparent;
+}
+
+.cartao-foto--selecionado {
+    border-color: var(--cor-destaque);
+    background: var(--cor-destaque-fundo);
+}
+
+.cartao-foto__fotos {
+    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+    gap: var(--esp-2);
+}
+
+.cartao-foto__selecao {
+    font-weight: 600;
 }
 
 /* === Impressão (relatório salvo em PDF pelo navegador) === */
@@ -376,6 +471,15 @@
 
     .tabela thead {
         display: table-header-group;
+    }
+
+    .grafico {
+        break-inside: avoid;
+    }
+
+    .grafico__preenchimento {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
     }
 
     .tabela tr {

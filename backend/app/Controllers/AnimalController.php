@@ -61,6 +61,18 @@ final class AnimalController
     }
 
     /**
+     * POST /api/animais/juntar-registros  { registro_ids: [..], animal_id?: n }
+     *
+     * @param Request           $request
+     * @param array<string,int> $parametros
+     * @return Response
+     */
+    public function juntarRegistros(Request $request, array $parametros): Response
+    {
+        return Response::json($this->animalService->juntarRegistros($request->corpo(), $request->usuarioLogado()));
+    }
+
+    /**
      * PUT /api/animais/{id}
      *
      * @param Request           $request

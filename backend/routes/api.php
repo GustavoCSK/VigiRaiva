@@ -48,6 +48,7 @@ return static function (Router $r): void {
     // Registros
     $r->restrita('GET', '/registros', [RegistroController::class, 'listar'], $equipe);
     $r->restrita('GET', '/registros/mapa', [RegistroController::class, 'mapa'], $equipe);
+    $r->restrita('GET', '/registros/galeria', [RegistroController::class, 'galeria'], $editaRegistro);
     $r->restrita('GET', '/registros/{id}', [RegistroController::class, 'detalhar'], $equipe);
     $r->restrita('POST', '/registros', [RegistroController::class, 'criar'], $equipe);
     $r->restrita('PUT', '/registros/{id}', [RegistroController::class, 'atualizar'], $editaRegistro);
@@ -68,6 +69,7 @@ return static function (Router $r): void {
     $r->restrita('GET', '/animais', [AnimalController::class, 'listar'], $equipe);
     $r->restrita('GET', '/animais/{id}', [AnimalController::class, 'detalhar'], $equipe);
     $r->restrita('POST', '/animais', [AnimalController::class, 'criar'], $editaRegistro);
+    $r->restrita('POST', '/animais/juntar-registros', [AnimalController::class, 'juntarRegistros'], $editaRegistro);
     $r->restrita('PUT', '/animais/{id}', [AnimalController::class, 'atualizar'], $equipe);
     $r->restrita('DELETE', '/animais/{id}', [AnimalController::class, 'excluir'], $gestao);
     $r->restrita('GET', '/matilhas', [MatilhaController::class, 'listar'], $equipe);

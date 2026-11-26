@@ -2,6 +2,7 @@
  * Variáveis de design do Vigiraiva.
  * Toda cor, espaçamento, raio, fonte e duração usada no CSS vem daqui.
  * Ritmo de espaçamento: múltiplos de 4px.
+ * Cor de destaque: azul da identidade visual da Prefeitura de Canoinhas.
  */
 
 /* === Tema claro (padrão) === */
@@ -16,10 +17,10 @@
     --cor-borda: #d9d4c9;
     --cor-borda-forte: #b3ad9f;
 
-    --cor-destaque: #0d5b4b;
-    --cor-destaque-hover: #0a4a3d;
+    --cor-destaque: #0f5c99;
+    --cor-destaque-hover: #0b4a7d;
     --cor-destaque-texto: #ffffff;
-    --cor-destaque-fundo: #e2efe9;
+    --cor-destaque-fundo: #e3eef8;
 
     --cor-perigo: #a3201b;
     --cor-perigo-hover: #861a16;
@@ -31,7 +32,7 @@
     --cor-sucesso: #1f6b3a;
     --cor-sucesso-fundo: #e3f1e7;
 
-    --cor-foco: #0d5b4b;
+    --cor-foco: #0f5c99;
     --cor-sombra: rgba(29, 27, 24, 0.12);
     --cor-veu: rgba(29, 27, 24, 0.45);
 
@@ -84,10 +85,10 @@
         --cor-borda: #3a3833;
         --cor-borda-forte: #57544c;
 
-        --cor-destaque: #5fc2a8;
-        --cor-destaque-hover: #7fd3bd;
-        --cor-destaque-texto: #0b1f1a;
-        --cor-destaque-fundo: #173a31;
+        --cor-destaque: #6cb4e8;
+        --cor-destaque-hover: #8fc6ef;
+        --cor-destaque-texto: #08192a;
+        --cor-destaque-fundo: #13304a;
 
         --cor-perigo: #f08a82;
         --cor-perigo-hover: #f5a59f;
@@ -99,7 +100,7 @@
         --cor-sucesso: #7fcf98;
         --cor-sucesso-fundo: #1b3324;
 
-        --cor-foco: #5fc2a8;
+        --cor-foco: #6cb4e8;
         --cor-sombra: rgba(0, 0, 0, 0.4);
         --cor-veu: rgba(0, 0, 0, 0.6);
     }

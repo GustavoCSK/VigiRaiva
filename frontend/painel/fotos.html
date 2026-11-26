@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Fotos dos animais | Painel Vigiraiva</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/variaveis.css">
+    <link rel="stylesheet" href="/assets/css/base.css">
+    <link rel="stylesheet" href="/assets/css/componentes.css">
+    <link rel="stylesheet" href="/assets/css/painel.css">
+</head>
+<body class="painel">
+<a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+<header id="menu-painel"></header>
+<main id="conteudo" class="painel__conteudo" tabindex="-1">
+    <div class="painel__cabecalho">
+        <div class="painel__titulo-grupo">
+            <h1 id="titulo-pagina">Fotos dos animais</h1>
+            <p class="painel__subtitulo">Compare as fotos das denúncias e junte as que mostram o mesmo cão em um único animal.</p>
+        </div>
+    </div>
+    <div id="aviso-pagina" aria-live="polite"></div>
+    <div id="filtros"></div>
+    <section class="secao" aria-labelledby="titulo-pagina">
+        <div class="barra-selecao cartao" id="barra-selecao">
+            <label class="caixa-selecao">
+                <input type="checkbox" id="apenas-sem-animal" checked>
+                <span>Mostrar só registros sem animal vinculado</span>
+            </label>
+            <p class="texto-pequeno" id="contagem-selecao" aria-live="polite">Nenhum registro selecionado.</p>
+            <div class="acoes" id="acoes-selecao"></div>
+        </div>
+        <div id="galeria-registros" aria-live="polite"></div>
+        <div class="paginacao" id="paginacao-fotos"></div>
+    </section>
+</main>
+<script type="module" src="/assets/js/paginas/fotos.js"></script>
+</body>
+</html>

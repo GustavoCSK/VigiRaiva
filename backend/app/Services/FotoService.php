@@ -171,6 +171,17 @@ final class FotoService
     }
 
     /**
+     * Fotos (id e número) de vários registros, agrupadas pelo id do registro.
+     *
+     * @param list<int> $registroIds
+     * @return array<int, list<array{id: int, numero: int}>>
+     */
+    public function listarPorRegistros(array $registroIds): array
+    {
+        return $this->fotoRepository->listarPorRegistros($registroIds);
+    }
+
+    /**
      * Localiza o arquivo de uma foto, garantindo que está dentro da pasta de
      * fotos (proteção contra caminhos adulterados no banco).
      *

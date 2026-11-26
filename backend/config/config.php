@@ -66,6 +66,18 @@ return [
         'quantidade_caes_max'       => 50,
     ],
 
+    /**
+     * Cloudflare Turnstile (anti-robô) no formulário público e no login.
+     * Desligado enquanto as duas chaves estiverem vazias. As chaves vêm do
+     * painel do Cloudflare e NUNCA devem ser gravadas no código/GitHub.
+     */
+    'turnstile' => [
+        'site_key'              => getenv('VIGIRAIVA_TURNSTILE_SITE_KEY') ?: '',
+        'secret_key'            => getenv('VIGIRAIVA_TURNSTILE_SECRET_KEY') ?: '',
+        'url_verificacao'       => 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+        'tempo_limite_segundos' => 5,
+    ],
+
     'paginacao' => [
         'padrao' => 20,
         'maximo' => 100,

@@ -40,6 +40,23 @@ final class RegistroController
     }
 
     /**
+     * GET /api/registros/galeria  (filtros RN11 + sem_animal=1)
+     *
+     * @param Request           $request
+     * @param array<string,int> $parametros
+     * @return Response
+     */
+    public function galeria(Request $request, array $parametros): Response
+    {
+        $query = $request->query();
+        $paginacao = Paginacao::deQuery($query);
+        $semAnimal = ($query['sem_animal'] ?? '') === '1';
+        $resultado = $this->registroService->listarGaleria(FiltroRegistro::deDados($query), $semAnimal, $paginacao);
+
+        return Response::json($resultado['itens'], 200, $paginacao->metadados($resultado['total']));
+    }
+
+    /**
      * GET /api/registros/mapa
      *
      * @param Request           $request

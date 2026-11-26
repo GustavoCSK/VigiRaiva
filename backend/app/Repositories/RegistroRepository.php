@@ -133,6 +133,38 @@ final class RegistroRepository
     }
 
     /**
+     * Registros que têm ao menos uma foto, para a tela de fotos (juntar
+     * denúncias repetidas do mesmo animal).
+     *
+     * @param FiltroRegistro $filtro
+     * @param bool           $semAnimal Só registros ainda sem animal vinculado.
+     * @param int            $pagina
+     * @param int            $porPagina
+     * @return array{itens: list<array<string, mixed>>, total: int}
+     */
+    public function listarComFotos(FiltroRegistro $filtro, bool $semAnimal, int $pagina, int $porPagina): array
+    {
+        [$where, $parametros] = FiltroRegistroSql::montar($filtro);
+        $condicoes = ['EXISTS (SELECT 1 FROM registro_foto f WHERE f.registro_id = r.id)'];
+        if ($semAnimal) {
+            $condicoes[] = 'r.animal_id IS NULL';
+        }
+        $where .= ($where === '' ? ' WHERE ' : ' AND ') . implode(' AND ', $condicoes);
+
+        $total = $this->pdo->prepare('SELECT COUNT(*) FROM registro r' . $where);
+        $total->execute($parametros);
+
+        $consulta = $this->pdo->prepare(
+            'SELECT ' . self::COLUNAS_LISTA . ', r.condicao, r.referencia, a.apelido AS animal_apelido'
+            . self::JUNCOES . ' LEFT JOIN animal a ON a.id = r.animal_id' . $where
+            . ' ORDER BY r.data_hora_ocorrencia DESC, r.id DESC LIMIT ? OFFSET ?'
+        );
+        $consulta->execute([...$parametros, $porPagina, ($pagina - 1) * $porPagina]);
+
+        return ['itens' => $consulta->fetchAll(), 'total' => (int) $total->fetchColumn()];
+    }
+
+    /**
      * Lista sem paginação e com poucas colunas, para o mapa.
      *
      * @param FiltroRegistro $filtro

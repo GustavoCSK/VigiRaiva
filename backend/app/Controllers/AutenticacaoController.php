@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Core\Request;
 use App\Core\Response;
 use App\Services\AutenticacaoService;
+use App\Services\TurnstileService;
 
 /**
  * Login, logout, sessão atual e troca de senha.
@@ -15,9 +16,12 @@ final class AutenticacaoController
 {
     /**
      * @param AutenticacaoService $autenticacaoService
+     * @param TurnstileService    $turnstileService
      */
-    public function __construct(private readonly AutenticacaoService $autenticacaoService)
-    {
+    public function __construct(
+        private readonly AutenticacaoService $autenticacaoService,
+        private readonly TurnstileService $turnstileService
+    ) {
     }
 
     /**
@@ -29,6 +33,9 @@ final class AutenticacaoController
      */
     public function entrar(Request $request, array $parametros): Response
     {
+        // Anti-robô (Cloudflare Turnstile) antes de conferir a senha.
+        $this->turnstileService->verificar($request->corpo());
+
         return Response::json($this->autenticacaoService->entrar($request->corpo()));
     }
 

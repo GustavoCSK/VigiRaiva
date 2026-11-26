@@ -17,7 +17,7 @@ for %%D in ("%PHP_EXE%") do set "PHP_EXT=%%~dpDext"
 
 "%PHP_EXE%" -d extension_dir="%PHP_EXT%" ^
     -d extension=pdo_sqlite -d extension=gd -d extension=fileinfo ^
-    -d extension=mbstring -d extension=exif ^
+    -d extension=mbstring -d extension=exif -d extension=openssl ^
     -d upload_max_filesize=8M -d post_max_size=48M -d max_file_uploads=20 ^
     %*
 exit /b %ERRORLEVEL%

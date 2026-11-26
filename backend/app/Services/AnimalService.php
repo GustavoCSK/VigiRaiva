@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Core\Database;
 use App\Core\Exceptions\NaoEncontradoException;
+use App\Core\Exceptions\ValidacaoException;
 use App\Core\Paginacao;
 use App\Core\Validator;
 use App\Enums\Condicao;
@@ -25,6 +26,8 @@ final class AnimalService
 {
     private const APELIDO_MAX = 80;
     private const OBSERVACOES_MAX = 2000;
+    /** Limite de registros juntados de uma vez (evita pedidos enormes). */
+    private const MAX_REGISTROS_JUNTAR = 50;
 
     /**
      * @param Database               $database
@@ -77,6 +80,56 @@ final class AnimalService
         $animal['fotos'] = $this->fotoRepository->listarPorAnimal($id);
 
         return $animal;
+    }
+
+    /**
+     * Junta vários registros (denúncias repetidas) no mesmo animal (RN05).
+     * Sem "animal_id", cria um animal com os dados do primeiro registro.
+     * Tudo numa transação: ou todos são vinculados, ou nenhum.
+     *
+     * @param array<string, mixed> $dados registro_ids (lista) e animal_id (opcional).
+     * @param Usuario              $usuario
+     * @return array<string, mixed> Animal com os registros vinculados.
+     * @throws ValidacaoException
+     * @throws NaoEncontradoException
+     */
+    public function juntarRegistros(array $dados, Usuario $usuario): array
+    {
+        $v = new Validator($dados);
+        $registroIds = $v->listaDeIds('registro_ids');
+        $animalId = $v->inteiro('animal_id', false, 1);
+        if ($registroIds === [] && !$v->temErros()) {
+            $v->adicionarErro('registro_ids', 'Selecione ao menos um registro.');
+        }
+        if (count($registroIds) > self::MAX_REGISTROS_JUNTAR) {
+            $v->adicionarErro('registro_ids', 'Selecione no máximo ' . self::MAX_REGISTROS_JUNTAR . ' registros por vez.');
+        }
+        $v->lancarSeHouverErros();
+
+        $registros = [];
+        foreach ($registroIds as $id) {
+            $registros[] = $this->registroRepository->buscarPorId($id) ?? throw new NaoEncontradoException('Registro não encontrado.');
+        }
+        if ($animalId !== null && $this->animalRepository->buscarPorId($animalId) === null) {
+            throw new ValidacaoException(['animal_id' => 'Animal não encontrado.']);
+        }
+
+        $animalId = $this->database->transacao(function () use ($registros, $animalId, $usuario): int {
+            if ($animalId === null) {
+                $primeiro = $registros[0];
+                $animalId = $this->animalRepository->inserir($this->validar([
+                    'porte'     => $primeiro->porte->value,
+                    'condicao'  => $primeiro->condicao->value,
+                    'agressivo' => (int) $primeiro->agressivo,
+                ]) + ['criado_por_id' => $usuario->id]);
+            }
+            foreach ($registros as $registro) {
+                $this->registroRepository->atualizarAnimal($registro->id, $animalId);
+            }
+            return $animalId;
+        });
+
+        return $this->detalhar($animalId);
     }
 
     /**

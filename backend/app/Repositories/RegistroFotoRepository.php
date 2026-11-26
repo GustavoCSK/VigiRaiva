@@ -66,6 +66,31 @@ final class RegistroFotoRepository
     }
 
     /**
+     * Fotos de vários registros numa só consulta.
+     *
+     * @param list<int> $registroIds
+     * @return array<int, list<array{id: int, numero: int}>> Por id do registro, em ordem de número.
+     */
+    public function listarPorRegistros(array $registroIds): array
+    {
+        if ($registroIds === []) {
+            return [];
+        }
+        $marcadores = implode(',', array_fill(0, count($registroIds), '?'));
+        $consulta = $this->pdo->prepare(
+            "SELECT id, numero, registro_id FROM registro_foto WHERE registro_id IN ({$marcadores}) ORDER BY registro_id, numero"
+        );
+        $consulta->execute(array_values($registroIds));
+
+        $porRegistro = [];
+        foreach ($consulta->fetchAll() as $linha) {
+            $porRegistro[(int) $linha['registro_id']][] = ['id' => (int) $linha['id'], 'numero' => (int) $linha['numero']];
+        }
+
+        return $porRegistro;
+    }
+
+    /**
      * Fotos de todos os registros vinculados a um animal.
      *
      * @param int $animalId

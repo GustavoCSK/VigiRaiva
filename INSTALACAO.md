@@ -210,7 +210,7 @@ Em produção, **não** use o servidor embutido do PHP. A ideia é:
 
     # Segurança das páginas (os mesmos cabeçalhos do router.php). A API manda os dela pelo PHP.
     <Directory /var/www/vigiraiva/frontend>
-        Header set Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        Header set Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; style-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
         Header set X-Content-Type-Options "nosniff"
         Header set X-Frame-Options "DENY"
         Header set Referrer-Policy "no-referrer"
@@ -256,7 +256,7 @@ server {
         try_files $uri $uri/ =404;
         # Segurança das páginas (os mesmos cabeçalhos do router.php). A API manda os dela pelo PHP.
         add_header Strict-Transport-Security "max-age=300" always;
-        add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
+        add_header Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; style-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;
         add_header Referrer-Policy "no-referrer" always;
@@ -273,6 +273,40 @@ No servidor, o `php.ini` precisa das extensões e limites da seção 3 (Caminho 
 **HSTS (`Strict-Transport-Security`).** Os exemplos usam `max-age=300` (5 minutos) de propósito. Quando o HTTPS estiver funcionando sem problemas, aumente aos poucos até `max-age=31536000` (1 ano). Um valor alto com HTTPS mal configurado deixa o site inacessível nos navegadores que já o visitaram, até o prazo vencer.
 
 **Servidor atrás de proxy (HTTPS terminado em outro servidor).** O cookie da sessão só recebe `Secure` quando o PHP percebe o HTTPS (`$_SERVER['HTTPS']` ou porta 443). Se o HTTPS terminar num proxy, repasse `HTTPS on` para o PHP (`fastcgi_param HTTPS on;` no Nginx ou `SetEnv HTTPS on` no Apache).
+
+### Cloudflare Turnstile (anti-robô)
+
+O formulário público e o login da equipe podem exigir a verificação "Não sou um robô" do **Cloudflare Turnstile**. Ela fica **desligada** até as chaves serem configuradas; sem elas, o sistema funciona como antes (o honeypot e o tempo mínimo de preenchimento continuam valendo).
+
+1. No painel do Cloudflare (gratuito), abra **Turnstile > Add widget**, informe o domínio do site (e `localhost` para testes) e escolha o modo **Managed**.
+2. Copie a **Site Key** (pública) e a **Secret Key** (secreta).
+3. Defina as variáveis de ambiente no servidor (nunca grave as chaves no código nem no GitHub):
+   - `VIGIRAIVA_TURNSTILE_SITE_KEY` = Site Key
+   - `VIGIRAIVA_TURNSTILE_SECRET_KEY` = Secret Key
+
+   No Apache: `SetEnv VIGIRAIVA_TURNSTILE_SITE_KEY "..."` dentro do `<VirtualHost>`. No PHP-FPM: `env[VIGIRAIVA_TURNSTILE_SITE_KEY] = ...` no pool. No Windows, para testar: `set VIGIRAIVA_TURNSTILE_SITE_KEY=...` no mesmo terminal antes do `iniciar.cmd`.
+4. O PHP precisa da extensão **openssl** (o `php-dev.cmd` já a liga) para conferir o token em `https://challenges.cloudflare.com`.
+5. A Content-Security-Policy das páginas precisa liberar `https://challenges.cloudflare.com` em `script-src` e `frame-src` (os exemplos acima e o `router.php` já fazem isso).
+
+Chaves de **teste** do próprio Cloudflare, para conferir sem conta: Site Key `1x00000000000000000000AA` com Secret Key `1x0000000000000000000000000000000AA` (sempre aprova) ou `2x0000000000000000000000000000000AA` (sempre recusa).
+
+**Privacidade (RN04).** O Vigiraiva **não** envia o endereço de internet do cidadão ao Cloudflare (o campo opcional `remoteip` não é usado). Mas o widget roda no navegador e se conecta aos servidores do Cloudflare, que recebem o endereço de internet; quando a verificação está ligada, o rodapé do formulário público avisa isso. Mencione também na política de privacidade da Prefeitura.
+
+Se o Cloudflare não responder, o envio é recusado com uma mensagem pedindo para tentar de novo (a verificação não é pulada).
+
+### Cloudflare como proxy (WAF, HTTPS e limite de requisições)
+
+Quando o site for publicado num domínio próprio, também dá para colocá-lo atrás do proxy do Cloudflare:
+
+1. Cadastre o domínio no Cloudflare e deixe o registro DNS do site com a nuvem **laranja** (Proxied).
+2. **SSL/TLS > Overview:** modo **Full (strict)**, com um certificado válido no servidor (ex.: Let's Encrypt ou o *Origin Certificate* do Cloudflare). Ligue **Always Use HTTPS**.
+3. **Security > WAF:** ligue as regras gerenciadas e o **Bot Fight Mode**.
+4. **Security > WAF > Rate limiting rules:** limite `POST /api/auth/login` (ex.: 10 por minuto por IP) e `POST /api/publico/registros` (ex.: 5 por minuto por IP). Isso soma à trava de login por e-mail que o sistema já tem.
+5. **Caching > Cache Rules:** *Bypass cache* para `/api/*` (as respostas da API nunca podem ficar em cache).
+6. No servidor de origem, aceite conexões só dos IPs do Cloudflare (lista em `https://www.cloudflare.com/ips/`), para ninguém contornar o proxy.
+7. Repasse o HTTPS ao PHP como no item acima (`SetEnv HTTPS on` / `fastcgi_param HTTPS on;`), porque o Cloudflare fala com a origem por HTTPS e o cookie seguro depende disso.
+
+O sistema não lê o IP do visitante (nem o cabeçalho `CF-Connecting-IP`), então nada muda no código. Desative ou anonimize os logs de acesso do Cloudflare para `/api/publico/*`, como já recomendado para o servidor web.
 
 ---
 
@@ -323,3 +357,5 @@ Cada item aparece como `[OK]` ou `[FALHA]`, e a última linha diz se tudo passou
 | `.ps1 não está assinado digitalmente` | Use os arquivos `.cmd` do projeto, que não dependem da política de execução do PowerShell. |
 | O mapa aparece cinza | Sem internet ou endereço do OpenStreetMap bloqueado pela rede. |
 | Erro ao gravar em `database` ou `storage` | Falta de permissão de escrita nessas pastas para o usuário que roda o PHP. |
+| "Não foi possível confirmar a verificação anti-robô agora" | O PHP não alcança `https://challenges.cloudflare.com`: falta a extensão openssl, o servidor está sem internet ou um firewall bloqueia a saída. |
+| O quadro "Não sou um robô" não aparece | A Content-Security-Policy do servidor não libera `https://challenges.cloudflare.com` em `script-src` e `frame-src`, ou a Site Key não vale para o domínio aberto. |

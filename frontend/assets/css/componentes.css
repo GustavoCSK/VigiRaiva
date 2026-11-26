@@ -702,3 +702,8 @@ textarea.entrada {
     text-align: center;
     color: var(--cor-texto-suave);
 }
+
+/* Espaço reservado para o widget anti-robô do Cloudflare Turnstile (evita "pulo" na tela). */
+.turnstile {
+    min-height: 65px;
+}

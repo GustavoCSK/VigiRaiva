@@ -106,7 +106,7 @@ final class RelatorioService
      * @param FiltroRegistro $filtro
      * @param list<mixed>    $campos  Chaves escolhidas (validadas contra a lista branca).
      * @param Usuario        $usuario Quem gerou (vai no cabeçalho).
-     * @return array{cabecalho: array<string, mixed>, colunas: list<array{chave: string, rotulo: string}>, linhas: list<list<string>>}
+     * @return array{cabecalho: array<string, mixed>, colunas: list<array{chave: string, rotulo: string}>, linhas: list<list<string>>, graficos: list<array{titulo: string, itens: list<array{rotulo: string, total: int}>}>}
      * @throws ValidacaoException
      */
     public function gerar(FiltroRegistro $filtro, array $campos, Usuario $usuario): array
@@ -130,8 +130,42 @@ final class RelatorioService
                 'gerado_por' => $usuario->nome,
                 'observacao' => 'Inclui apenas registros com status que contabiliza nas estatísticas.',
             ],
-            'colunas' => array_map(static fn (string $chave): array => ['chave' => $chave, 'rotulo' => self::CAMPOS[$chave][1]], $campos),
-            'linhas'  => array_map(fn (array $linha): array => $this->formatarLinha($linha, $campos), $linhas),
+            'colunas'  => array_map(static fn (string $chave): array => ['chave' => $chave, 'rotulo' => self::CAMPOS[$chave][1]], $campos),
+            'linhas'   => array_map(fn (array $linha): array => $this->formatarLinha($linha, $campos), $linhas),
+            'graficos' => $this->graficos($linhas),
+        ];
+    }
+
+    /**
+     * Contagens para os gráficos do relatório: bairro, tipo de ocorrência,
+     * porte e status. Independem dos campos marcados.
+     *
+     * @param list<array<string, mixed>> $linhas Linhas cruas do repositório.
+     * @return list<array{titulo: string, itens: list<array{rotulo: string, total: int}>}>
+     */
+    private function graficos(array $linhas): array
+    {
+        $contar = static function (callable $rotulo) use ($linhas): array {
+            $totais = [];
+            foreach ($linhas as $linha) {
+                $chave = $rotulo($linha);
+                $totais[$chave] = ($totais[$chave] ?? 0) + 1;
+            }
+            arsort($totais);
+
+            return array_map(
+                static fn (string|int $chave, int $total): array => ['rotulo' => (string) $chave, 'total' => $total],
+                array_keys($totais),
+                $totais
+            );
+        };
+        $naoInformado = static fn (string $texto): string => $texto === '' ? 'Não informado' : $texto;
+
+        return [
+            ['titulo' => 'Por bairro', 'itens' => $contar(static fn (array $l): string => $naoInformado((string) ($l['bairro'] ?? '')))],
+            ['titulo' => 'Por tipo de ocorrência', 'itens' => $contar(static fn (array $l): string => $naoInformado(TipoRegistro::rotuloDe($l['tipo'] ?? null)))],
+            ['titulo' => 'Por porte', 'itens' => $contar(static fn (array $l): string => $naoInformado(Porte::rotuloDe($l['porte'] ?? null)))],
+            ['titulo' => 'Por status', 'itens' => $contar(static fn (array $l): string => $naoInformado((string) ($l['status'] ?? '')))],
         ];
     }
 

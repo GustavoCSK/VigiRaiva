@@ -3,7 +3,7 @@
 Sistema de registro georreferenciado de cães errantes e de agressões/mordidas em Canoinhas/SC. Projeto de extensão do IFSC com a Prefeitura Municipal de Canoinhas.
 
 - **Área pública** (`/`): o cidadão registra, sem login e de forma anônima, um cão avistado ou uma agressão, com local (GPS ou mapa), características do animal e fotos. Ao final recebe um número de protocolo.
-- **Painel da equipe** (`/painel/`): alertas de agressão (lidos e não lidos por usuário), mapa de pontos e de calor, fila de triagem com status, aba Saúde, animais e matilhas, indicadores, relatórios (tela/PDF e CSV), cadastro de status e de usuários.
+- **Painel da equipe** (`/painel/`): alertas de agressão (lidos e não lidos por usuário), mapa de pontos e de calor, fila de triagem com status, aba Saúde, animais e matilhas, indicadores, relatórios com gráficos (por bairro, tipo de ocorrência, porte e status) na tela e em PDF, tela de fotos para juntar denúncias repetidas do mesmo cão, cadastro de status e de usuários.
 
 **Para rodar no Windows pela primeira vez, siga o [PASSO-A-PASSO.md](PASSO-A-PASSO.md).**
 
@@ -40,10 +40,15 @@ Detalhes, problemas comuns e banco de teste separado: veja `INSTALACAO.md`.
 - Defina `VIGIRAIVA_AMBIENTE=producao` (esconde detalhes de erro) e use HTTPS (GPS do celular e cookie seguro da sessão).
 - Dê permissão de escrita ao usuário do servidor web em `backend/database/` e `backend/storage/`.
 - `php.ini`: `upload_max_filesize = 8M`, `post_max_size = 48M`, `max_file_uploads = 20`, `expose_php = Off`.
-- O servidor deve enviar nas páginas os mesmos cabeçalhos de segurança do `router.php`: `Content-Security-Policy` (`default-src 'self'`, imagens também de `https://tile.openstreetmap.org`), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` e `Strict-Transport-Security`. O frontend não usa estilos nem scripts inline. A API já envia os dela pelo PHP.
+- O servidor deve enviar nas páginas os mesmos cabeçalhos de segurança do `router.php`: `Content-Security-Policy` (`default-src 'self'`, imagens também de `https://tile.openstreetmap.org`, script e frame também de `https://challenges.cloudflare.com` para o Turnstile), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` e `Strict-Transport-Security`. O frontend não usa estilos nem scripts inline. A API já envia os dela pelo PHP.
 - Após rodar `git pull`, rode de novo `php-dev.cmd backend\bin\migrar.php` (a migration `003` cria a tabela do bloqueio de login).
 
 Exemplos completos de configuração do Apache e do Nginx estão no `INSTALACAO.md`, seção 7.
+
+### Cloudflare
+
+- **Turnstile (anti-robô):** defina `VIGIRAIVA_TURNSTILE_SITE_KEY` e `VIGIRAIVA_TURNSTILE_SECRET_KEY` para exigir a verificação "Não sou um robô" no formulário público e no login. Sem as chaves, fica desligado.
+- **Proxy/WAF:** como colocar o site atrás do Cloudflare (HTTPS Full strict, WAF, limite de requisições, sem cache na API) está no `INSTALACAO.md`, seção 7.
 
 ## Testes de segurança
 
@@ -60,6 +65,7 @@ Copie **juntos**, com o servidor parado, o arquivo `backend/database/vigiraiva.s
 - O log de erros não grava o corpo das requisições públicas nem IP.
 - **Recomendação de infraestrutura:** desative ou anonimize o log de acesso do servidor web para `/api/publico/*` (exemplos no `INSTALACAO.md`).
 - Os mapas usam tiles do OpenStreetMap: ao carregá-los, o navegador do cidadão envia o próprio IP aos servidores do OpenStreetMap. O sistema não guarda essa informação, e isso está informado no rodapé da área pública; mencione também na política de privacidade da Prefeitura.
+- Com o Cloudflare Turnstile ligado, o widget também se conecta aos servidores do Cloudflare (que recebem o IP). O backend não envia o IP ao Cloudflare, e o rodapé do formulário avisa o cidadão.
 
 ## Estrutura
 

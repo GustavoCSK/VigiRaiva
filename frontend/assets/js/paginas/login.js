@@ -6,8 +6,13 @@
 
 import { ErroApi, requisitar } from '../core/api.js';
 import { $, definirEnviando, exibirErros, limparErros, mostrarAviso } from '../core/dom.js';
+import { carregarOpcoes } from '../core/opcoes.js';
+import { montarTurnstile } from '../componentes/turnstile.js';
 
 const PAGINA_INICIAL = '/painel/inicio.html';
+
+/** Controle do anti-robô do Cloudflare (null quando desligado). */
+let antiRobo = null;
 
 /**
  * Destino depois do login. Só aceita caminhos do próprio painel, para que o
@@ -49,12 +54,17 @@ async function entrar(evento) {
     try {
         await requisitar('/auth/login', {
             metodo: 'POST',
-            corpo: { email: String(dados.get('email') ?? ''), senha: String(dados.get('senha') ?? '') },
+            corpo: {
+                email: String(dados.get('email') ?? ''),
+                senha: String(dados.get('senha') ?? ''),
+                'cf-turnstile-response': String(dados.get('cf-turnstile-response') ?? ''),
+            },
             redirecionarSeDeslogado: false,
         });
         window.location.assign(destino());
     } catch (erro) {
         definirEnviando(botaoEntrar, false);
+        antiRobo?.reiniciar();
         if (erro instanceof ErroApi && Object.keys(erro.campos).length) {
             exibirErros(formulario, erro, aviso);
             return;
@@ -67,5 +77,20 @@ async function entrar(evento) {
 if (new URLSearchParams(window.location.search).has('volta')) {
     mostrarAviso($('#aviso-login'), 'info', 'Faça login para continuar.');
 }
+/**
+ * Liga o anti-robô do Cloudflare Turnstile, se estiver configurado no servidor.
+ * @returns {Promise<void>}
+ */
+async function iniciarAntiRobo() {
+    const contenedor = $('#anti-robo');
+    try {
+        const opcoes = await carregarOpcoes();
+        antiRobo = await montarTurnstile(contenedor, opcoes.turnstile_site_key);
+    } catch (erro) {
+        mostrarAviso(contenedor, 'erro', erro.mensagem ?? erro.message ?? 'Não foi possível carregar a verificação anti-robô.');
+    }
+}
+
 $('#formulario-login').addEventListener('submit', entrar);
 verificarSessaoAtiva();
+iniciarAntiRobo();

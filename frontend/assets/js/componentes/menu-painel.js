@@ -18,6 +18,7 @@ const ITENS = [
     { id: 'novo-registro', texto: 'Novo registro', href: '/painel/novo-registro.html', icone: 'mais', grupo: 'equipe' },
     { id: 'animais', texto: 'Animais', href: '/painel/animais.html', icone: 'pata', grupo: 'equipe' },
     { id: 'matilhas', texto: 'Matilhas', href: '/painel/matilhas.html', icone: 'grupo', grupo: 'equipe' },
+    { id: 'fotos', texto: 'Fotos dos animais', href: '/painel/fotos.html', icone: 'camera', grupo: 'editaRegistro' },
     { id: 'relatorios', texto: 'Relatórios', href: '/painel/relatorios.html', icone: 'relatorio', grupo: 'equipe' },
     { id: 'status', texto: 'Status', href: '/painel/status.html', icone: 'etiqueta', grupo: 'gestao' },
     { id: 'usuarios', texto: 'Usuários', href: '/painel/usuarios.html', icone: 'usuario', grupo: 'admin' },

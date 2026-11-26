@@ -116,6 +116,26 @@ final class RegistroService
     }
 
     /**
+     * Galeria de registros com fotos, cada um já com a lista de fotos.
+     *
+     * @param FiltroRegistro $filtro
+     * @param bool           $semAnimal
+     * @param Paginacao      $paginacao
+     * @return array{itens: list<array<string, mixed>>, total: int}
+     */
+    public function listarGaleria(FiltroRegistro $filtro, bool $semAnimal, Paginacao $paginacao): array
+    {
+        $resultado = $this->registroRepository->listarComFotos($filtro, $semAnimal, $paginacao->pagina, $paginacao->porPagina);
+        $fotos = $this->fotoService->listarPorRegistros(array_map(static fn (array $linha): int => (int) $linha['id'], $resultado['itens']));
+        foreach ($resultado['itens'] as &$item) {
+            $item['fotos'] = $fotos[(int) $item['id']] ?? [];
+        }
+        unset($item);
+
+        return $resultado;
+    }
+
+    /**
      * Pontos do mapa (todos os status; o frontend diferencia os que não contabilizam).
      *
      * @param FiltroRegistro $filtro

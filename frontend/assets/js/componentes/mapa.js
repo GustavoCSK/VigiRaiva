@@ -160,7 +160,7 @@ export function camadaBairros(bairros) {
     };
     return leaflet().geoJSON(colecao, {
         interactive: true,
-        style: { color: '#0d5b4b', weight: 1.5, opacity: 0.8, fillOpacity: 0.04 },
+        style: { color: '#0f5c99', weight: 1.5, opacity: 0.8, fillOpacity: 0.04 },
         onEachFeature: (feicao, camada) => {
             const dica = document.createElement('span');
             dica.textContent = feicao.properties.nome;

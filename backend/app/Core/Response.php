@@ -7,7 +7,7 @@ namespace App\Core;
 use App\Core\Exceptions\HttpException;
 
 /**
- * Resposta HTTP. O backend responde apenas JSON, imagens e CSV; nunca HTML.
+ * Resposta HTTP. O backend responde apenas JSON, imagens, PDF e CSV; nunca HTML.
  */
 final class Response
 {
@@ -119,6 +119,22 @@ final class Response
 
         return new self(200, [
             'Content-Type'        => 'text/csv; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="' . $nomeArquivo . '"',
+        ], $conteudo);
+    }
+
+    /**
+     * Arquivo PDF para download (relatório).
+     *
+     * @param string $nomeArquivo Nome sugerido para download.
+     * @param string $conteudo    Conteúdo binário do PDF.
+     * @return self
+     */
+    public static function pdf(string $nomeArquivo, string $conteudo): self
+    {
+        return new self(200, [
+            'Content-Type'        => 'application/pdf',
+            'Content-Length'      => (string) strlen($conteudo),
             'Content-Disposition' => 'attachment; filename="' . $nomeArquivo . '"',
         ], $conteudo);
     }

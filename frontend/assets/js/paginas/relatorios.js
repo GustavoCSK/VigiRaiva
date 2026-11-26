@@ -2,7 +2,7 @@
  * Página painel/relatorios.html: indicadores (estatísticas oficiais) e
  * relatório manual com campos escolhidos por caixas de marcação.
  * Aplica RN12: o relatório só é gerado quando o usuário pede; sai na tela,
- * pronto para impressão (salvar em PDF pelo navegador), ou em CSV.
+ * com gráficos (bairro, tipo de ocorrência, porte e status), ou em PDF.
  * Aplica RN01: só entram registros com status que contabiliza.
  * @module paginas/relatorios
  */
@@ -133,12 +133,12 @@ function tabelaMeses(porMes, publicos) {
  * Monta as caixas de campos agrupadas, com "marcar/desmarcar todos" por grupo.
  * @param {HTMLFormElement} formulario - Formulário do relatório.
  * @param {Array<{grupo: string, campos: Array<{chave: string, rotulo: string}>}>} grupos - Campos da API.
- * @returns {{csv: HTMLButtonElement, gerar: HTMLButtonElement, aviso: HTMLElement}}
+ * @returns {{pdf: HTMLButtonElement, gerar: HTMLButtonElement, aviso: HTMLElement}}
  */
 function montarFormularioCampos(formulario, grupos) {
     const aviso = criar('div', { 'aria-live': 'assertive' });
     const gerar = botao('Gerar na tela', { variante: 'primario', tipo: 'submit', icone: 'relatorio' });
-    const csv = botao('Baixar CSV', { icone: 'baixar' });
+    const pdf = botao('Baixar PDF', { icone: 'baixar' });
     substituir(formulario, [
         grupos.map(({ grupo, campos }) => {
             const caixas = campos.map((campo) => criar('label', { classe: 'caixa-selecao' }, [
@@ -160,31 +160,65 @@ function montarFormularioCampos(formulario, grupos) {
         }),
         criar('p', { classe: 'campo__erro', 'data-erro-para': 'campos', 'aria-live': 'polite' }),
         aviso,
-        criar('div', { classe: 'acoes' }, [gerar, csv]),
+        criar('div', { classe: 'acoes' }, [gerar, pdf]),
     ]);
-    return { csv, gerar, aviso };
+    return { pdf, gerar, aviso };
 }
 
 /**
  * Corpo da requisição do relatório.
  * @param {HTMLFormElement} formulario - Formulário dos campos.
- * @param {'json'|'csv'} formato - Formato da saída.
+ * @param {'json'|'pdf'} formato - Formato da saída.
  * @returns {{filtros: Object, campos: string[], formato: string}} Corpo.
  */
 function pedido(formulario, formato) {
     return { filtros: filtrosAtuais, campos: new FormData(formulario).getAll('campos').map(String), formato };
 }
 
+/** Quantas barras cada gráfico mostra; o resto vira "Outros". */
+const MAX_BARRAS = 10;
+
 /**
- * Mostra o relatório na tela, com cabeçalho e botão de impressão.
- * @param {{cabecalho: Object, colunas: Array<{chave: string, rotulo: string}>, linhas: string[][]}} relatorio
+ * Gráfico de barras horizontais (rótulo, barra, quantidade e percentual).
+ * @param {{titulo: string, itens: Array<{rotulo: string, total: number}>}} grafico
+ * @returns {HTMLElement} Figura com o gráfico.
+ */
+function graficoBarras({ titulo, itens }) {
+    let lista = itens;
+    if (itens.length > MAX_BARRAS + 1) {
+        const resto = itens.slice(MAX_BARRAS);
+        lista = [...itens.slice(0, MAX_BARRAS), { rotulo: `Outros (${resto.length})`, total: resto.reduce((soma, item) => soma + item.total, 0) }];
+    }
+    const soma = lista.reduce((total, item) => total + item.total, 0);
+    const maior = Math.max(1, ...lista.map((item) => item.total));
+    return criar('figure', { classe: 'grafico cartao' }, [
+        criar('figcaption', { classe: 'grafico__titulo', texto: titulo }),
+        lista.length
+            ? criar('ul', { classe: 'grafico__lista' }, lista.map((item) => {
+                const preenchimento = criar('span', { classe: 'grafico__preenchimento' });
+                // Largura via CSSOM (permitida pela CSP, ao contrário do atributo style).
+                preenchimento.style.width = `${Math.max(1, (item.total * 100) / maior)}%`;
+                return criar('li', { classe: 'grafico__item' }, [
+                    criar('span', { classe: 'grafico__rotulo', texto: item.rotulo, title: item.rotulo }),
+                    criar('span', { classe: 'grafico__barra', 'aria-hidden': 'true' }, preenchimento),
+                    criar('span', { classe: 'grafico__valor', texto: `${formatarNumero(item.total)} (${formatarPercentual(soma ? (item.total * 100) / soma : null)})` }),
+                ]);
+            }))
+            : criar('p', { classe: 'texto-suave texto-pequeno', texto: 'Sem registros no período.' }),
+    ]);
+}
+
+/**
+ * Mostra o relatório na tela, com cabeçalho, gráficos e botão de impressão.
+ * @param {{cabecalho: Object, colunas: Array<{chave: string, rotulo: string}>, linhas: string[][], graficos: Array<Object>}} relatorio
  */
 function mostrarRelatorio(relatorio) {
-    const { cabecalho, colunas, linhas } = relatorio;
+    const { cabecalho, colunas, linhas, graficos = [] } = relatorio;
     const filtros = Array.isArray(cabecalho.filtros) ? [] : Object.entries(cabecalho.filtros);
     substituir($('#resultado-relatorio'), criar('article', { classe: 'relatorio' }, [
-        criar('div', { classe: 'acoes nao-imprimir' }, botao('Imprimir / Salvar PDF', { icone: 'imprimir', aoClicar: () => window.print() })),
+        criar('div', { classe: 'acoes nao-imprimir' }, botao('Imprimir', { icone: 'imprimir', aoClicar: () => window.print() })),
         criar('header', { classe: 'relatorio__cabecalho' }, [
+            criar('p', { classe: 'relatorio__orgao', texto: 'Vigilância Sanitária de Canoinhas' }),
             criar('h2', { texto: cabecalho.titulo }),
             criar('p', { classe: 'relatorio__filtros' }, filtros.length
                 ? filtros.map(([nome, valor]) => criar('span', {}, [criar('strong', { texto: `${nome}: ` }), valor]))
@@ -192,6 +226,7 @@ function mostrarRelatorio(relatorio) {
             criar('p', { classe: 'texto-pequeno', texto: `Total de registros: ${formatarNumero(cabecalho.total)}. Gerado em ${formatarDataHora(cabecalho.gerado_em)} por ${cabecalho.gerado_por}.` }),
             criar('p', { classe: 'texto-pequeno texto-suave', texto: cabecalho.observacao }),
         ]),
+        criar('div', { classe: 'grade grade--2 relatorio__graficos' }, graficos.map(graficoBarras)),
         criar('div', { classe: 'tabela-envolucro' }, criar('table', { classe: 'tabela' }, [
             criar('thead', {}, criar('tr', {}, colunas.map((coluna) => criar('th', { scope: 'col', texto: coluna.rotulo })))),
             criar('tbody', {}, linhas.length
@@ -203,12 +238,12 @@ function mostrarRelatorio(relatorio) {
 }
 
 /**
- * Baixa o CSV (separador ";" e UTF-8 com BOM, gerados pelo backend).
+ * Baixa o PDF gerado pelo backend (cabeçalho, gráficos e tabela).
  * @param {HTMLFormElement} formulario - Formulário dos campos.
  * @returns {Promise<void>}
  */
-async function baixarCsv(formulario) {
-    const { arquivo, nome } = await baixarArquivo('/relatorios', { metodo: 'POST', corpo: pedido(formulario, 'csv') });
+async function baixarPdf(formulario) {
+    const { arquivo, nome } = await baixarArquivo('/relatorios', { metodo: 'POST', corpo: pedido(formulario, 'pdf') });
     const endereco = URL.createObjectURL(arquivo);
     const link = criar('a', { href: endereco, download: nome, hidden: true });
     document.body.append(link);
@@ -265,14 +300,14 @@ async function iniciar() {
             requisitar('/relatorios/campos'),
         ]);
         filtrosAtuais = filtros.valores();
-        const { csv, gerar, aviso } = montarFormularioCampos(formulario, grupos);
+        const { pdf, gerar, aviso } = montarFormularioCampos(formulario, grupos);
         formulario.addEventListener('submit', (evento) => {
             evento.preventDefault();
             comTratamento(formulario, gerar, aviso, async () => {
                 mostrarRelatorio(await requisitar('/relatorios', { metodo: 'POST', corpo: pedido(formulario, 'json') }));
             });
         });
-        csv.addEventListener('click', () => comTratamento(formulario, csv, aviso, () => baixarCsv(formulario)));
+        pdf.addEventListener('click', () => comTratamento(formulario, pdf, aviso, () => baixarPdf(formulario)));
         await carregarIndicadores();
     } catch (erro) {
         mostrarAviso($('#aviso-pagina'), 'erro', erro.mensagem ?? 'Não foi possível carregar a página.');
