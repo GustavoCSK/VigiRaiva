@@ -173,7 +173,15 @@ function montarBlocoLocal() {
     const status = criar('p', { classe: 'secao-local__status', 'aria-live': 'polite' });
     const elemento = criar('fieldset', { classe: 'grupo-opcoes secao-local', 'data-campo': 'localizacao' }, [
         criar('legend', { classe: 'grupo-opcoes__legenda', texto: 'Onde foi?' }),
-        criar('p', { classe: 'campo__ajuda', texto: 'Use o GPS do celular ou toque no mapa. Você pode arrastar o marcador para ajustar.' }),
+        criar('div', { classe: 'aviso aviso--info' }, [
+            icone('gps'),
+            criar('div', { classe: 'aviso__texto' }, [
+                criar('strong', { texto: 'Ative a localização do seu aparelho' }),
+                ' e toque em "Usar minha localização", ',
+                criar('strong', { texto: 'ou toque no mapa em cima do local' }),
+                ' onde aconteceu. Você pode arrastar o marcador para ajustar.',
+            ]),
+        ]),
         botaoGps,
         // A mensagem fica abaixo do mapa: quando o texto muda de tamanho, o
         // mapa não se desloca e o alfinete não parece sair do ponto tocado.

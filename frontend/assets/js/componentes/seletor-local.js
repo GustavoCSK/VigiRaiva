@@ -23,11 +23,11 @@ const AVISO_FORA_DO_MUNICIPIO =
 const TEMPO_MAXIMO_PEDIDO_MS = TEMPO_LIMITE_GPS_MS + 5000;
 
 const AVISO_SEM_RESPOSTA =
-    'O navegador não respondeu ao pedido de localização. No computador, confira se a localização está ligada no Windows (Configurações > Privacidade > Localização) e permitida para este site. Ou toque no mapa para marcar o local.';
+    'O navegador não respondeu ao pedido de localização. Ative a localização do aparelho (no computador: Configurações > Privacidade > Localização) e permita para este site, ou toque no mapa em cima do local.';
 
 const MENSAGENS_GPS = {
-    1: 'Não foi possível usar o GPS porque a permissão foi negada (no navegador ou nas configurações de localização do Windows/celular). Toque no mapa para marcar o local.',
-    2: 'Não foi possível descobrir sua localização agora. Toque no mapa para marcar o local.',
+    1: 'A localização está desligada ou não foi permitida. Ative a localização do aparelho e permita para este site, ou toque no mapa em cima do local.',
+    2: 'Não foi possível descobrir sua localização agora. Confira se a localização do aparelho está ativada, ou toque no mapa em cima do local.',
     3: 'O GPS demorou demais para responder. Tente de novo ou toque no mapa para marcar o local.',
 };
 
