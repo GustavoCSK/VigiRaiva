@@ -17,3 +17,6 @@ Thumbs.db
 prd.md
 spec.md
 SESSAO-*.md
+
+# Atalho do Windows (gerado pelo criar-atalho.cmd; tem o caminho deste computador)
+*.lnk

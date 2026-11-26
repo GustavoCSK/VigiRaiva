@@ -103,6 +103,16 @@ Se aparecer **"ATENÇÃO: o administrador NÃO foi criado"**, leia o motivo logo
 
 ## Etapa 5: ligar o sistema (toda vez que for usar)
 
+### Jeito mais fácil: o atalho com ícone
+
+Na pasta do projeto, clique duas vezes em **`criar-atalho.cmd`** (só na primeira vez). Ele cria o atalho **Vigiraiva**, com o ícone do sistema, na própria pasta do projeto.
+
+Depois, é só clicar duas vezes no atalho **Vigiraiva**. Ele liga o servidor numa janela minimizada e abre o navegador direto em http://localhost:8000. Se o servidor já estiver ligado, só abre o navegador. Para desligar o sistema, feche a janela **Vigiraiva - servidor**.
+
+Sem o atalho, o **`abrir-vigiraiva.cmd`** faz a mesma coisa. Se a pasta do projeto mudar de lugar, rode o `criar-atalho.cmd` de novo.
+
+### Pelo terminal
+
 ```powershell
 .\iniciar.cmd
 ```
