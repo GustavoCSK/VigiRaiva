@@ -1,0 +1,17 @@
+{
+  "name": "vigiraiva/backend",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.4",
+    "ext-pdo": "*",
+    "ext-pdo_sqlite": "*",
+    "ext-gd": "*",
+    "ext-fileinfo": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "VigiRaiva\\": "src/"
+    }
+  }
+}
