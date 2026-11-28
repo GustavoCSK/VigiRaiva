@@ -21,7 +21,7 @@ O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo 
 | Etapa | Estado | Resultado e verificação |
 | --- | --- | --- |
 | 1. Base documental | Concluída | Fonte lida, respostas identificadas, Git inicializado e orientações registradas. O primeiro commit preserva o spec.md recebido. |
-| 2. Especificação técnica | Pendente | Consolidar respostas, stack, MVC, estrutura, imagens, dados e critérios de aceite. |
+| 2. Especificação técnica | Concluída | spec.md 0.2 incorpora respostas, stack, MVC, pastas previstas, imagens, dados e critérios de aceite. Verificação estrutural e consistência documental antes do commit. |
 | 3. Guia de execução e revisão | Pendente | Criar README, conferir consistência e registrar commit final. |
 | 4. Implementação | Pendente | Criar a estrutura especificada e implementar funcionalidades em etapas verificáveis. |
 
@@ -31,6 +31,9 @@ O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo 
 - 2026-11-28 — As respostas no documento definem leitura global, cinco fotos, WebP, restrição municipal e credenciais locais.
 - 2026-11-28 — PHP não foi encontrado no PATH deste ambiente. Execução da aplicação depende de implementação e configuração do runtime.
 - 2026-11-28 — Não há prd.md no diretório. A origem funcional usada é o spec.md indicado pelo usuário.
+- 2026-11-28 — IDs inteiros gerados pelo SQLite originam protocolos OC e códigos AN. Caminhos das fotos usam o ID imutável da ocorrência.
+- 2026-11-28 — MVC usa views no frontend e controllers/models no backend; serviços coordenam transações e arquivos.
+- 2026-11-28 — Conversão de qualquer formato exige matriz de decodificadores. Limites de bytes/pixels, polígono municipal e taxonomia de contatos permanecem a validar.
 
 ## Registro das próximas etapas
 
