@@ -1,0 +1,37 @@
+# Orientações e progresso do VigiRaiva
+
+## Regras do projeto
+
+- Usar HTML, CSS e JavaScript no frontend, PHP no backend e SQLite no banco.
+- Aplicar MVC com frontend e backend em diretórios separados, conforme spec.md.
+- Aplicar Clean Code, nomes descritivos, responsabilidades pequenas e validação centralizada.
+- Documentar contratos, regras de negócio e decisões não evidentes com PHPDoc, JSDoc e comentários pertinentes.
+- Armazenar imagens convertidas para WebP no backend, com nome formado pelo ID da ocorrência e número da imagem. Persistir somente o caminho relativo como conteúdo da imagem no banco.
+- Atualizar este arquivo com decisões, progresso, verificações e pendências a cada etapa.
+- Revisar o diff e fazer um commit Git por etapa concluída, usando Conventional Commits.
+- Preservar alterações do usuário e registrar requisitos ainda indefinidos sem inventar respostas.
+- Manter credenciais, SQLite de execução, imagens reais e logs fora do Git.
+
+## Fonte e escopo
+
+O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo contém requisitos funcionais e respostas numeradas às questões Q1–Q11. Esta entrega atualiza a especificação, define a estrutura de pastas e cria instruções de execução planejada. A implementação da aplicação é uma etapa posterior.
+
+## Etapas
+
+| Etapa | Estado | Resultado e verificação |
+| --- | --- | --- |
+| 1. Base documental | Concluída | Fonte lida, respostas identificadas, Git inicializado e orientações registradas. O primeiro commit preserva o spec.md recebido. |
+| 2. Especificação técnica | Pendente | Consolidar respostas, stack, MVC, estrutura, imagens, dados e critérios de aceite. |
+| 3. Guia de execução e revisão | Pendente | Criar README, conferir consistência e registrar commit final. |
+| 4. Implementação | Pendente | Criar a estrutura especificada e implementar funcionalidades em etapas verificáveis. |
+
+## Decisões e limitações
+
+- 2026-11-28 — Adotar o ID da ocorrência para nomear imagens. A ocorrência é estável quando animais são unificados.
+- 2026-11-28 — As respostas no documento definem leitura global, cinco fotos, WebP, restrição municipal e credenciais locais.
+- 2026-11-28 — PHP não foi encontrado no PATH deste ambiente. Execução da aplicação depende de implementação e configuração do runtime.
+- 2026-11-28 — Não há prd.md no diretório. A origem funcional usada é o spec.md indicado pelo usuário.
+
+## Registro das próximas etapas
+
+Ao concluir trabalho, anotar data, resultado, decisões, comandos de verificação e pendências reais antes do commit. Informar separadamente o que foi escrito, executado e validado. Referenciar commits anteriores quando necessário, sem tentar incluir o hash de um commit dentro dele próprio.
