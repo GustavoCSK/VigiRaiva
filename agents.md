@@ -24,7 +24,7 @@ O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo 
 | 2. Especificação técnica | Concluída | spec.md 0.2 incorpora respostas, stack, MVC, pastas previstas, imagens, dados e critérios de aceite. Verificação estrutural e consistência documental antes do commit. |
 | 3. Guia de execução e revisão | Concluída | README criado com comandos explicitamente planejados; .gitignore protege dados locais. Estrutura Markdown, links e diff verificados. Execução funcional pendente da implementação. |
 | 4. Implementação | Em andamento | Backend e Frontend recebem frentes separadas, com entrega ao Security e posteriormente ao QA. |
-| 5. Segurança e QA | Aguardando implementação | Security revisa entregas identificadas por commit e encaminha ao QA. QA informa resultados verificáveis ao CTO. |
+| 5. Segurança e QA | Aguardando revisão integrada | Backend entregou ao Security. Aguardar fechamento do Frontend e relatório Security antes da avaliação final QA. |
 | 6. Correções | Aguardando QA | CTO prioriza problemas, encaminha aos responsáveis e exige nova revisão e teste. |
 
 ## Decisões e limitações
@@ -41,6 +41,14 @@ O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo 
 - 2026-11-28 — Preservação inicial registrada em cd63f6a. As etapas seguintes são identificáveis por git log e seus assuntos de documentação.
 
 ## Registro das próximas etapas
+
+### Entrega Backend em 2026-11-28
+
+- Commits 3b9a6d5 e 339d329 conferidos no Git pelo CTO. Implementação inclui contrato HTTP, SQLite, polígono IBGE, autenticação, uploads WebP, triagem, unificação, indicadores e PDF.
+- Backend informou 30 checks aprovados, teste HTTP/PDF, sintaxe PHP, validação Composer e reconciliação sem pendências. Esses resultados ainda precisam de confirmação independente do QA.
+- Runtime PHP está disponível fora do repositório no workspace Backend; localização e comandos estão em backend/docs/operations.md. PHP continua fora do PATH geral.
+- Pendências declaradas pelo Backend incluem limitação de requisições, base de bairros, suporte HEIC e restauração operacional. Mapa PDF usa contorno municipal e pontos. Recuperação de interrupção de uploads depende de reconciliação sem submissões ativas.
+- O CTO verificou o relatório operacional e mantém essas limitações abertas para Security/QA, sem declarar aprovação funcional ou autorização para publicação.
 
 ### Coordenação delegada em 2026-11-28
 
