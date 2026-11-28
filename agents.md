@@ -22,7 +22,7 @@ O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo 
 | --- | --- | --- |
 | 1. Base documental | Concluída | Fonte lida, respostas identificadas, Git inicializado e orientações registradas. O primeiro commit preserva o spec.md recebido. |
 | 2. Especificação técnica | Concluída | spec.md 0.2 incorpora respostas, stack, MVC, pastas previstas, imagens, dados e critérios de aceite. Verificação estrutural e consistência documental antes do commit. |
-| 3. Guia de execução e revisão | Pendente | Criar README, conferir consistência e registrar commit final. |
+| 3. Guia de execução e revisão | Concluída | README criado com comandos explicitamente planejados; .gitignore protege dados locais. Estrutura Markdown, links e diff verificados. Execução funcional pendente da implementação. |
 | 4. Implementação | Pendente | Criar a estrutura especificada e implementar funcionalidades em etapas verificáveis. |
 
 ## Decisões e limitações
@@ -34,6 +34,9 @@ O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo 
 - 2026-11-28 — IDs inteiros gerados pelo SQLite originam protocolos OC e códigos AN. Caminhos das fotos usam o ID imutável da ocorrência.
 - 2026-11-28 — MVC usa views no frontend e controllers/models no backend; serviços coordenam transações e arquivos.
 - 2026-11-28 — Conversão de qualquer formato exige matriz de decodificadores. Limites de bytes/pixels, polígono municipal e taxonomia de contatos permanecem a validar.
+- 2026-11-28 — README distingue comandos previstos de funcionalidades disponíveis. Roteamento local deve servir somente frontend e /api; storage fica privado.
+- 2026-11-28 — Verificações documentais usam Python para IDs únicos, links internos, blocos de código e versão, além de git diff --check. O checker HTML da skill não se aplica ao formato Markdown solicitado.
+- 2026-11-28 — Preservação inicial registrada em cd63f6a. As etapas seguintes são identificáveis por git log e seus assuntos de documentação.
 
 ## Registro das próximas etapas
 

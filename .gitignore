@@ -1,0 +1,14 @@
+# Configuração local e dependências
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/vendor/
+
+# Dados de execução privados
+backend/storage/**
+!backend/storage/**/
+!backend/storage/**/.gitkeep
+
+# Arquivos locais de ferramentas
+.DS_Store
+Thumbs.db
