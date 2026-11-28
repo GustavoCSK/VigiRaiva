@@ -23,7 +23,9 @@ O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo 
 | 1. Base documental | Concluída | Fonte lida, respostas identificadas, Git inicializado e orientações registradas. O primeiro commit preserva o spec.md recebido. |
 | 2. Especificação técnica | Concluída | spec.md 0.2 incorpora respostas, stack, MVC, pastas previstas, imagens, dados e critérios de aceite. Verificação estrutural e consistência documental antes do commit. |
 | 3. Guia de execução e revisão | Concluída | README criado com comandos explicitamente planejados; .gitignore protege dados locais. Estrutura Markdown, links e diff verificados. Execução funcional pendente da implementação. |
-| 4. Implementação | Pendente | Criar a estrutura especificada e implementar funcionalidades em etapas verificáveis. |
+| 4. Implementação | Em andamento | Backend e Frontend recebem frentes separadas, com entrega ao Security e posteriormente ao QA. |
+| 5. Segurança e QA | Aguardando implementação | Security revisa entregas identificadas por commit e encaminha ao QA. QA informa resultados verificáveis ao CTO. |
+| 6. Correções | Aguardando QA | CTO prioriza problemas, encaminha aos responsáveis e exige nova revisão e teste. |
 
 ## Decisões e limitações
 
@@ -39,5 +41,16 @@ O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo 
 - 2026-11-28 — Preservação inicial registrada em cd63f6a. As etapas seguintes são identificáveis por git log e seus assuntos de documentação.
 
 ## Registro das próximas etapas
+
+### Coordenação delegada em 2026-11-28
+
+- Backend é responsável por backend/, tools/dev-router.php, testes backend e contrato HTTP compartilhado.
+- Frontend é responsável por frontend/ e testes de interface, alinhando payloads com Backend antes da integração.
+- CTO mantém agents.md e consolida alterações do README e da especificação para evitar edições concorrentes. Agentes enviam registros de progresso e instruções verificadas ao CTO.
+- Agentes coordenam operações Git entre si, sem staging abrangente ou commits de arquivos de outros responsáveis. Não usar reset, clean ou descarte de alterações alheias.
+- Cada entrega informa escopo, commits, como executar, testes realizados, resultados e pendências. Usar somente dados sintéticos nos testes.
+- Backend e Frontend encaminham suas entregas diretamente ao Security. Security reúne as duas frentes, revisa também a integração e encaminha relatório ao QA.
+- QA devolve ao CTO uma matriz de critérios de aceite com aprovado, reprovado ou não testado, evidências e passos para reproduzir falhas. CTO decide o plano de correção.
+- Todos usam skills compatíveis disponíveis e informam as utilizadas. Ausência de skill específica deve ser relatada sem inventar sua utilização.
 
 Ao concluir trabalho, anotar data, resultado, decisões, comandos de verificação e pendências reais antes do commit. Informar separadamente o que foi escrito, executado e validado. Referenciar commits anteriores quando necessário, sem tentar incluir o hash de um commit dentro dele próprio.
