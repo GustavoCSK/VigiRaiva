@@ -24,3 +24,8 @@ test('localização e escolhas explícitas são exigidas', () => {
   assert.ok(validateOccurrence({...valid, latitude:'', agressivo:''}, []).latitude);
   assert.ok(validateOccurrence({...valid, latitude:'', agressivo:''}, []).agressivo);
 });
+
+test('coordenadas fora da faixa e CPF com dígitos inválidos são rejeitados',()=>{
+  assert.ok(validateOccurrence({...valid, latitude:'99'},[]).latitude);
+  assert.ok(validateOccurrence({...valid, cpf:'11111111111'},[]).cpf);
+});
