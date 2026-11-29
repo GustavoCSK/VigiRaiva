@@ -51,7 +51,7 @@ final class StaffService {
         return ['items'=>$items,'pagina'=>$page,'limite'=>$limit,'total'=>(int)$count->fetchColumn()];
     }
 
-    public function detail(int $id, bool $personal = true): array {
+    public function detail(int $id, bool $personal = false): array {
         $stmt = $this->db->prepare('SELECT o.*,a.codigo animal_codigo FROM ocorrencias o JOIN animais a ON a.id=o.animal_id WHERE o.id=?');
         $stmt->execute([$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -76,7 +76,7 @@ final class StaffService {
         return ['lida'=>true,'primeira_leitura_em'=>$row['primeira_leitura_em'],'primeira_leitura_por'=>(int)$row['primeira_leitura_por']];
     }
 
-    public function patch(int $id, array $input, int $user): array {
+    public function patch(int $id, array $input, int $user, bool $personal = false): array {
         $current = $this->detail($id)['ocorrencia'];
         $version = (int)($input['versao'] ?? 0);
         if ($version !== $current['versao']) { throw new ApiError(409,'VERSION_CONFLICT','Registro alterado por outra pessoa'); }
@@ -97,10 +97,10 @@ final class StaffService {
             $this->audit($user,'complementar','ocorrencia',$id,['antes'=>[$current['categoria'],$current['contato'],$current['lesoes']],'depois'=>[$category,$contact,$lesions]]);
             $this->db->commit();
         } catch (\Throwable $e) { $this->db->rollBack(); throw $e; }
-        return $this->detail($id);
+        return $this->detail($id, $personal);
     }
 
-    public function progress(int $id, array $input, int $user): array {
+    public function progress(int $id, array $input, int $user, bool $personal = false): array {
         $current = $this->detail($id)['ocorrencia'];
         $version = (int)($input['versao'] ?? 0);
         $next = $input['andamento'] ?? null;
@@ -116,7 +116,7 @@ final class StaffService {
             $this->audit($user,'andamento','ocorrencia',$id,['anterior'=>$current['andamento'],'novo'=>$next]);
             $this->db->commit();
         } catch (\Throwable $e) { $this->db->rollBack(); throw $e; }
-        return $this->detail($id);
+        return $this->detail($id, $personal);
     }
 
     public function audit(int $user, string $action, string $entity, int $id, array $details): void {

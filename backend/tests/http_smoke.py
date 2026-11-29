@@ -3,6 +3,7 @@ import json
 import os
 import pathlib
 import socket
+import sqlite3
 import struct
 import subprocess
 import tempfile
@@ -13,6 +14,7 @@ import http.cookiejar
 import uuid
 import zlib
 from io import BytesIO
+from contextlib import closing
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PHP = os.environ.get("PHP_BIN", "php")
@@ -31,6 +33,10 @@ def main():
         env["DB_PATH"] = str(pathlib.Path(tmp) / "test.sqlite")
         subprocess.run([PHP, "backend/bin/migrate.php"], cwd=ROOT, env=env, check=True, capture_output=True)
         subprocess.run([PHP, "backend/bin/create-user.php", "--password-stdin"], input="synthetic-user\nsynthetic-password-123\n", cwd=ROOT, env=env, check=True, capture_output=True, text=True)
+        subprocess.run([PHP, "backend/bin/create-user.php", "--password-stdin"], input="restricted-user\nsynthetic-password-123\n", cwd=ROOT, env=env, check=True, capture_output=True, text=True)
+        with closing(sqlite3.connect(env["DB_PATH"])) as db:
+            db.execute('UPDATE usuarios SET permissoes=? WHERE usuario=?', ('["atendimento"]', 'restricted-user'))
+            db.commit()
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
@@ -91,7 +97,28 @@ def main():
             else:
                 parsed = PdfReader(BytesIO(pdf))
                 assert created["protocolo"] in "\n".join(page.extract_text() or "" for page in parsed.pages)
-            print("OK HTTP: router, submission, retry, auth, read, indicators, PDF")
+            bite_fields = dict(fields, tipo="mordedura", nome="Pessoa Sintética", telefone="11999999999", cpf="52998224725")
+            bite_body = b"".join((f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n").encode() for name, value in bite_fields.items()) + f"--{boundary}--\r\n".encode()
+            bite_req = urllib.request.Request(base + "/api/ocorrencias", data=bite_body, method="POST", headers={"Content-Type":f"multipart/form-data; boundary={boundary}","Idempotency-Key":str(uuid.uuid4())})
+            with opener.open(bite_req) as response:
+                bite_id = json.loads(response.read())["id"]
+            status, _, body = request("/api/sessao", "POST", {"usuario":"restricted-user","senha":"synthetic-password-123"}, {"Content-Type":"application/json"})
+            assert status == 200
+            limited_csrf = json.loads(body)["csrf_token"]
+            status, _, body = request(f"/api/ocorrencias/{bite_id}")
+            assert status == 200 and "nome" not in json.loads(body)["ocorrencia"]
+            status, _, body = request(f"/api/ocorrencias/{bite_id}", "PATCH", {"versao":1,"categoria":"ataque","contato":"mordedura","lesoes":[]}, {"Content-Type":"application/json","X-CSRF-Token":limited_csrf})
+            assert status == 200 and "nome" not in json.loads(body)["ocorrencia"] and json.loads(body)["ocorrencia"]["protocolo"]
+            status, _, body = request(f"/api/ocorrencias/{bite_id}/andamentos", "POST", {"versao":2,"andamento":"concluido","descricao":""}, {"Content-Type":"application/json","X-CSRF-Token":limited_csrf})
+            assert status == 200 and "nome" not in json.loads(body)["ocorrencia"] and json.loads(body)["ocorrencia"]["andamento"] == "concluido"
+            status, _, body = request("/api/sessao", "POST", {"usuario":"synthetic-user","senha":"synthetic-password-123"}, {"Content-Type":"application/json"})
+            assert status == 200
+            full_csrf = json.loads(body)["csrf_token"]
+            status, _, body = request(f"/api/ocorrencias/{bite_id}", "PATCH", {"versao":3,"categoria":"ataque","contato":"mordedura","lesoes":[]}, {"Content-Type":"application/json","X-CSRF-Token":full_csrf})
+            assert status == 200 and json.loads(body)["ocorrencia"]["nome"] == "Pessoa Sintética"
+            status, _, body = request(f"/api/ocorrencias/{bite_id}/andamentos", "POST", {"versao":4,"andamento":"pendente","descricao":""}, {"Content-Type":"application/json","X-CSRF-Token":full_csrf})
+            assert status == 200 and json.loads(body)["ocorrencia"]["cpf"] == "52998224725"
+            print("OK HTTP: router, submission, retry, auth, read, indicators, PDF, personal-field permissions")
         finally:
             process.terminate()
             process.wait(timeout=5)

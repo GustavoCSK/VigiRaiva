@@ -41,10 +41,10 @@ final class ApiController {
         if (preg_match('~^/api/ocorrencias/(\d+)$~',$path,$match)) {
             $id=(int)$match[1];
             if ($method==='GET') { $this->json($this->staff->detail($id,$this->mayPersonal())); return; }
-            if ($method==='PATCH') { $this->json($this->staff->patch($id,$this->body(),$user)); return; }
+            if ($method==='PATCH') { $this->json($this->staff->patch($id,$this->body(),$user,$this->mayPersonal())); return; }
         }
         if (preg_match('~^/api/ocorrencias/(\d+)/leitura$~',$path,$match) && $method==='POST') { $this->json($this->staff->read((int)$match[1],$user)); return; }
-        if (preg_match('~^/api/ocorrencias/(\d+)/andamentos$~',$path,$match) && $method==='POST') { $this->json($this->staff->progress((int)$match[1],$this->body(),$user)); return; }
+        if (preg_match('~^/api/ocorrencias/(\d+)/andamentos$~',$path,$match) && $method==='POST') { $this->json($this->staff->progress((int)$match[1],$this->body(),$user,$this->mayPersonal())); return; }
         if (preg_match('~^/api/animais/(\d+)$~',$path,$match)) {
             $id=(int)$match[1];
             if ($method==='GET') { $this->json($this->animals->detail($id)); return; }
