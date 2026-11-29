@@ -31,6 +31,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="vigi-http-") as tmp:
         env = os.environ.copy()
         env["DB_PATH"] = str(pathlib.Path(tmp) / "test.sqlite")
+        env["REPORT_MAX_OCCURRENCES"] = "1"
         subprocess.run([PHP, "backend/bin/migrate.php"], cwd=ROOT, env=env, check=True, capture_output=True)
         subprocess.run([PHP, "backend/bin/create-user.php", "--password-stdin"], input="synthetic-user\nsynthetic-password-123\n", cwd=ROOT, env=env, check=True, capture_output=True, text=True)
         subprocess.run([PHP, "backend/bin/create-user.php", "--password-stdin"], input="restricted-user\nsynthetic-password-123\n", cwd=ROOT, env=env, check=True, capture_output=True, text=True)
@@ -115,6 +116,10 @@ def main():
             bite_req = urllib.request.Request(base + "/api/ocorrencias", data=bite_body, method="POST", headers={"Content-Type":f"multipart/form-data; boundary={boundary}","Idempotency-Key":str(uuid.uuid4())})
             with opener.open(bite_req) as response:
                 bite_id = json.loads(response.read())["id"]
+            status, _, body = request("/api/relatorios", "POST", {"campos": ["protocolo"]}, {"Content-Type": "application/json", "X-CSRF-Token": csrf})
+            assert status == 422 and json.loads(body)["error"]["code"] == "REPORT_TOO_LARGE"
+            status, headers, filtered_pdf = request("/api/relatorios", "POST", {"filtros": {"protocolo": created["protocolo"]}, "campos": ["protocolo"]}, {"Content-Type": "application/json", "X-CSRF-Token": csrf})
+            assert status == 200 and filtered_pdf.startswith(b"%PDF-1.4")
             status, _, body = request("/api/sessao", "POST", {"usuario":"restricted-user","senha":"synthetic-password-123"}, {"Content-Type":"application/json"})
             assert status == 200
             limited_csrf = json.loads(body)["csrf_token"]
@@ -131,7 +136,7 @@ def main():
             assert status == 200 and json.loads(body)["ocorrencia"]["nome"] == "Pessoa Sintética"
             status, _, body = request(f"/api/ocorrencias/{bite_id}/andamentos", "POST", {"versao":4,"andamento":"pendente","descricao":""}, {"Content-Type":"application/json","X-CSRF-Token":full_csrf})
             assert status == 200 and json.loads(body)["ocorrencia"]["cpf"] == "52998224725"
-            print("OK HTTP: router, submission, retry, auth, read, indicators, PDF, personal-field permissions")
+            print("OK HTTP: router, submission, retry, auth, read, indicators, PDF, report cap, personal-field permissions")
         finally:
             process.terminate()
             process.wait(timeout=5)
