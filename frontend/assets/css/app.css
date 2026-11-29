@@ -285,6 +285,22 @@ textarea {
   font-size: 0.85rem;
   margin-top: -8px;
 }
+.map-tiles-control {
+  border-left: 3px solid var(--line);
+  padding: 2px 0 12px 14px;
+  margin: 12px 0 18px;
+}
+.map-tiles-control p {
+  margin: 0 0 10px;
+}
+.map-tiles-control button {
+  max-width: 100%;
+  margin: 0 8px 8px 0;
+  white-space: normal;
+}
+.map-tiles-control .map-credit {
+  margin: 8px 0 0;
+}
 .map-pin {
   position: absolute;
   width: 22px;

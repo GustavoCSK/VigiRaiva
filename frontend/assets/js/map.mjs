@@ -71,9 +71,10 @@ function pathFor(feature, zoom, left, top) {
     return points.length ? `M${points.join('L')}Z` : '';
   })).join('');
 }
-/** Map tiles are presentational. Coordinate inputs remain the keyboard fallback. */
+/** Municipal geometry and points work without requesting third-party tiles. */
 export function makeMap(element, { onPick, points = [] } = {}) {
   let territory;
+  let baseMapEnabled = false;
   const paint = () => {
     element.replaceChildren();
     const width = element.clientWidth,
@@ -83,18 +84,21 @@ export function makeMap(element, { onPick, points = [] } = {}) {
     const origin = project(view.latitude, view.longitude, zoom);
     const left = origin.x - width / 2,
       top = origin.y - height / 2;
-    const firstX = Math.floor(left / tileSize),
-      firstY = Math.floor(top / tileSize);
-    for (let x = firstX; x * tileSize < left + width; x++)
-      for (let y = firstY; y * tileSize < top + height; y++) {
-        const img = document.createElement("img");
-        img.src = `https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`;
-        img.alt = "";
-        img.loading = "lazy";
-        img.style.left = `${x * tileSize - left}px`;
-        img.style.top = `${y * tileSize - top}px`;
-        element.append(img);
-      }
+    if (baseMapEnabled) {
+      const firstX = Math.floor(left / tileSize),
+        firstY = Math.floor(top / tileSize);
+      for (let x = firstX; x * tileSize < left + width; x++)
+        for (let y = firstY; y * tileSize < top + height; y++) {
+          const img = document.createElement("img");
+          img.src = `https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`;
+          img.alt = "";
+          img.loading = "lazy";
+          img.referrerPolicy = "no-referrer";
+          img.style.left = `${x * tileSize - left}px`;
+          img.style.top = `${y * tileSize - top}px`;
+          element.append(img);
+        }
+    }
     if (territory) {
       const overlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       overlay.setAttribute('class', 'map-overlay');
@@ -143,6 +147,10 @@ export function makeMap(element, { onPick, points = [] } = {}) {
     },
     setTerritory(next) {
       territory = next;
+      paint();
+    },
+    enableBaseMap() {
+      baseMapEnabled = true;
       paint();
     },
     refresh: paint,

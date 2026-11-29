@@ -56,3 +56,16 @@ test('map fits distant heat points inside the visible area', () => {
     assert.ok(parseFloat(marker.style.top) >= 24 && parseFloat(marker.style.top) <= 276);
   }
 });
+
+test('external tiles require explicit activation, including after recentering', () => {
+  const element = mapElement();
+  const map = makeMap(element);
+  const polygon = { type: 'Polygon', coordinates: [[[-50.6, -26.5], [-50.1, -26.5], [-50.1, -26], [-50.6, -26.5]]] };
+  map.setTerritory({ limite: { geometry: polygon }, bairros: [] });
+  map.setPoints([{ latitude: -26.4, longitude: -50.1 }]);
+  assert.equal(element.nodes.filter((node) => node.tagName === 'img').length, 0);
+  map.enableBaseMap();
+  const tiles = element.nodes.filter((node) => node.tagName === 'img');
+  assert.ok(tiles.length > 0);
+  assert.ok(tiles.every((tile) => tile.src.startsWith('https://tile.openstreetmap.org/')));
+});
