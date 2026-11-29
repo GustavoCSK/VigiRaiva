@@ -80,6 +80,9 @@ final class AnimalService {
         if ((int)($input['versao'] ?? 0) !== (int)$targetAnimal['versao']) { throw new ApiError(409,'VERSION_CONFLICT','Cadastro alterado por outra pessoa'); }
         $stmt=$this->db->prepare('SELECT manter_id,detalhes FROM unificacoes WHERE id=?'); $stmt->execute([$mergeId]); $merge=$stmt->fetch(PDO::FETCH_ASSOC); if (!$merge) { throw new ApiError(404,'NOT_FOUND','Unificação não encontrada'); }
         $sources=json_decode($merge['detalhes'],true)['fontes'] ?? [];
+        $originalLinks=json_decode($merge['detalhes'],true)['vinculos_anteriores'] ?? [];
+        $eligibleIds=array_map('intval',array_column($originalLinks,'id'));
+        if (array_diff($ids,$eligibleIds)) { throw new ApiError(422,'VALIDATION_ERROR','Ocorr?ncia n?o pertence ? unifica??o'); }
         if ($targetAnimal['mesclado_em'] !== null && ((int)$targetAnimal['mesclado_em'] !== (int)$merge['manter_id'] || !in_array($target,$sources,true))) { throw new ApiError(422,'VALIDATION_ERROR','Destino não pertence a esta unificação'); }
         $this->db->exec('BEGIN IMMEDIATE');
         try {
@@ -90,6 +93,7 @@ final class AnimalService {
             foreach ($ids as $id) {
                 $stmt=$this->db->prepare('SELECT animal_id FROM ocorrencias WHERE id=?'); $stmt->execute([$id]); $old=$stmt->fetchColumn();
                 if ($old === false) { throw new ApiError(404,'NOT_FOUND','Ocorrência não encontrada'); }
+                if ((int)$old !== (int)$merge['manter_id']) { throw new ApiError(409,'VERSION_CONFLICT','V?nculo da ocorr?ncia mudou desde a unifica??o'); }
                 $before[$id]=(int)$old;
                 $this->db->prepare('UPDATE ocorrencias SET animal_id=?,versao=versao+1 WHERE id=?')->execute([$target,$id]);
             }
