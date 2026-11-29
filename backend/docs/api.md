@@ -2,6 +2,8 @@
 
 Todas as rotas usam a mesma origem. JSON UTF-8, exceto `multipart/form-data`, PDF e WebP. Datas em UTC ISO 8601. IDs são inteiros; `protocolo` e `codigo` são identificadores de exibição. Erros: `{ "error": { "code": "VALIDATION_ERROR", "message": "...", "fields": { "campo": "..." } } }`. HTTP 400 JSON inválido, 401 sem sessão, 403 CSRF/permissão, 404 ausente, 409 conflito de versão ou idempotência, 413 tamanho, 422 validação, 503 indisponível.
 
+HTTP 429 `RATE_LIMITED` inclui header `Retry-After` (segundos). Limites padrão provisórios de login: 30 tentativas por IP e 10 por usuário em 15 minutos; envio público: 30 novos envios e 120 tentativas totais por IP em uma hora. Tentativa idempotente já gravada não consome nova cota de envio, mas conta nas tentativas totais. Detalhes de configuração em `backend/docs/operations.md`.
+
 ## Público
 
 `GET /api/territorio` é público e retorna `{crs:"CRS:84",fonte:"CigaGEO Canoinhas",limite:GeoJSON_Feature,bairros:[GeoJSON_Feature]}`. Cada bairro tem `properties.id` (`bairro.1` a `bairro.15`) e `properties.nome`; coordenadas em longitude, latitude. O limite é `canoinhas:limite_municipal`, os bairros são `canoinhas:bairro`. O visualizador é `https://canoinhas.geo.ciga.sc.gov.br/externo`; o serviço cartográfico é `https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?`. Para mapa base, a camada pública `canoinhas:ortofoto_2023_cog` respondeu `GetMap` PNG com CRS:84. O WFS está desativado. Detalhes e limites: `backend/database/boundaries/README.md`.
@@ -29,6 +31,8 @@ Todas as rotas usam a mesma origem. JSON UTF-8, exceto `multipart/form-data`, PD
 `GET /api/indicadores?mes=YYYY-MM` responde `{mes,total,ataques,mordeduras,outros_contatos,avistamentos,nao_lidas}`. `GET /api/mapa-calor?modo=ataques|avistamentos|ambos&inicio=YYYY-MM-DD&fim=YYYY-MM-DD` responde `{modo,total,pontos:[{id,latitude,longitude,peso:1}]}`. Ambos usam o filtro temporal pelo envio em America/Sao_Paulo. `GET /api/imagens/{id}` devolve `image/webp` somente com sessão.
 
 `POST /api/relatorios` JSON `{filtros:{...filtros_da_lista},campos:["protocolo","tipo","data","local","andamento","caracteristicas","animal"],incluir_fotos:false,incluir_mapa:false,incluir_dados_pessoais:false}` devolve `application/pdf` com todos os resultados filtrados. `incluir_dados_pessoais` requer permissão própria; as demais opções também são verificadas no servidor. PDF gerado a partir de uma leitura consistente.
+
+A exportação conta ocorrências e fotos antes de carregar o conjunto. Padrões provisórios: 500 ocorrências, 50 fotos, 16 MiB de WebP e 8 milhões de pixels somados. Acima do limite retorna 422 `REPORT_TOO_LARGE` com orientação para refinar `filtros`; nenhum PDF parcial é devolvido. Os limites são configuráveis, conforme `backend/docs/operations.md`.
 
 ## Propostas ainda sujeitas à validação municipal
 

@@ -29,18 +29,42 @@ final class ReportService
         $this->db->beginTransaction();
         try {
             $filter = $this->staff->filters($filters);
-            $sql = 'SELECT o.*,a.codigo animal_codigo FROM ocorrencias o JOIN animais a ON a.id=o.animal_id' . $filter['sql'] . ' ORDER BY o.id';
-            $stmt = $this->db->prepare($sql);
+            $from = ' FROM ocorrencias o JOIN animais a ON a.id=o.animal_id' . $filter['sql'];
+            $stmt = $this->db->prepare('SELECT COUNT(*)' . $from);
+            $stmt->execute($filter['params']);
+            if ((int) $stmt->fetchColumn() > self::limit('REPORT_MAX_OCCURRENCES', 500, 100000)) {
+                throw new ApiError(422, 'REPORT_TOO_LARGE', 'Muitas ocorrências; refine os filtros', ['filtros' => 'Reduza o conjunto de ocorrências']);
+            }
+            $photos = [];
+            if ($withPhotos) {
+                $photoFrom = ' FROM fotos f JOIN ocorrencias o ON o.id=f.ocorrencia_id JOIN animais a ON a.id=o.animal_id' . $filter['sql'];
+                $stmt = $this->db->prepare('SELECT COUNT(*)' . $photoFrom);
+                $stmt->execute($filter['params']);
+                if ((int) $stmt->fetchColumn() > self::limit('REPORT_MAX_PHOTOS', 50, 10000)) {
+                    throw new ApiError(422, 'REPORT_TOO_LARGE', 'Muitas fotos; refine os filtros', ['filtros' => 'Reduza o conjunto de fotos']);
+                }
+                $stmt = $this->db->prepare('SELECT f.ocorrencia_id,f.caminho' . $photoFrom . ' ORDER BY o.id,f.sequencia');
+                $stmt->execute($filter['params']);
+                $photos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                $bytes = 0;
+                $pixels = 0;
+                foreach ($photos as $photo) {
+                    $path = $this->photoPath($photo['caminho']);
+                    $size = @filesize($path);
+                    $dimensions = @getimagesize($path);
+                    if ($size === false || !$dimensions) {
+                        throw new ApiError(503, 'IMAGE_UNAVAILABLE', 'Foto do relatório indisponível');
+                    }
+                    $bytes += $size;
+                    $pixels += $dimensions[0] * $dimensions[1];
+                    if ($bytes > self::limit('REPORT_MAX_PHOTO_BYTES', 16777216, 1073741824) || $pixels > self::limit('REPORT_MAX_PHOTO_PIXELS', 8000000, 100000000)) {
+                        throw new ApiError(422, 'REPORT_TOO_LARGE', 'Fotos excedem o volume permitido; refine os filtros', ['filtros' => 'Reduza o conjunto de fotos']);
+                    }
+                }
+            }
+            $stmt = $this->db->prepare('SELECT o.*,a.codigo animal_codigo' . $from . ' ORDER BY o.id');
             $stmt->execute($filter['params']);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            $photos = [];
-            if ($withPhotos && $rows) {
-                $ids = array_column($rows, 'id');
-                $marks = implode(',', array_fill(0, count($ids), '?'));
-                $stmt = $this->db->prepare('SELECT ocorrencia_id,caminho FROM fotos WHERE ocorrencia_id IN (' . $marks . ') ORDER BY ocorrencia_id,sequencia');
-                $stmt->execute($ids);
-                $photos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            }
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
@@ -122,14 +146,7 @@ final class ReportService
         }
         if ($withPhotos) {
             foreach ($photos as $photo) {
-                if (!preg_match('~^storage/uploads/ocorrencias/[0-9]+-[0-9]+\.webp$~', $photo['caminho'])) {
-                    throw new ApiError(503, 'IMAGE_UNAVAILABLE', 'Foto do relatório indisponível');
-                }
-                $root = realpath($this->backendRoot . '/storage/uploads/ocorrencias');
-                $path = realpath($this->backendRoot . '/' . $photo['caminho']);
-                if (!$root || !$path || !str_starts_with($path, $root . DIRECTORY_SEPARATOR) || !is_file($path)) {
-                    throw new ApiError(503, 'IMAGE_UNAVAILABLE', 'Foto do relatório indisponível');
-                }
+                $path = $this->photoPath($photo['caminho']);
                 $pdf->page();
                 $pdf->text(40, 790, 'Foto da ocorrencia ' . $photo['ocorrencia_id'], 14);
                 $size = getimagesize($path);
@@ -140,6 +157,25 @@ final class ReportService
             }
         }
         return $pdf->output();
+    }
+
+    private static function limit(string $key, int $default, int $maximum): int
+    {
+        $value = config($key, (string) $default);
+        return max(1, min($maximum, filter_var($value, FILTER_VALIDATE_INT) ?: $default));
+    }
+
+    private function photoPath(string $relative): string
+    {
+        if (!preg_match('~^storage/uploads/ocorrencias/[0-9]+-[0-9]+\.webp$~', $relative)) {
+            throw new ApiError(503, 'IMAGE_UNAVAILABLE', 'Foto do relatório indisponível');
+        }
+        $root = realpath($this->backendRoot . '/storage/uploads/ocorrencias');
+        $path = realpath($this->backendRoot . '/' . $relative);
+        if (!$root || !$path || !str_starts_with($path, $root . DIRECTORY_SEPARATOR) || !is_file($path)) {
+            throw new ApiError(503, 'IMAGE_UNAVAILABLE', 'Foto do relatório indisponível');
+        }
+        return $path;
     }
 
     public function send(array $request): void
