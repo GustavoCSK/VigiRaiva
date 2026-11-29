@@ -4,7 +4,7 @@ namespace VigiRaiva\Controllers;
 
 use PDO;
 use VigiRaiva\Services\{AuthService, OccurrenceService, StaffService, AnimalService, AnalyticsService, ReportService};
-use VigiRaiva\Support\{ApiError, Territory};
+use VigiRaiva\Support\{ApiError, RateLimiter, Territory};
 
 final class ApiController
 {
@@ -14,11 +14,13 @@ final class ApiController
     private AnimalService $animals;
     private AnalyticsService $analytics;
     private Territory $territory;
+    private RateLimiter $rateLimiter;
 
     public function __construct(private PDO $db, string $root)
     {
         $this->auth = new AuthService($db);
         $this->territory = new Territory($root . '/database/boundaries');
+        $this->rateLimiter = new RateLimiter($db);
         $this->occurrences = new OccurrenceService($db, $this->territory->municipalBoundary(), $root);
         $this->staff = new StaffService($db);
         $this->animals = new AnimalService($db, $this->staff);
@@ -32,8 +34,18 @@ final class ApiController
             return;
         }
         if ($method === 'POST' && $path === '/api/ocorrencias') {
+            $key = $_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? '';
+            $known = $this->db->prepare('SELECT 1 FROM idempotencia WHERE chave=?');
+            $known->execute([$key]);
+            $ip = $this->clientIp();
+            $window = RateLimiter::setting('PUBLIC_SUBMIT_WINDOW_SECONDS', 3600, 86400);
+            $rules = [['public_attempt_ip', $ip, RateLimiter::setting('PUBLIC_ATTEMPT_IP_LIMIT', 120, 100000), $window]];
+            if (!$known->fetchColumn()) {
+                $rules[] = ['public_submit_ip', $ip, RateLimiter::setting('PUBLIC_SUBMIT_IP_LIMIT', 30, 10000), $window];
+            }
+            $this->rateLimiter->consume($rules);
             $files = $this->flattenFiles($_FILES['fotos'] ?? $_FILES['fotos[]'] ?? []);
-            $result = $this->occurrences->create($_POST, $files, $_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? '');
+            $result = $this->occurrences->create($_POST, $files, $key);
             $status = $result['status'];
             unset($result['status']);
             $this->json($result, $status);
@@ -41,6 +53,11 @@ final class ApiController
         }
         if ($method === 'POST' && $path === '/api/sessao') {
             $body = $this->body();
+            $window = RateLimiter::setting('LOGIN_WINDOW_SECONDS', 900, 86400);
+            $this->rateLimiter->consume([
+                ['login_ip', $this->clientIp(), RateLimiter::setting('LOGIN_IP_LIMIT', 30, 10000), $window],
+                ['login_user', strtolower(trim((string) ($body['usuario'] ?? ''))), RateLimiter::setting('LOGIN_USER_LIMIT', 10, 10000), $window],
+            ]);
             $this->json($this->auth->login((string) ($body['usuario'] ?? ''), (string) ($body['senha'] ?? '')));
             return;
         }
@@ -137,6 +154,11 @@ final class ApiController
         } catch (ApiError) {
             return false;
         }
+    }
+    private function clientIp(): string
+    {
+        $address = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        return filter_var($address, FILTER_VALIDATE_IP) ? $address : 'unknown';
     }
     private function body(): array
     {
