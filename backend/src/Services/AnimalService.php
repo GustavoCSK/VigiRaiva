@@ -34,10 +34,17 @@ final class AnimalService {
         }
         $values['castrado']=array_key_exists('castrado',$input) ? $input['castrado'] : $current['castrado'];
         if ($values['castrado'] !== null && !in_array($values['castrado'],['sim','nao','em_andamento'],true)) { throw new ApiError(422,'VALIDATION_ERROR','Castração inválida'); }
-        $stmt=$this->db->prepare('UPDATE animais SET houve_ataque=?,vacinado=?,castrado=?,versao=versao+1 WHERE id=? AND versao=? AND mesclado_em IS NULL');
-        $stmt->execute([$values['houve_ataque'],$values['vacinado'],$values['castrado'],$id,$version]);
-        if ($stmt->rowCount() !== 1) { throw new ApiError(409,'VERSION_CONFLICT','Registro alterado por outra pessoa'); }
-        $this->staff->audit($user,'complementar','animal',$id,['antes'=>$current,'depois'=>$values]);
+        $this->db->beginTransaction();
+        try {
+            $stmt=$this->db->prepare('UPDATE animais SET houve_ataque=?,vacinado=?,castrado=?,versao=versao+1 WHERE id=? AND versao=? AND mesclado_em IS NULL');
+            $stmt->execute([$values['houve_ataque'],$values['vacinado'],$values['castrado'],$id,$version]);
+            if ($stmt->rowCount() !== 1) { throw new ApiError(409,'VERSION_CONFLICT','Registro alterado por outra pessoa'); }
+            $this->staff->audit($user,'complementar','animal',$id,['antes'=>$current,'depois'=>$values]);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
         $count=$this->db->prepare("SELECT COUNT(*) FROM ocorrencias WHERE animal_id=? AND categoria='ataque'"); $count->execute([$id]);
         return ['animal'=>$this->detail($id)['animal'],'divergencia_ataque'=>$values['houve_ataque'] === 0 && (int)$count->fetchColumn() > 0];
     }
