@@ -5,7 +5,7 @@ Gerenciamento e georreferenciamento de cães errantes e ocorrências envolvendo 
 | Metadado | Valor |
 | --- | --- |
 | Status | Rascunho para validação |
-| Versão | 0.2 |
+| Versão | 0.3 |
 | Data | 2026-11-28 |
 | Fonte dos requisitos | Descrição fornecida pelo solicitante nesta conversa |
 | Autoria | Elaboração técnica assistida por IA |
@@ -58,6 +58,7 @@ O escopo entregue é a documentação para implementação. A stack definida é 
 | <a id="d7"></a>D7 | Proposta | Restringir dados pessoais, fotos e relatórios à área autenticada, com permissões verificadas no servidor. | [Acesso](#security) |
 | <a id="d8"></a>D8 | Confirmada com convenção técnica | Imagens WebP no backend com nome formado pelo ID da ocorrência e número sequencial; banco guarda o caminho. | [Imagens](#images) |
 | <a id="d9"></a>D9 | Decisão de implementação | Protocolos OC e códigos AN derivados de IDs inteiros gerados pelo SQLite. | [Dados](#data-model) |
+| <a id="d10"></a>D10 | Definida pelo solicitante na 0.3 | Obter dados geográficos municipais do portal GeoCIGA Canoinhas. Substituir a base IBGE anterior após extração e validação das camadas. | [Fonte geográfica](#geographic-source) |
 
 <a id="architecture"></a>
 ## 4. Arquitetura e requisitos detalhados
@@ -283,6 +284,15 @@ Organizar a aplicação em módulos de ocorrências, animais, identidade e acess
 | CA15 | Conflitos de edição simultânea são informados sem sobrescrever silenciosamente os dados de outro servidor. |
 | CA16 | Interface funciona em celular e computador e sua identidade visual é validada pelo município. |
 
+<a id="geographic-source"></a>
+### Fonte dos dados geográficos municipais
+
+A fonte determinada pelo solicitante é o [portal GeoCIGA de Canoinhas](https://canoinhas.geo.ciga.sc.gov.br/externo). Limite municipal, bairros e demais dados territoriais usados pelo sistema devem ser obtidos das camadas ou serviços públicos disponibilizados por esse portal.
+
+O Backend deve identificar os endpoints reais, nomes das camadas, sistema de coordenadas, data de extração e condições de acesso. Registrar procedência e transformações junto da base importada e na documentação operacional. O endereço do visualizador não deve ser tratado como endpoint de dados. Validar a geometria antes de substituir a base, atualizar testes de inclusão/exclusão e comunicar o contrato ao Frontend.
+
+A migração da base IBGE anterior está pendente de execução e verificação. Se alguma camada necessária estiver ausente ou inacessível, documentar a limitação e encaminhar ao CTO para decisão. Security e QA devem avaliar os commits da migração e sua integração nos mapas e filtros.
+
 <a id="classification"></a>
 ### 4.9. Classificação revisada pelo servidor
 
@@ -505,7 +515,7 @@ As perguntas originais acima permanecem como histórico. As resoluções abaixo 
 | --- | --- | --- |
 | Q1 | Parcialmente resolvida | Até cinco fotos, recebidas em formatos diversos e convertidas para WebP. Definir limites de bytes/pixels, obrigatoriedade e matriz de conversores disponíveis. |
 | Q2 | Resolvida | Somente data de envio, persistida em enviada_em. |
-| Q3 | Parcialmente resolvida | Bloquear fora de Canoinhas; obter e validar polígono oficial e base de bairros. |
+| Q3 | Parcialmente resolvida | Bloquear fora de Canoinhas. Fonte definida em D10 como GeoCIGA Canoinhas; extração e validação de limite e bairros ainda pendentes. |
 | Q4 | Resolvida | Um cão por ocorrência. Matilha serve ao gerenciamento; confirmar no texto do formulário se a quantidade inclui o cão principal. |
 | Q5 | Parcialmente resolvida | Servidor distingue e altera tipos de contato; público mantém os dois menus. Validar a taxonomia e os indicadores propostos. |
 | Q6 | Resolvida | Vacinação somente sim ou não. |
@@ -543,6 +553,7 @@ As perguntas originais acima permanecem como histórico. As resoluções abaixo 
 
 - Descrição funcional enviada pelo solicitante nesta conversa em 2026-11-28, fonte dos requisitos confirmados.
 - Skill `architecture-design`, versão 1.1, aplicada com a apresentação Markdown solicitada.
+- [Portal GeoCIGA Canoinhas](https://canoinhas.geo.ciga.sc.gov.br/externo), fonte geográfica determinada pelo solicitante. Serviços e camadas serão documentados após inspeção pelo Backend.
 - Referências visuais e operacionais oficiais do município pendentes de fornecimento e validação.
 
 <a id="history"></a>
@@ -550,5 +561,6 @@ As perguntas originais acima permanecem como histórico. As resoluções abaixo 
 
 | Versão | Data | Status | Autoria | Alterações |
 | --- | --- | --- | --- | --- |
+| 0.3 | 2026-11-28 | Rascunho para validação | Elaboração técnica assistida por IA | Definir D10 e atualizar Q3 com GeoCIGA Canoinhas como fonte geográfica. |
 | 0.2 | 2026-11-28 | Rascunho para validação | Elaboração técnica assistida por IA | Incorporar respostas Q1–Q11, revisar D3/D5 e definir D8/D9, MVC, estrutura, imagens e qualidade de código. |
 | 0.1 | 2026-11-28 | Rascunho para validação | Elaboração técnica assistida por IA | Especificação inicial dos requisitos, propostas D1–D7, arquitetura, critérios de aceite, falhas e questões em aberto. |

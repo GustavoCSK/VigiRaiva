@@ -42,6 +42,13 @@ O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo 
 
 ## Registro das próximas etapas
 
+### Fonte geográfica e Formatter em 2026-11-28
+
+- O usuário definiu https://canoinhas.geo.ciga.sc.gov.br/externo como fonte dos dados geográficos municipais. Backend deve obter e validar camadas públicas, substituir a base anterior e registrar procedência e transformações. Frontend, Security e QA foram informados.
+- A mudança está documentada em spec.md 0.3, D10. Extração, migração e validação permanecem pendentes de entrega.
+- O usuário solicitou formatação e legibilidade pelo Formatter após entrega do código. Formatter recebeu a tarefa de preparação e aguardará handoff do CTO com commits consolidados antes de editar.
+- Após formatação, executar novamente os testes e encaminhar os commits finais à revisão Security/QA. CTO consolida resultados e define correções.
+
 ### Entrega Backend em 2026-11-28
 
 - Commits 3b9a6d5 e 339d329 conferidos no Git pelo CTO. Implementação inclui contrato HTTP, SQLite, polígono IBGE, autenticação, uploads WebP, triagem, unificação, indicadores e PDF.

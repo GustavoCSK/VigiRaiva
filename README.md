@@ -8,6 +8,8 @@ Esta versão contém a especificação e as orientações do projeto. A aplicaç
 
 ## Documentação
 
+Os dados geográficos municipais devem ser obtidos do [GeoCIGA Canoinhas](https://canoinhas.geo.ciga.sc.gov.br/externo), conforme definição do solicitante. A migração da base anterior foi atribuída ao Backend; endpoints, camadas, procedência e validação serão registrados na documentação operacional. A troca ainda depende de implementação e testes.
+
 - [spec.md](spec.md) reúne requisitos, decisões, MVC, estrutura de pastas, dados e critérios de aceite.
 - [agents.md](agents.md) reúne regras de trabalho, progresso, decisões e pendências.
 
