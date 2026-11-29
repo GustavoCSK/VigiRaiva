@@ -25,8 +25,8 @@ O arquivo SQLite e as fotos ficam em `backend/storage`, fora da raiz HTTP. O ban
 ## Decisões técnicas propostas
 
 - Fotos são opcionais, até cinco por ocorrência; máximo de 8 MiB e 20 milhões de pixels por foto. Apenas JPEG, PNG, GIF e WebP foram implementados. Todos são decodificados e recodificados em WebP, sem metadados de origem. HEIC não é aceito.
-- O limite municipal é a feição de Canoinhas na Malha Municipal 2024 do IBGE, sem simplificação. Falta homologação pelo município e base oficial de bairros.
-- O mapa incluído no PDF apresenta contorno municipal IBGE e cruzes para os pontos filtrados, sem ruas ou mapa base. A seleção de fotos inclui arquivos reais; foto ausente causa falha de geração, preservando a possibilidade de tentar novamente.
+- O limite municipal e os 15 bairros vêm das camadas públicas CigaGEO. A extração, CRS, reparo geométrico e limitações estão em `backend/database/boundaries/README.md`. Após `migrate.php` em banco existente, executar `php backend/bin/backfill-bairros.php` antes de usar filtros territoriais.
+- O mapa incluído no PDF apresenta contorno municipal CigaGEO e cruzes para os pontos filtrados, sem ruas ou mapa base. A seleção de fotos inclui arquivos reais; foto ausente causa falha de geração, preservando a possibilidade de tentar novamente.
 - Contatos classificados como mordedura, arranhão e lambedura são ataques; a taxonomia final depende da equipe municipal. Leitura é global; andamento é separado. Protocolos e códigos são derivados de IDs SQLite.
 - As contas criadas pelo CLI recebem as quatro permissões. Ainda não há interface de administração de contas nem integração com identidade municipal. Controle de volume de envios públicos depende de política municipal; a API ainda não limita taxa por origem.
 

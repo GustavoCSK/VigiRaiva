@@ -61,6 +61,9 @@ def main():
                     time.sleep(.1)
             assert request("/backend/.env.example")[0] == 404
             assert request("/../spec.md")[0] == 404
+            status, _, body = request("/api/territorio")
+            territory = json.loads(body)
+            assert status == 200 and territory["crs"] == "CRS:84" and len(territory["bairros"]) == 15
             boundary = "----vigismoke"
             fields = {"tipo":"avistamento","latitude":"-26.177","longitude":"-50.393","origem_localizacao":"manual","porte":"medio","agressivo":"0","saude":"saudavel","em_grupo":"0"}
             multipart = b"".join((f"--{boundary}\r\nContent-Disposition: form-data; name=\"{key}\"\r\n\r\n{value}\r\n").encode() for key,value in fields.items())
@@ -72,6 +75,10 @@ def main():
                 created = json.loads(response.read())
             with opener.open(req) as response:
                 assert response.status == 200 and json.loads(response.read()) == created
+            with closing(sqlite3.connect(env["DB_PATH"])) as db:
+                db.execute("UPDATE ocorrencias SET bairro_id=NULL WHERE id=?", (created["id"],))
+                db.commit()
+            subprocess.run([PHP, "backend/bin/backfill-bairros.php"], cwd=ROOT, env=env, check=True, capture_output=True)
             status, _, _ = request("/api/ocorrencias")
             assert status == 401
             status, _, body = request("/api/sessao", "POST", {"usuario":"synthetic-user","senha":"synthetic-password-123"}, {"Content-Type":"application/json"})
@@ -79,6 +86,10 @@ def main():
             csrf = json.loads(body)["csrf_token"]
             status, _, body = request("/api/ocorrencias")
             assert status == 200 and json.loads(body)["total"] == 1, body
+            status, _, body = request("/api/ocorrencias?bairro=bairro.1")
+            assert status == 200 and json.loads(body)["total"] == 1 and json.loads(body)["items"][0]["bairro_id"] == "bairro.1"
+            status, _, body = request("/api/mapa-calor?bairro=bairro.2")
+            assert status == 200 and json.loads(body)["total"] == 0
             identifier = created["id"]
             status, _, body = request(f"/api/ocorrencias/{identifier}/leitura", "POST", {}, {"Content-Type":"application/json"})
             assert status == 403 and json.loads(body)["error"]["code"] == "CSRF_INVALID"
@@ -90,6 +101,8 @@ def main():
             assert status == 200 and json.loads(body)["nao_lidas"] == 0
             status, headers, pdf = request("/api/relatorios", "POST", {"campos":["protocolo"],"incluir_fotos":True,"incluir_mapa":True}, {"Content-Type":"application/json","X-CSRF-Token":csrf})
             assert status == 200 and headers.get_content_type() == "application/pdf" and pdf.startswith(b"%PDF-1.4"), (status, pdf[:200])
+            status, headers, rural_pdf = request("/api/relatorios", "POST", {"filtros":{"bairro":"sem_bairro"},"campos":["protocolo"]}, {"Content-Type":"application/json","X-CSRF-Token":csrf})
+            assert status == 200 and b"Total: 0" in rural_pdf
             try:
                 from pypdf import PdfReader
             except ImportError:

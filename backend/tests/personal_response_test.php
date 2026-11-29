@@ -17,7 +17,7 @@ $db->prepare('INSERT INTO usuarios (usuario,senha_hash,permissoes) VALUES (?,?,?
 $db->prepare('INSERT INTO usuarios (usuario,senha_hash,permissoes) VALUES (?,?,?)')
     ->execute(['authorized', password_hash('synthetic-password-123', PASSWORD_DEFAULT), '["atendimento","dados_pessoais"]']);
 
-$service = new OccurrenceService($db, new Boundary(dirname(__DIR__) . '/database/boundaries/canoinhas-ibge-2024.geojson'), dirname(__DIR__));
+$service = new OccurrenceService($db, new Boundary(dirname(__DIR__) . '/database/boundaries/canoinhas-ciga.geojson'), dirname(__DIR__));
 $data = [
     'tipo' => 'mordedura', 'latitude' => '-26.177', 'longitude' => '-50.393',
     'origem_localizacao' => 'manual', 'porte' => 'medio', 'agressivo' => '0',

@@ -4,6 +4,8 @@ Todas as rotas usam a mesma origem. JSON UTF-8, exceto `multipart/form-data`, PD
 
 ## Público
 
+`GET /api/territorio` é público e retorna `{crs:"CRS:84",fonte:"CigaGEO Canoinhas",limite:GeoJSON_Feature,bairros:[GeoJSON_Feature]}`. Cada bairro tem `properties.id` (`bairro.1` a `bairro.15`) e `properties.nome`; coordenadas em longitude, latitude. O limite é `canoinhas:limite_municipal`, os bairros são `canoinhas:bairro`. O visualizador é `https://canoinhas.geo.ciga.sc.gov.br/externo`; o serviço cartográfico é `https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?`. Para mapa base, a camada pública `canoinhas:ortofoto_2023_cog` respondeu `GetMap` PNG com CRS:84. O WFS está desativado. Detalhes e limites: `backend/database/boundaries/README.md`.
+
 `POST /api/ocorrencias` aceita `multipart/form-data`, header obrigatório `Idempotency-Key` (UUID gerado no navegador e mantido entre tentativas). Campos: `tipo=mordedura|avistamento`, `latitude`, `longitude`, `origem_localizacao=gps|manual`, `precisao_m` opcional, `porte=pequeno|medio|grande`, `agressivo=0|1`, `saude=saudavel|emagrecido|machucado`, `em_grupo=0|1`, `quantidade_grupo` inteiro positivo opcional quando em grupo, `nome`, `telefone`, `cpf` opcionais apenas para mordedura, `fotos[]` de zero a cinco arquivos. Campos pessoais enviados em avistamento dão 422. Sexta foto dá 422. Ponto fora do polígono municipal dá 422. Sucesso: 201 `{ "id": 1, "protocolo": "OC-000001" }`; repetição idêntica: 200 com o mesmo corpo; chave repetida com conteúdo diferente: 409.
 
 ## Sessão
@@ -30,4 +32,8 @@ Todas as rotas usam a mesma origem. JSON UTF-8, exceto `multipart/form-data`, PD
 
 ## Propostas ainda sujeitas à validação municipal
 
-Limites de bytes/pixels de fotos, base oficial de bairro, taxonomia final de contatos e modelo visual do PDF não foram confirmados na spec 0.2. A implementação registra os valores técnicos adotados; não presume aprovação municipal.
+Limites de bytes/pixels de fotos, homologação municipal das geometrias CigaGEO, taxonomia final de contatos e modelo visual do PDF não foram confirmados na spec 0.2. A implementação registra os valores técnicos adotados; não presume aprovação municipal.
+
+## Adendo territorial CigaGEO
+
+`GET /api/ocorrencias` aceita `bairro=bairro.1` até `bairro.15` ou `bairro=sem_bairro`, mantendo `pagina` e `limite`. O resumo e detalhe incluem `bairro_id` (`string|null`). `GET /api/mapa-calor` aceita os mesmos valores em `bairro` e cada ponto inclui `bairro_id`. `POST /api/relatorios` aceita `filtros.bairro` com os mesmos valores; o filtro restringe tanto a listagem quanto o mapa do PDF. `sem_bairro` seleciona área sem polígono de bairro, inclusive área rural. O envio público calcula `bairro_id` a partir da coordenada, sem novo campo de formulário. Em sobreposição, vence o menor ID numérico.

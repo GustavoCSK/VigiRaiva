@@ -15,7 +15,7 @@ $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec('PRAGMA foreign_keys = ON');
 Migrator::run($db, dirname(__DIR__) . '/database/migrations');
 $db->prepare('INSERT INTO usuarios (usuario,senha_hash) VALUES (?,?)')->execute(['synthetic', password_hash('synthetic-password-123', PASSWORD_DEFAULT)]);
-$occurrences = new OccurrenceService($db, new Boundary(dirname(__DIR__) . '/database/boundaries/canoinhas-ibge-2024.geojson'), dirname(__DIR__));
+$occurrences = new OccurrenceService($db, new Boundary(dirname(__DIR__) . '/database/boundaries/canoinhas-ciga.geojson'), dirname(__DIR__));
 $data = ['tipo' => 'avistamento', 'latitude' => '-26.177', 'longitude' => '-50.393', 'origem_localizacao' => 'manual', 'porte' => 'medio', 'agressivo' => '0', 'saude' => 'saudavel', 'em_grupo' => '0'];
 $first = $occurrences->create($data, [], 'synthetic-merge-key-0001');
 $second = $occurrences->create($data, [], 'synthetic-merge-key-0002');

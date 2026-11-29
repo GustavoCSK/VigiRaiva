@@ -3,96 +3,151 @@ declare(strict_types=1);
 namespace VigiRaiva\Services;
 
 use PDO;
-use VigiRaiva\Support\{ApiError,SimplePdf};
+use VigiRaiva\Support\{ApiError, SimplePdf};
 
-final class ReportService {
-    public function __construct(private PDO $db, private StaffService $staff, private ?string $backendRoot = null) { $this->backendRoot ??= dirname(__DIR__,2); }
+final class ReportService
+{
+    public function __construct(private PDO $db, private StaffService $staff, private ?string $backendRoot = null)
+    {
+        $this->backendRoot ??= dirname(__DIR__, 2);
+    }
 
-    public function generate(array $request): string {
-        $filters=$request['filtros'] ?? [];
-        if (!is_array($filters)) { throw new ApiError(422,'VALIDATION_ERROR','Filtros inválidos'); }
-        $allowed=['protocolo','tipo','data','local','andamento','caracteristicas','animal'];
-        $fields=$request['campos'] ?? $allowed;
-        if (!is_array($fields) || array_diff($fields,$allowed)) { throw new ApiError(422,'VALIDATION_ERROR','Campos inválidos'); }
-        $withPhotos=($request['incluir_fotos'] ?? false) === true;
-        $withMap=($request['incluir_mapa'] ?? false) === true;
-        $withPersonal=($request['incluir_dados_pessoais'] ?? false) === true;
+    public function generate(array $request): string
+    {
+        $filters = $request['filtros'] ?? [];
+        if (!is_array($filters)) {
+            throw new ApiError(422, 'VALIDATION_ERROR', 'Filtros inválidos');
+        }
+        $allowed = ['protocolo', 'tipo', 'data', 'local', 'andamento', 'caracteristicas', 'animal'];
+        $fields = $request['campos'] ?? $allowed;
+        if (!is_array($fields) || array_diff($fields, $allowed)) {
+            throw new ApiError(422, 'VALIDATION_ERROR', 'Campos inválidos');
+        }
+        $withPhotos = ($request['incluir_fotos'] ?? false) === true;
+        $withMap = ($request['incluir_mapa'] ?? false) === true;
+        $withPersonal = ($request['incluir_dados_pessoais'] ?? false) === true;
         $this->db->beginTransaction();
         try {
-            $filter=$this->staff->filters($filters);
-            $sql='SELECT o.*,a.codigo animal_codigo FROM ocorrencias o JOIN animais a ON a.id=o.animal_id'.$filter['sql'].' ORDER BY o.id';
-            $stmt=$this->db->prepare($sql); $stmt->execute($filter['params']); $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
-            $photos=[];
+            $filter = $this->staff->filters($filters);
+            $sql = 'SELECT o.*,a.codigo animal_codigo FROM ocorrencias o JOIN animais a ON a.id=o.animal_id' . $filter['sql'] . ' ORDER BY o.id';
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($filter['params']);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $photos = [];
             if ($withPhotos && $rows) {
-                $ids=array_column($rows,'id');
-                $marks=implode(',',array_fill(0,count($ids),'?'));
-                $stmt=$this->db->prepare('SELECT ocorrencia_id,caminho FROM fotos WHERE ocorrencia_id IN ('.$marks.') ORDER BY ocorrencia_id,sequencia');
-                $stmt->execute($ids); $photos=$stmt->fetchAll(PDO::FETCH_ASSOC);
+                $ids = array_column($rows, 'id');
+                $marks = implode(',', array_fill(0, count($ids), '?'));
+                $stmt = $this->db->prepare('SELECT ocorrencia_id,caminho FROM fotos WHERE ocorrencia_id IN (' . $marks . ') ORDER BY ocorrencia_id,sequencia');
+                $stmt->execute($ids);
+                $photos = $stmt->fetchAll(PDO::FETCH_ASSOC);
             }
             $this->db->commit();
-        } catch (\Throwable $e) { $this->db->rollBack(); throw $e; }
-        $pdf=new SimplePdf(); $pdf->page();
-        $pdf->text(40,790,'VigiRaiva - Canoinhas, SC',17);
-        $pdf->text(40,767,'Gerado em '.gmdate('Y-m-d H:i').' UTC',10);
-        $pdf->text(40,749,'Filtros: '.substr(json_encode($filters,JSON_UNESCAPED_UNICODE),0,100),9);
-        $pdf->text(40,731,'Total: '.count($rows),11);
-        $y=706;
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        $pdf = new SimplePdf();
+        $pdf->page();
+        $pdf->text(40, 790, 'VigiRaiva - Canoinhas, SC', 17);
+        $pdf->text(40, 767, 'Gerado em ' . gmdate('Y-m-d H:i') . ' UTC', 10);
+        $pdf->text(40, 749, 'Filtros: ' . substr(json_encode($filters, JSON_UNESCAPED_UNICODE), 0, 100), 9);
+        $pdf->text(40, 731, 'Total: ' . count($rows), 11);
+        $y = 706;
         foreach ($rows as $row) {
-            if ($y<65) { $pdf->page(); $y=790; }
-            $parts=[];
-            if (in_array('protocolo',$fields,true)) { $parts[]=$row['protocolo']; }
-            if (in_array('tipo',$fields,true)) { $parts[]=$row['categoria'].($row['contato'] ? '/'.$row['contato'] : ''); }
-            if (in_array('data',$fields,true)) { $parts[]=substr($row['enviada_em'],0,10); }
-            if (in_array('andamento',$fields,true)) { $parts[]=$row['andamento']; }
-            if (in_array('animal',$fields,true)) { $parts[]=$row['animal_codigo']; }
-            $pdf->text(40,$y,substr(implode(' | ',$parts),0,105),9); $y-=14;
-            $detail=[];
-            if (in_array('local',$fields,true)) { $detail[]='Local: '.$row['latitude'].', '.$row['longitude']; }
-            if (in_array('caracteristicas',$fields,true)) { $detail[]='Porte: '.$row['porte'].'; agressivo: '.($row['agressivo'] ? 'sim':'nao').'; saude: '.$row['saude']; }
-            if ($withPersonal && $row['categoria']==='ataque') { $detail[]='Contato: '.($row['nome'] ?: '-').' / '.($row['telefone'] ?: '-').' / '.($row['cpf'] ?: '-'); }
-            foreach ($detail as $line) { $pdf->text(55,$y,substr($line,0,110),8); $y-=12; }
-            $y-=5;
+            if ($y < 65) {
+                $pdf->page();
+                $y = 790;
+            }
+            $parts = [];
+            if (in_array('protocolo', $fields, true)) {
+                $parts[] = $row['protocolo'];
+            }
+            if (in_array('tipo', $fields, true)) {
+                $parts[] = $row['categoria'] . ($row['contato'] ? '/' . $row['contato'] : '');
+            }
+            if (in_array('data', $fields, true)) {
+                $parts[] = substr($row['enviada_em'], 0, 10);
+            }
+            if (in_array('andamento', $fields, true)) {
+                $parts[] = $row['andamento'];
+            }
+            if (in_array('animal', $fields, true)) {
+                $parts[] = $row['animal_codigo'];
+            }
+            $pdf->text(40, $y, substr(implode(' | ', $parts), 0, 105), 9);
+            $y -= 14;
+            $detail = [];
+            if (in_array('local', $fields, true)) {
+                $detail[] = 'Local: ' . $row['latitude'] . ', ' . $row['longitude'];
+            }
+            if (in_array('caracteristicas', $fields, true)) {
+                $detail[] = 'Porte: ' . $row['porte'] . '; agressivo: ' . ($row['agressivo'] ? 'sim' : 'nao') . '; saude: ' . $row['saude'];
+            }
+            if ($withPersonal && $row['categoria'] === 'ataque') {
+                $detail[] = 'Contato: ' . ($row['nome'] ?: '-') . ' / ' . ($row['telefone'] ?: '-') . ' / ' . ($row['cpf'] ?: '-');
+            }
+            foreach ($detail as $line) {
+                $pdf->text(55, $y, substr($line, 0, 110), 8);
+                $y -= 12;
+            }
+            $y -= 5;
         }
         if ($withMap) {
-            $pdf->page(); $pdf->text(40,790,'Mapa de pontos - Canoinhas',15);
-            $feature=json_decode(file_get_contents(dirname(__DIR__,2).'/database/boundaries/canoinhas-ibge-2024.geojson'),true,512,JSON_THROW_ON_ERROR);
-            $rings=$feature['geometry']['coordinates'];
-            $xs=array_column($rings[0],0); $ys=array_column($rings[0],1);
-            $minLon=min($xs); $maxLon=max($xs); $minLat=min($ys); $maxLat=max($ys);
-            $scale=min(450/($maxLon-$minLon),570/($maxLat-$minLat));
-            $project=static fn(float $lon,float $lat)=>[70+($lon-$minLon)*$scale,150+($lat-$minLat)*$scale];
+            $pdf->page();
+            $pdf->text(40, 790, 'Mapa de pontos - Canoinhas', 15);
+            $feature = json_decode(file_get_contents(dirname(__DIR__, 2) . '/database/boundaries/canoinhas-ciga.geojson'), true, 512, JSON_THROW_ON_ERROR);
+            $rings = $feature['geometry']['coordinates'];
+            $xs = array_column($rings[0], 0);
+            $ys = array_column($rings[0], 1);
+            $minLon = min($xs);
+            $maxLon = max($xs);
+            $minLat = min($ys);
+            $maxLat = max($ys);
+            $scale = min(450 / ($maxLon - $minLon), 570 / ($maxLat - $minLat));
+            $project = static fn(float $lon, float $lat) => [70 + ($lon - $minLon) * $scale, 150 + ($lat - $minLat) * $scale];
             foreach ($rings as $ring) {
-                for ($i=1,$n=count($ring);$i<$n;$i++) {
-                    [$x1,$y1]=$project((float)$ring[$i-1][0],(float)$ring[$i-1][1]);
-                    [$x2,$y2]=$project((float)$ring[$i][0],(float)$ring[$i][1]);
-                    $pdf->line($x1,$y1,$x2,$y2);
+                for ($i = 1, $n = count($ring); $i < $n; $i++) {
+                    [$x1, $y1] = $project((float) $ring[$i - 1][0], (float) $ring[$i - 1][1]);
+                    [$x2, $y2] = $project((float) $ring[$i][0], (float) $ring[$i][1]);
+                    $pdf->line($x1, $y1, $x2, $y2);
                 }
             }
             foreach ($rows as $row) {
-                [$x,$y]=$project((float)$row['longitude'],(float)$row['latitude']);
-                $pdf->line($x-3,$y,$x+3,$y); $pdf->line($x,$y-3,$x,$y+3);
+                [$x, $y] = $project((float) $row['longitude'], (float) $row['latitude']);
+                $pdf->line($x - 3, $y, $x + 3, $y);
+                $pdf->line($x, $y - 3, $x, $y + 3);
             }
-            $pdf->text(40,120,'Contorno: IBGE Malha Municipal 2024. Cruzes: ocorrencias filtradas.',9);
-            $pdf->text(40,105,'Base de ruas nao incluida. Total de pontos: '.count($rows),9);
+            $pdf->text(40, 120, 'Contorno: CigaGEO Canoinhas. Cruzes: ocorrencias filtradas.', 9);
+            $pdf->text(40, 105, 'Base de ruas nao incluida. Total de pontos: ' . count($rows), 9);
         }
         if ($withPhotos) {
             foreach ($photos as $photo) {
-                if (!preg_match('~^storage/uploads/ocorrencias/[0-9]+-[0-9]+\.webp$~',$photo['caminho'])) { throw new ApiError(503,'IMAGE_UNAVAILABLE','Foto do relatório indisponível'); }
-                $root=realpath($this->backendRoot.'/storage/uploads/ocorrencias');
-                $path=realpath($this->backendRoot.'/'.$photo['caminho']);
-                if (!$root || !$path || !str_starts_with($path,$root.DIRECTORY_SEPARATOR) || !is_file($path)) { throw new ApiError(503,'IMAGE_UNAVAILABLE','Foto do relatório indisponível'); }
-                $pdf->page(); $pdf->text(40,790,'Foto da ocorrencia '.$photo['ocorrencia_id'],14);
-                $size=getimagesize($path); $ratio=min(510/$size[0],680/$size[1]);
-                $width=$size[0]*$ratio; $height=$size[1]*$ratio;
-                $pdf->image(40,770-$height,$width,$height,$path);
+                if (!preg_match('~^storage/uploads/ocorrencias/[0-9]+-[0-9]+\.webp$~', $photo['caminho'])) {
+                    throw new ApiError(503, 'IMAGE_UNAVAILABLE', 'Foto do relatório indisponível');
+                }
+                $root = realpath($this->backendRoot . '/storage/uploads/ocorrencias');
+                $path = realpath($this->backendRoot . '/' . $photo['caminho']);
+                if (!$root || !$path || !str_starts_with($path, $root . DIRECTORY_SEPARATOR) || !is_file($path)) {
+                    throw new ApiError(503, 'IMAGE_UNAVAILABLE', 'Foto do relatório indisponível');
+                }
+                $pdf->page();
+                $pdf->text(40, 790, 'Foto da ocorrencia ' . $photo['ocorrencia_id'], 14);
+                $size = getimagesize($path);
+                $ratio = min(510 / $size[0], 680 / $size[1]);
+                $width = $size[0] * $ratio;
+                $height = $size[1] * $ratio;
+                $pdf->image(40, 770 - $height, $width, $height, $path);
             }
         }
         return $pdf->output();
     }
 
-    public function send(array $request): void {
-        $pdf=$this->generate($request);
-        header('Content-Type: application/pdf'); header('Content-Disposition: attachment; filename="vigiraiva-relatorio.pdf"'); header('Content-Length: '.strlen($pdf));
+    public function send(array $request): void
+    {
+        $pdf = $this->generate($request);
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="vigiraiva-relatorio.pdf"');
+        header('Content-Length: ' . strlen($pdf));
         echo $pdf;
     }
 }

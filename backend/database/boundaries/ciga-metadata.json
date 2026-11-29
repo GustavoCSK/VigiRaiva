@@ -1,0 +1,53 @@
+{
+  "portal_configuration_url": "https://canoinhas.geo.ciga.sc.gov.br/api/publicos/externo",
+  "wms_capabilities_url": "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&REQUEST=GetCapabilities",
+  "wms_endpoint": "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms",
+  "extracted_at_utc": "2026-11-29T08:00:43+00:00",
+  "crs": "CRS:84",
+  "axis_order": "longitude,latitude",
+  "bbox": [
+    -50.704,
+    -26.61,
+    -50.291,
+    -26.0
+  ],
+  "layers": {
+    "canoinhas:limite_municipal": {
+      "getmap_kml_url": "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetMap&LAYERS=canoinhas%3Alimite_municipal&FORMAT=application%2Fvnd.google-earth.kml%2Bxml",
+      "getfeatureinfo_json_urls": [
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Alimite_municipal&QUERY_LAYERS=canoinhas%3Alimite_municipal&INFO_FORMAT=application%2Fjson&I=230&J=501&FEATURE_COUNT=20&FORMAT=image%2Fpng"
+      ],
+      "feature_count": 1,
+      "repair": [
+        {
+          "id": "limite_municipal.1",
+          "reason": "Ring Self-intersection[-50.65510722 -26.37207614]",
+          "area_difference_degrees2": -4.3021142204224816e-16
+        }
+      ]
+    },
+    "canoinhas:bairro": {
+      "getmap_kml_url": "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetMap&LAYERS=canoinhas%3Abairro&FORMAT=application%2Fvnd.google-earth.kml%2Bxml",
+      "getfeatureinfo_json_urls": [
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=758&J=290&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=734&J=283&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=731&J=271&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=732&J=261&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=720&J=306&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=728&J=294&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=803&J=292&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=802&J=324&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=759&J=222&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=698&J=321&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=711&J=280&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=827&J=310&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=753&J=314&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=437&J=81&FEATURE_COUNT=20&FORMAT=image%2Fpng",
+        "https://maps.geo.ciga.sc.gov.br/portal/canoinhas/wms?SERVICE=WMS&VERSION=1.3.0&CRS=CRS%3A84&BBOX=-50.704%2C-26.61%2C-50.291%2C-26.0&WIDTH=1000&HEIGHT=1000&STYLES=&REQUEST=GetFeatureInfo&LAYERS=canoinhas%3Abairro&QUERY_LAYERS=canoinhas%3Abairro&INFO_FORMAT=application%2Fjson&I=51&J=305&FEATURE_COUNT=20&FORMAT=image%2Fpng"
+      ],
+      "feature_count": 15,
+      "repair": []
+    }
+  },
+  "note": "WFS disabled; geometries queried through public WMS GetFeatureInfo JSON; KML enumerated feature IDs and correct UTF-8 names. Municipal self-intersection repaired with shapely.make_valid."
+}
