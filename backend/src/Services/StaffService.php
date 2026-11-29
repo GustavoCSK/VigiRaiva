@@ -16,7 +16,7 @@ final class StaffService
     {
         $conditions = [];
         $params = [];
-        $equals = ['tipo' => 'o.tipo', 'categoria' => 'o.categoria', 'contato' => 'o.contato', 'protocolo' => 'o.protocolo', 'andamento' => 'o.andamento', 'porte' => 'o.porte', 'agressivo' => 'o.agressivo', 'saude' => 'o.saude', 'em_grupo' => 'o.em_grupo', 'animal' => 'a.codigo', 'vacinado' => 'a.vacinado', 'castrado' => 'a.castrado', 'houve_ataque' => 'a.houve_ataque', 'bairro' => 'o.bairro_id'];
+        $equals = ['tipo' => 'o.tipo', 'categoria' => 'o.categoria', 'contato' => 'o.contato', 'protocolo' => 'o.protocolo', 'andamento' => 'o.andamento', 'porte' => 'o.porte', 'agressivo' => 'o.agressivo', 'saude' => 'o.saude', 'em_grupo' => 'o.em_grupo', 'animal' => 'a.codigo', 'vacinado' => 'a.vacinado', 'castrado' => 'a.castrado', 'houve_ataque' => 'a.houve_ataque', 'bairro' => 'o.bairro_id', 'bairro_estado' => 'o.bairro_estado'];
         foreach ($equals as $key => $column) {
             if (!isset($query[$key]) || $query[$key] === '') {
                 continue;
@@ -68,7 +68,7 @@ final class StaffService
         $from = ' FROM ocorrencias o JOIN animais a ON a.id=o.animal_id';
         $count = $this->db->prepare('SELECT COUNT(*)' . $from . $filter['sql']);
         $count->execute($filter['params']);
-        $sql = 'SELECT o.id,o.protocolo,o.tipo,o.categoria,o.contato,o.enviada_em,o.latitude,o.longitude,o.bairro_id,o.andamento,o.versao,a.codigo animal_codigo,(o.primeira_leitura_em IS NOT NULL) lida,(SELECT id FROM fotos f WHERE f.ocorrencia_id=o.id ORDER BY sequencia LIMIT 1) foto_id' . $from . $filter['sql'] . ' ORDER BY o.id DESC LIMIT ? OFFSET ?';
+        $sql = 'SELECT o.id,o.protocolo,o.tipo,o.categoria,o.contato,o.enviada_em,o.latitude,o.longitude,o.bairro_id,o.bairro_estado,o.andamento,o.versao,a.codigo animal_codigo,(o.primeira_leitura_em IS NOT NULL) lida,(SELECT id FROM fotos f WHERE f.ocorrencia_id=o.id ORDER BY sequencia LIMIT 1) foto_id' . $from . $filter['sql'] . ' ORDER BY o.id DESC LIMIT ? OFFSET ?';
         $stmt = $this->db->prepare($sql);
         $params = array_merge($filter['params'], [$limit, ($page - 1) * $limit]);
         foreach ($params as $index => $value) {

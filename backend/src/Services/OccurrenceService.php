@@ -196,7 +196,8 @@ final class OccurrenceService
             throw new ApiError(422, 'VALIDATION_ERROR', 'Corrija os campos informados', $fields);
         }
         $territory = new Territory(dirname(__DIR__, 2) . '/database/boundaries');
-        return ['tipo' => $type, 'categoria' => $type === 'mordedura' ? 'ataque' : 'avistamento', 'contato' => $type === 'mordedura' ? 'mordedura' : null, 'latitude' => (float) $lat, 'longitude' => (float) $lon, 'bairro_id' => $territory->bairroFor((float) $lat, (float) $lon), 'origem_localizacao' => $source, 'precisao_m' => $precision === null ? null : (float) $precision, 'porte' => $size, 'agressivo' => $aggressive, 'saude' => $health, 'em_grupo' => $group, 'quantidade_grupo' => $quantity === null ? null : (int) $quantity, 'nome' => $type === 'mordedura' && $name !== '' ? $name : null, 'telefone' => $type === 'mordedura' && $phone !== '' ? $phone : null, 'cpf' => $type === 'mordedura' && $cpf !== '' ? $cpf : null];
+        $classification = $territory->classify((float) $lat, (float) $lon);
+        return ['tipo' => $type, 'categoria' => $type === 'mordedura' ? 'ataque' : 'avistamento', 'contato' => $type === 'mordedura' ? 'mordedura' : null, 'latitude' => (float) $lat, 'longitude' => (float) $lon, 'bairro_id' => $classification['bairro_id'], 'bairro_estado' => $classification['bairro_estado'], 'origem_localizacao' => $source, 'precisao_m' => $precision === null ? null : (float) $precision, 'porte' => $size, 'agressivo' => $aggressive, 'saude' => $health, 'em_grupo' => $group, 'quantidade_grupo' => $quantity === null ? null : (int) $quantity, 'nome' => $type === 'mordedura' && $name !== '' ? $name : null, 'telefone' => $type === 'mordedura' && $phone !== '' ? $phone : null, 'cpf' => $type === 'mordedura' && $cpf !== '' ? $cpf : null];
     }
 
     private function validCpf(string $cpf): bool

@@ -49,5 +49,6 @@
       "repair": []
     }
   },
+  "classification_policy": "Municipal boundary first; exactly one bairro polygon required for automatic ID. Multiple matches are ambiguous, zero matches have no coverage. Source geometries remain unchanged.",
   "note": "WFS disabled; geometries queried through public WMS GetFeatureInfo JSON; KML enumerated feature IDs and correct UTF-8 names. Municipal self-intersection repaired with shapely.make_valid."
 }

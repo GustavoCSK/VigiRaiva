@@ -37,16 +37,16 @@ final class AnalyticsService
         if (!in_array($mode, ['ataques', 'avistamentos', 'ambos'], true)) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Modo inválido');
         }
-        $filter = $this->staff->filters(array_intersect_key($query, array_flip(['inicio', 'fim', 'bairro'])));
+        $filter = $this->staff->filters(array_intersect_key($query, array_flip(['inicio', 'fim', 'bairro', 'bairro_estado'])));
         $conditions = $filter['sql'];
         $params = $filter['params'];
         if ($mode !== 'ambos') {
             $conditions .= ($conditions ? ' AND ' : ' WHERE ') . 'o.categoria=?';
             $params[] = $mode === 'ataques' ? 'ataque' : 'avistamento';
         }
-        $stmt = $this->db->prepare('SELECT o.id,o.latitude,o.longitude,o.bairro_id FROM ocorrencias o JOIN animais a ON a.id=o.animal_id' . $conditions . ' ORDER BY o.id');
+        $stmt = $this->db->prepare('SELECT o.id,o.latitude,o.longitude,o.bairro_id,o.bairro_estado FROM ocorrencias o JOIN animais a ON a.id=o.animal_id' . $conditions . ' ORDER BY o.id');
         $stmt->execute($params);
-        $points = array_map(static fn($row) => ['id' => (int) $row['id'], 'latitude' => (float) $row['latitude'], 'longitude' => (float) $row['longitude'], 'bairro_id' => $row['bairro_id'], 'peso' => 1], $stmt->fetchAll(PDO::FETCH_ASSOC));
+        $points = array_map(static fn($row) => ['id' => (int) $row['id'], 'latitude' => (float) $row['latitude'], 'longitude' => (float) $row['longitude'], 'bairro_id' => $row['bairro_id'], 'bairro_estado' => $row['bairro_estado'], 'peso' => 1], $stmt->fetchAll(PDO::FETCH_ASSOC));
         return ['modo' => $mode, 'total' => count($points), 'pontos' => $points];
     }
 }

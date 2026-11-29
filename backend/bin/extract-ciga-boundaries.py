@@ -103,7 +103,7 @@ def main():
     ROOT.mkdir(parents=True, exist_ok=True)
     for target, content in outputs.items():
         (ROOT / target).write_text(json.dumps(content, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    metadata = {"portal_configuration_url": PORTAL, "wms_capabilities_url": capabilities_url, "wms_endpoint": WMS, "extracted_at_utc": timestamp, "crs": "CRS:84", "axis_order": "longitude,latitude", "bbox": BBOX, "layers": sources, "note": "WFS disabled; geometries queried through public WMS GetFeatureInfo JSON; KML enumerated feature IDs and correct UTF-8 names. Municipal self-intersection repaired with shapely.make_valid."}
+    metadata = {"portal_configuration_url": PORTAL, "wms_capabilities_url": capabilities_url, "wms_endpoint": WMS, "extracted_at_utc": timestamp, "crs": "CRS:84", "axis_order": "longitude,latitude", "bbox": BBOX, "layers": sources, "classification_policy": "Municipal boundary first; exactly one bairro polygon required for automatic ID. Multiple matches are ambiguous, zero matches have no coverage. Source geometries remain unchanged.", "note": "WFS disabled; geometries queried through public WMS GetFeatureInfo JSON; KML enumerated feature IDs and correct UTF-8 names. Municipal self-intersection repaired with shapely.make_valid."}
     (ROOT / "ciga-metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"CigaGEO: 1 municipal feature, 15 neighborhoods, CRS:84, {timestamp}")
 

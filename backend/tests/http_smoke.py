@@ -87,7 +87,7 @@ def main():
             status, _, body = request("/api/ocorrencias")
             assert status == 200 and json.loads(body)["total"] == 1, body
             status, _, body = request("/api/ocorrencias?bairro=bairro.1")
-            assert status == 200 and json.loads(body)["total"] == 1 and json.loads(body)["items"][0]["bairro_id"] == "bairro.1"
+            assert status == 200 and json.loads(body)["total"] == 1 and json.loads(body)["items"][0]["bairro_id"] == "bairro.1" and json.loads(body)["items"][0]["bairro_estado"] == "determinado"
             status, _, body = request("/api/mapa-calor?bairro=bairro.2")
             assert status == 200 and json.loads(body)["total"] == 0
             identifier = created["id"]
