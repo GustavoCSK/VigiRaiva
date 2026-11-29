@@ -20,7 +20,7 @@ O roteador serve `frontend/index.html`, HTML sob `frontend/pages` e CSS, JS, MJS
 
 O arquivo SQLite e as fotos ficam em `backend/storage`, fora da raiz HTTP. O banco usa chaves estrangeiras e espera de bloqueio de 5 segundos. `migrate.php` é repetível. Para backup consistente, usar a API de backup do SQLite e copiar as imagens como conjunto. A restauração operacional ainda depende do ambiente de hospedagem.
 
-`reconcile-images.php` lista fotos cadastradas e ausentes, arquivos órfãos e temporários. `--quarantine-orphans` move órfãos e temporários para `backend/storage/tmp/quarantine` sem apagá-los; depois, a submissão pode ser repetida com a mesma chave. Uma interrupção abrupta entre mover WebP e confirmar SQLite exige essa reconciliação. Não usar o modo de quarentena enquanto houver submissões em andamento.
+`reconcile-images.php` lista fotos cadastradas e ausentes, arquivos órfãos e temporários. `--quarantine-orphans` move órfãos e temporários para `backend/storage/tmp/quarantine` sem apagá-los. A submissão também executa essa reconciliação automaticamente antes de converter fotos, inclusive após interrupção entre o movimento do WebP e o commit SQLite. Ambas as operações compartilham o bloqueio exclusivo `backend/storage/locks/uploads.lock`, mantido até o fim da transação e das movimentações; assim, a quarentena não concorre com uma submissão ativa. Arquivos com caminho cadastrado em `fotos` nunca são movidos pela reconciliação; se faltarem, ela apenas os reporta. Uma nova tentativa com a mesma chave continua idempotente. O bloqueio cobre processos no mesmo armazenamento local e requer `flock` funcional no sistema de arquivos usado.
 
 ## Decisões técnicas propostas
 

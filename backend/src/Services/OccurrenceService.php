@@ -6,15 +6,27 @@ use PDO;
 use VigiRaiva\Support\ApiError;
 use VigiRaiva\Support\Boundary;
 use VigiRaiva\Support\Territory;
+use VigiRaiva\Support\UploadGuard;
 
 final class OccurrenceService
 {
-    public function __construct(private PDO $db, private Boundary $boundary, private string $backendRoot)
+    public function __construct(private PDO $db, private Boundary $boundary, private string $backendRoot, private ?\Closure $afterPhotoMove = null)
     {
     }
 
     /** @param array<string,mixed> $input @param array<int,array<string,mixed>> $files */
     public function create(array $input, array $files, string $key): array
+    {
+        $lock = UploadGuard::acquire($this->backendRoot);
+        try {
+            UploadGuard::inspect($this->db, $this->backendRoot, true);
+            return $this->createLocked($input, $files, $key);
+        } finally {
+            UploadGuard::release($lock);
+        }
+    }
+
+    private function createLocked(array $input, array $files, string $key): array
     {
         if (!preg_match('/^[A-Za-z0-9-]{16,128}$/', $key)) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Chave de envio inválida', ['Idempotency-Key' => 'Informe uma chave estável']);
@@ -71,6 +83,9 @@ final class OccurrenceService
                     throw new \RuntimeException('Could not store converted photo');
                 }
                 $moved[] = $destination;
+                if ($this->afterPhotoMove !== null) {
+                    ($this->afterPhotoMove)($destination);
+                }
                 $this->db->prepare('INSERT INTO fotos (ocorrencia_id,sequencia,caminho) VALUES (?,?,?)')->execute([$id, $sequence, $relative]);
             }
             $result = ['id' => $id, 'protocolo' => $protocol];
