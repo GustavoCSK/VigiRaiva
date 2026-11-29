@@ -41,10 +41,21 @@ const opts = (name, label, options, value = "") =>
 const bairroOptions = (territory) => [
   ['', 'Todos'],
   ...(territory?.bairros || []).map((feature) => [feature.properties.id, feature.properties.nome]),
-  ['sem_bairro', 'Sem bairro delimitado'],
+  ['sem_bairro', 'Sem bairro atribuído'],
 ];
-const bairroName = (territory, id) =>
-  id && id !== 'sem_bairro' ? territory?.bairros?.find((feature) => feature.properties.id === id)?.properties.nome || id : 'Sem bairro delimitado';
+const bairroStateOptions = [
+  ['', 'Todos'],
+  ['determinado', 'Bairro determinado'],
+  ['ambiguo', 'Bairros sobrepostos'],
+  ['sem_cobertura', 'Sem cobertura de bairro'],
+  ['manual', 'Definido manualmente'],
+];
+const bairroStateName = (state) => bairroStateOptions.find(([value]) => value === state)?.[1] || 'Estado não informado';
+const bairroName = (territory, id, state = '') => {
+  if (id && id !== 'sem_bairro')
+    return territory?.bairros?.find((feature) => feature.properties.id === id)?.properties.nome || id;
+  return state ? bairroStateName(state) : 'Sem bairro atribuído';
+};
 const yesNo = [
   ["", "Não informado"],
   ["1", "Sim"],
@@ -129,7 +140,7 @@ const extraFilters = `${opts("categoria", "Categoria", [
 const filters = (territory) =>
   baseFilters().replace(
     '<button class="primary">Aplicar filtros</button>',
-    extraFilters + opts('bairro', 'Bairro', bairroOptions(territory)) + '<button class="primary">Aplicar filtros</button>',
+    extraFilters + opts('bairro', 'Bairro', bairroOptions(territory)) + opts('bairro_estado', 'Situação do bairro', bairroStateOptions) + '<button class="primary">Aplicar filtros</button>',
   );
 function shell(app, header, footer, page, content) {
   app.innerHTML = `${header(true)}<div class="shell server-layout"><nav class="side-nav" aria-label="Navegação dos servidores">${Object.entries(
@@ -271,7 +282,7 @@ async function occurrences(app, header, footer, user, page) {
     try {
       const data = await request("/api/ocorrencias?" + params);
       document.querySelector("#list").innerHTML = data.items.length
-        ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Foto</th><th>Protocolo</th><th>Tipo</th><th>Enviada em</th><th>Bairro</th><th>Animal</th><th>Leitura</th><th>Andamento</th></tr></thead><tbody>${data.items.map((o) => `<tr><td>${o.foto_principal_url ? `<img src="${esc(o.foto_principal_url)}" alt="Foto da ocorrência">` : "Sem foto"}</td><td><a href="${base}detalhe.html?id=${Number(o.id)}">${esc(o.protocolo)}</a></td><td>${esc(o.tipo)}</td><td>${date(o.enviada_em)}</td><td>${esc(bairroName(territory, o.bairro_id))}</td><td>${esc(o.animal_codigo || "—")}</td><td>${o.lida ? "Lida" : "Não lida"}</td><td><span class="badge ${o.andamento === "pendente" ? "pending" : ""}">${esc(o.andamento)}</span></td></tr>`).join("")}</tbody></table></div>`
+        ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Foto</th><th>Protocolo</th><th>Tipo</th><th>Enviada em</th><th>Bairro</th><th>Animal</th><th>Leitura</th><th>Andamento</th></tr></thead><tbody>${data.items.map((o) => `<tr><td>${o.foto_principal_url ? `<img src="${esc(o.foto_principal_url)}" alt="Foto da ocorrência">` : "Sem foto"}</td><td><a href="${base}detalhe.html?id=${Number(o.id)}">${esc(o.protocolo)}</a></td><td>${esc(o.tipo)}</td><td>${date(o.enviada_em)}</td><td>${esc(bairroName(territory, o.bairro_id, o.bairro_estado))}</td><td>${esc(o.animal_codigo || "—")}</td><td>${o.lida ? "Lida" : "Não lida"}</td><td><span class="badge ${o.andamento === "pendente" ? "pending" : ""}">${esc(o.andamento)}</span></td></tr>`).join("")}</tbody></table></div>`
         : '<p class="empty">Nenhuma ocorrência para estes filtros.</p>';
       document.querySelector("#page-info").textContent =
         `Página ${data.pagina} · ${data.total} resultados`;
@@ -361,7 +372,7 @@ async function detail(app, header, footer, user) {
           ],
           o.andamento,
         )}<label>Descrição opcional<textarea name="descricao"></textarea></label><button class="primary">Salvar andamento</button></form><h3>Histórico</h3><ul>${(data.historico_andamentos || []).map((h) => `<li>${date(h.criado_em || h.data)} · ${esc(h.andamento_anterior || "")} → ${esc(h.andamento_novo || "")} ${esc(h.descricao || "")}</li>`).join("") || "<li>Sem alterações.</li>"}</ul></section>`;
-      document.querySelector('#detail .detail-grid').insertAdjacentHTML('beforeend', `<div><dt>Bairro</dt><dd>${esc(bairroName(territory, o.bairro_id))}</dd></div>`);
+      document.querySelector('#detail .detail-grid').insertAdjacentHTML('beforeend', `<div><dt>Bairro</dt><dd>${esc(bairroName(territory, o.bairro_id, o.bairro_estado))}</dd></div>`);
       const classificationForm = document.querySelector("#classification");
       const syncClassification = () => {
         const isAttack = classificationForm.elements.categoria.value === "ataque";
@@ -589,7 +600,7 @@ async function maps(app, header, footer, user, page) {
   if (territory) map.setTerritory(territory);
   else document.querySelector('#territory-status').textContent =
     'O contorno municipal está indisponível. Os relatos ainda podem ser visualizados.';
-  document.querySelector('#map-form button').insertAdjacentHTML('beforebegin', opts('bairro', 'Bairro', bairroOptions(territory)));
+  document.querySelector('#map-form button').insertAdjacentHTML('beforebegin', opts('bairro', 'Bairro', bairroOptions(territory)) + opts('bairro_estado', 'Situação do bairro', bairroStateOptions));
   const load = async () => {
     const f = Object.fromEntries(
         new FormData(document.querySelector("#map-form")),
@@ -599,7 +610,7 @@ async function maps(app, header, footer, user, page) {
       const data = await request("/api/mapa-calor?" + params);
       map.setPoints(data.pontos.map((p) => ({ ...p, heat: true })));
       document.querySelector("#map-result").textContent =
-        `${data.total} ${data.total === 1 ? "ocorrência representada" : "ocorrências representadas"} na camada ${f.modo}, ${f.bairro ? bairroName(territory, f.bairro) : 'todos os bairros'}, período ${f.inicio || "início"} a ${f.fim || "hoje"}.`;
+        `${data.total} ${data.total === 1 ? "ocorrência representada" : "ocorrências representadas"} na camada ${f.modo}, ${f.bairro ? bairroName(territory, f.bairro) : 'todos os bairros'}${f.bairro_estado ? `, ${bairroStateName(f.bairro_estado)}` : ''}, período ${f.inicio || "início"} a ${f.fim || "hoje"}.`;
     } catch (error) {
       document.querySelector("#map-result").textContent = error.message;
     }

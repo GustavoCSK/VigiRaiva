@@ -22,3 +22,8 @@ test('bairro CigaGEO é preservado na lista e no PDF', () => {
   assert.equal(filtersFromForm({ bairro: 'sem_bairro' }).bairro, 'sem_bairro');
   assert.deepEqual(reportRequest({ bairro: 'bairro.1' }, ['protocolo'], {}).filtros, { bairro: 'bairro.1' });
 });
+test('estado territorial distingue sobreposição e falta de cobertura', () => {
+  assert.equal(filtersFromForm({ bairro_estado: 'ambiguo' }).bairro_estado, 'ambiguo');
+  assert.equal(filtersFromForm({ bairro_estado: 'sem_cobertura' }).bairro_estado, 'sem_cobertura');
+  assert.deepEqual(reportRequest({ bairro_estado: 'ambiguo' }, ['protocolo'], {}).filtros, { bairro_estado: 'ambiguo' });
+});

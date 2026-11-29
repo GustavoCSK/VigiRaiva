@@ -18,6 +18,7 @@ const filterKeys = [
   "houve_ataque",
   "lesao",
   "bairro",
+  "bairro_estado",
 ];
 /** Returns only defined API filters. Empty selects never narrow results. */
 export function filtersFromForm(values, page = 1) {
