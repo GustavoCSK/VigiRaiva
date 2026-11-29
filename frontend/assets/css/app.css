@@ -262,6 +262,29 @@ textarea {
   max-width: none;
   pointer-events: none;
 }
+.map-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.municipal-boundary {
+  fill: #14607918;
+  stroke: #123e59;
+  stroke-width: 2;
+}
+.neighborhood-boundary {
+  fill: none;
+  stroke: #146079;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.map-credit {
+  color: #526b78;
+  font-size: 0.85rem;
+  margin-top: -8px;
+}
 .map-pin {
   position: absolute;
   width: 22px;

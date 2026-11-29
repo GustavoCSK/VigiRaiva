@@ -6,8 +6,9 @@ function mapElement(width = 400, height = 300) {
   const nodes = [];
   globalThis.document = {
     createElement(tagName) {
-      return { tagName, style: {} };
+      return { tagName, style: {}, children: [], append(node) { this.children.push(node); }, setAttribute(name, value) { this[name] = value; } };
     },
+    createElementNS(_namespace, tagName) { return this.createElement(tagName); },
   };
   return {
     clientWidth: width,
@@ -27,6 +28,18 @@ test('map recenters a selected point outside its initial view', () => {
   assert.ok(marker);
   assert.ok(Math.abs(parseFloat(marker.style.left) - 200) < 1);
   assert.ok(Math.abs(parseFloat(marker.style.top) - 150) < 1);
+});
+
+test('map draws CigaGEO municipal and neighborhood geometry', () => {
+  const element = mapElement();
+  const map = makeMap(element);
+  const polygon = { type: 'Polygon', coordinates: [[[-50.6, -26.5], [-50.1, -26.5], [-50.1, -26], [-50.6, -26], [-50.6, -26.5]]] };
+  map.setTerritory({ limite: { geometry: polygon }, bairros: [{ geometry: polygon }] });
+  const overlay = element.nodes.find((node) => node.tagName === 'svg');
+  assert.ok(overlay);
+  assert.equal(overlay.children.length, 2);
+  assert.ok(overlay.children.every((path) => path.d.startsWith('M')));
+  assert.ok(overlay.children.every((path) => !path.d.includes('NaN')));
 });
 
 test('map fits distant heat points inside the visible area', () => {

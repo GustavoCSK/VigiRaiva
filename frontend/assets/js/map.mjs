@@ -19,7 +19,7 @@ function unproject(x, y, zoom) {
     longitude: (x / (n * tileSize)) * 360 - 180,
   };
 }
-function viewFor(points, width, height) {
+function viewFor(points, width, height, padding = 48) {
   const valid = points.filter((point) =>
     Number.isFinite(Number(point.latitude)) &&
     Number.isFinite(Number(point.longitude)) &&
@@ -35,18 +35,50 @@ function viewFor(points, width, height) {
       minY = Math.min(minY, p.y);
       maxY = Math.max(maxY, p.y);
     }
-    if ((maxX - minX <= width - 96 && maxY - minY <= height - 96) || zoom === minZoom) {
+    if ((maxX - minX <= width - padding * 2 && maxY - minY <= height - padding * 2) || zoom === minZoom) {
       return { ...unproject((minX + maxX) / 2, (minY + maxY) / 2, zoom), zoom };
     }
   }
 }
+function boundsFor(feature) {
+  const bounds = { minLat: Infinity, maxLat: -Infinity, minLon: Infinity, maxLon: -Infinity };
+  const visit = (coordinates) => {
+    if (!Array.isArray(coordinates)) return;
+    if (typeof coordinates[0] === 'number') {
+      const [lon, lat] = coordinates;
+      bounds.minLat = Math.min(bounds.minLat, lat);
+      bounds.maxLat = Math.max(bounds.maxLat, lat);
+      bounds.minLon = Math.min(bounds.minLon, lon);
+      bounds.maxLon = Math.max(bounds.maxLon, lon);
+    } else for (const part of coordinates) visit(part);
+  };
+  visit(feature?.geometry?.coordinates);
+  if (!Number.isFinite(bounds.minLat)) return [];
+  return [
+    { latitude: bounds.minLat, longitude: bounds.minLon },
+    { latitude: bounds.maxLat, longitude: bounds.maxLon },
+  ];
+}
+function pathFor(feature, zoom, left, top) {
+  const geometry = feature?.geometry;
+  if (!geometry || !['Polygon', 'MultiPolygon'].includes(geometry.type)) return '';
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  return polygons.flatMap((polygon) => polygon.map((ring) => {
+    const points = ring.map(([lon, lat]) => {
+      const p = project(lat, lon, zoom);
+      return `${Math.round((p.x - left) * 10) / 10} ${Math.round((p.y - top) * 10) / 10}`;
+    });
+    return points.length ? `M${points.join('L')}Z` : '';
+  })).join('');
+}
 /** Map tiles are presentational. Coordinate inputs remain the keyboard fallback. */
 export function makeMap(element, { onPick, points = [] } = {}) {
+  let territory;
   const paint = () => {
     element.replaceChildren();
     const width = element.clientWidth,
       height = element.clientHeight;
-    const view = viewFor(points, width, height);
+    const view = viewFor(points.length ? points : boundsFor(territory?.limite), width, height, points.length ? 48 : 20);
     const zoom = view.zoom;
     const origin = project(view.latitude, view.longitude, zoom);
     const left = origin.x - width / 2,
@@ -63,6 +95,25 @@ export function makeMap(element, { onPick, points = [] } = {}) {
         img.style.top = `${y * tileSize - top}px`;
         element.append(img);
       }
+    if (territory) {
+      const overlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      overlay.setAttribute('class', 'map-overlay');
+      overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      overlay.setAttribute('aria-hidden', 'true');
+      for (const [feature, className] of [
+        [territory.limite, 'municipal-boundary'],
+        ...(territory.bairros || []).map((bairro) => [bairro, 'neighborhood-boundary']),
+      ]) {
+        const path = pathFor(feature, zoom, left, top);
+        if (!path) continue;
+        const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        shape.setAttribute('d', path);
+        shape.setAttribute('class', className);
+        shape.setAttribute('fill-rule', 'evenodd');
+        overlay.append(shape);
+      }
+      element.append(overlay);
+    }
     for (const point of points) {
       const p = project(Number(point.latitude), Number(point.longitude), zoom);
       const marker = document.createElement("span");
@@ -88,6 +139,10 @@ export function makeMap(element, { onPick, points = [] } = {}) {
   return {
     setPoints(next) {
       points = next;
+      paint();
+    },
+    setTerritory(next) {
+      territory = next;
       paint();
     },
     refresh: paint,
