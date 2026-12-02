@@ -1,116 +1,51 @@
 # VigiRaiva
 
-Sistema web para gerenciamento e georreferenciamento de cães errantes e ocorrências em Canoinhas-SC.
+Sistema web para registrar e acompanhar avistamentos de cães e ocorrências de ataques em Canoinhas-SC. O público envia relatos; servidores autorizados consultam, complementam e acompanham registros, mapas e relatórios.
 
-## Estado atual
+## Estado da entrega
 
-Esta versão contém a especificação e as orientações do projeto. A aplicação, as pastas de código e os scripts citados abaixo ainda serão implementados. PHP não foi encontrado no PATH do ambiente usado para esta revisão. Os comandos de execução são o contrato planejado para a etapa de implementação e ainda não foram executados com uma aplicação funcional.
+A aplicação local está implementada em HTML, CSS e JavaScript no `frontend/`, PHP 8.4 ou superior com arquitetura MVC no `backend/` e SQLite. QA verificou o código do commit `c4aeac2` com dados sintéticos: 18 dos 21 critérios de aceite aprovados, nenhum defeito reproduzido e três critérios sem evidência completa. Isso **não autoriza publicação**. Faltam GPS concedido em dispositivo real (CA03), teste com leitor de tela e aprovação visual municipal (CA16), além de restauração na hospedagem escolhida (CA20).
 
-## Documentação
+Os limites e 15 bairros vêm das camadas públicas do [CigaGEO Canoinhas](https://canoinhas.geo.ciga.sc.gov.br/externo). O procedimento e a procedência estão em [backend/database/boundaries/README.md](backend/database/boundaries/README.md). Sobreposições e trechos de bairros fora do limite municipal exigem homologação; a permissão para redistribuir esses dados também precisa de confirmação. Mapas externos OSM ficam desligados até escolha explícita por página.
 
-Os dados geográficos municipais devem ser obtidos do [GeoCIGA Canoinhas](https://canoinhas.geo.ciga.sc.gov.br/externo), conforme definição do solicitante. A migração da base anterior foi atribuída ao Backend; endpoints, camadas, procedência e validação serão registrados na documentação operacional. A troca ainda depende de implementação e testes.
+## Executar localmente
 
-- [spec.md](spec.md) reúne requisitos, decisões, MVC, estrutura de pastas, dados e critérios de aceite.
-- [agents.md](agents.md) reúne regras de trabalho, progresso, decisões e pendências.
+Pré-requisitos: PHP `^8.4` com PDO SQLite, GD e fileinfo; Composer; navegador com JavaScript. Geolocalização exige contexto seguro (HTTPS ou `localhost`). O PHP usado nos testes estava fora do PATH, então ajuste o comando `php` para o executável da sua instalação. Não há credenciais padrão.
 
-O spec.md indicado pelo usuário foi usado como fonte, incluindo suas respostas às questões funcionais. A versão anterior está preservada no primeiro commit Git.
-
-## Stack e organização
-
-Frontend em HTML, CSS e JavaScript com módulos nativos. Backend em PHP organizado em controllers, models, repositories e serviços, com SQLite via PDO. Views ficam em frontend; lógica e persistência ficam em backend. A árvore detalhada está na seção 4.10 de spec.md.
-
-## Pré-requisitos para a implementação
-
-- PHP em versão suportada, a fixar conforme a hospedagem, com PDO e pdo_sqlite, fileinfo e mecanismo de conversão de imagens com saída WebP.
-- Composer para autoload e bibliotecas PHP selecionadas, com composer.lock versionado.
-- Navegador com JavaScript e geolocalização; HTTPS para uso por celular fora de localhost.
-- Disco local persistente e permissão de escrita restrita em backend/storage.
-- Polígono oficial de Canoinhas validado e bibliotecas de mapa/PDF selecionadas e versionadas.
-
-GD ou ImageMagick deverão ser avaliados na implementação. Suporte a formatos como HEIC depende dos decodificadores efetivamente instalados. Confirmar os formatos por testes antes de anunciar suporte.
-
-Verificação do ambiente PHP, quando instalado.
+No PowerShell, a partir da raiz do repositório:
 
 ```powershell
-php -v
-php -m
-composer --version
-```
-
-## Execução local planejada
-
-Executar os passos abaixo após implementar os arquivos da estrutura especificada. Todos os comandos partem da raiz do projeto.
-
-1. Instalar as dependências definidas no backend.
-
-```powershell
-composer install --working-dir=backend
-```
-
-2. Criar configuração local a partir do exemplo que será implementado. Preservar um arquivo existente em novas execuções.
-
-```powershell
-if (-not (Test-Path backend/.env)) {
-    Copy-Item backend/.env.example backend/.env
-}
-```
-
-Configuração mínima prevista, com caminhos relativos à raiz do backend.
-
-```dotenv
-APP_ENV=development
-APP_URL=http://localhost:8000
-APP_TIMEZONE=America/Sao_Paulo
-DB_PATH=storage/database/vigiraiva.sqlite
-UPLOAD_DIR=storage/uploads/ocorrencias
-MAX_IMAGES_PER_OCCURRENCE=5
-```
-
-O bootstrap deve resolver esses caminhos pela raiz do backend, independente do diretório corrente. A implementação também deverá definir limites de bytes e pixels, parâmetros de sessão, tempo de espera SQLite e caminho da base municipal. Valores ainda não aprovados constam em spec.md.
-
-3. Criar banco e aplicar migrações. O script deve criar diretórios necessários, registrar migrações e preservar os dados existentes.
-
-```powershell
+composer install --working-dir=backend --no-interaction
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
 php backend/bin/migrate.php
-```
-
-4. Criar a primeira conta de servidor. O script deverá solicitar usuário e senha interativamente, ocultando a senha, e armazenar somente seu hash. Não haverá senha padrão.
-
-```powershell
 php backend/bin/create-user.php
-```
-
-5. Iniciar o servidor de desenvolvimento com o roteador restritivo previsto.
-
-```powershell
 php -S localhost:8000 -t frontend tools/dev-router.php
 ```
 
-Abrir http://localhost:8000 para a entrada pública e http://localhost:8000/pages/servidor/login.html para o acesso interno. O roteador deverá encaminhar /api ao backend e servir somente arquivos autorizados do frontend. Testar essa restrição antes de usar dados reais. Encerrar o servidor com Ctrl+C.
+Abra `http://localhost:8000` para o formulário público e `http://localhost:8000/pages/servidor/login.html` para o acesso interno. Encerre o servidor com Ctrl+C. O roteador local serve apenas páginas e arquivos permitidos do frontend e encaminha `/api/*` ao backend; `backend/storage` não fica exposto. Em outro terminal, a verificação básica é:
 
-## Armazenamento das imagens
-
-As fotos ficam em backend/storage/uploads/ocorrencias e são convertidas para WebP. O nome combina o ID da ocorrência, preenchido com pelo menos três dígitos, e a sequência da foto.
-
-```text
-Arquivo de exemplo: backend/storage/uploads/ocorrencias/042-1.webp
-Caminho no SQLite: storage/uploads/ocorrencias/042-1.webp
+```powershell
+php backend/tests/run.php
+node --test frontend/tests/*.test.mjs
+$env:PHP_BIN = (Get-Command php).Source
+python -B backend/tests/http_smoke.py
 ```
 
-O banco guarda o caminho e as chaves de associação. A sequência não é reutilizada após remoção. Até cinco imagens podem estar ativas por ocorrência. Unificar animais preserva os nomes dos arquivos. A entrega das fotos é autenticada, por controller. A recuperação de falhas e a reconciliação entre arquivos e SQLite estão definidas na seção 4.11 de spec.md.
+O teste HTTP usa banco e imagens sintéticos isolados. Para demais verificações, migrações, cotas, recuperação de uploads e limites PDF, consulte [backend/docs/operations.md](backend/docs/operations.md). Se `php` não estiver no PATH, invoque todos os comandos com o caminho absoluto do executável; defina `PHP_BIN` com esse mesmo caminho antes dos testes Python.
 
-## Verificação após implementar
+## Dados e limites
 
-- Conferir sintaxe PHP e executar testes de regras e integração previstos em tests.
-- Aplicar migrações em banco novo e existente e testar restauração de banco e imagens.
-- Executar CA01–CA21 do spec.md, incluindo polígono municipal, leitura global, idempotência, concorrência e falhas de upload.
-- Confirmar que o roteamento bloqueia banco, configuração, storage e arquivos fora do frontend permitido.
-- Verificar interface no celular e computador e exportação PDF com filtros e permissões.
+O arquivo `backend/.env` controla caminhos e cotas locais; a versão de exemplo documenta as opções. SQLite, fotos, credenciais e logs de execução ficam fora do Git. Fotos aceitas são JPEG, PNG, GIF e WebP, convertidas para WebP em `backend/storage/uploads/ocorrencias`. Cada arquivo usa o ID imutável da ocorrência e o número da imagem, por exemplo `042-1.webp`; o SQLite guarda somente o caminho relativo e as chaves de associação. Até cinco fotos são aceitas por ocorrência. HEIC não está implementado.
 
-## Produção
+Os limites de login/envio e de exportação PDF são provisórios e configuráveis. O município deve definir a política final de cotas e filtros, validar a taxonomia, os limites geográficos, a identidade visual e os direitos dos dados CigaGEO.
 
-Usar Apache ou Nginx com PHP e HTTPS. Publicar frontend e a entrada da API na mesma origem, com diretórios privados fora da exposição HTTP. O servidor integrado do PHP é destinado ao desenvolvimento. Configurar volume persistente para SQLite e fotos, permissões mínimas, logs sem dados pessoais e backups consistentes com restauração testada. Hospedagem e metas operacionais permanecem pendentes de definição municipal.
+## Produção e documentação
 
-## Trabalho e commits
+O servidor `php -S` é somente para desenvolvimento. A hospedagem deve configurar HTTPS, cabeçalhos de segurança/CSP, origem da conexão sob proxy, acesso privado a SQLite/fotos, monitoramento e backup consistente com restauração testada. Essa configuração ainda não foi entregue nem validada.
 
-Seguir agents.md. Ao terminar uma etapa, registrar resultado, decisões e verificações, revisar o diff e criar um commit com Conventional Commits. Versionar código, documentação, migrações e lock de dependências. Credenciais, SQLite de execução, fotos reais e logs devem permanecer fora do Git.
+- [spec.md](spec.md): requisitos, arquitetura, decisões e critérios CA01–CA21.
+- [agents.md](agents.md): progresso, responsáveis, verificações e decisões.
+- [backend/docs/api.md](backend/docs/api.md): contrato da API.
+- [frontend/DESIGN.md](frontend/DESIGN.md): decisões da interface.
+
+Ao terminar uma etapa, registre decisões e verificações em `agents.md`, revise o diff e faça um commit restrito ao trabalho concluído. Preserve arquivos locais não rastreados que não façam parte da entrega.
