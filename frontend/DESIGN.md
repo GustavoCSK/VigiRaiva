@@ -16,3 +16,9 @@ Por decisão provisória SEC-07, o mapa-base externo inicia desligado em cada p�
 ## Execução e testes
 
 O frontend é servido por `php -S localhost:8000 -t frontend tools/dev-router.php`, na mesma origem da API. Execute os testes de regras com `node --test frontend/tests/*.test.mjs`. Os fluxos internos exigem conta criada pelo script do backend; não há conta padrão.
+
+## Revisão local de acessibilidade — CA16 parcial
+
+Em 2026-12-02, foram verificados localmente os fluxos público e interno em desktop e celular: idioma e viewport, rótulos de formulário, ordem de foco, foco visível, mensagens de erro, alvos de toque, ausência de rolagem horizontal, contraste dos controles principais e uso sem tiles externos. A validação corrigiu o foco do primeiro erro para seguir a ordem visual, associou mensagens de campo com `aria-describedby` e `aria-invalid`, e ampliou links tocáveis do fluxo. O painel e o mapa interno preservaram navegação por teclado, filtros e contorno municipal sem tiles até a escolha explícita.
+
+Essa é evidência técnica local, não a aprovação integral de CA16. Leitor de tela com pessoas usuárias, combinações de navegador/dispositivo, GPS concedido e homologação visual municipal permanecem para a rodada de QA e homologação externa.

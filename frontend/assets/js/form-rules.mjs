@@ -31,6 +31,27 @@ export function validateOccurrence(data, photos) {
   return errors;
 }
 
+/** Keep focus aligned with the visible public form rather than object insertion order. */
+export function firstInvalidField(errors) {
+  const visualOrder = [
+    "latitude",
+    "longitude",
+    "porte",
+    "agressivo",
+    "saude",
+    "em_grupo",
+    "quantidade_grupo",
+    "fotos",
+    "nome",
+    "telefone",
+    "cpf",
+  ];
+  return (
+    visualOrder.find((field) => errors[field]) ||
+    (errors.localizacao ? "latitude" : Object.keys(errors)[0])
+  );
+}
+
 function validCpf(value) {
   const digits = value.replace(/\D/g, "");
   if (!/^\d{11}$/.test(digits) || /^(\d)\1{10}$/.test(digits)) return false;

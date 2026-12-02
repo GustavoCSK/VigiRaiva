@@ -62,6 +62,13 @@ textarea {
   min-height: 78px;
   gap: 18px;
 }
+.header-row > a,
+.form-heading > a,
+.map-credit a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .brand {
   text-decoration: none;
   display: flex;
@@ -470,6 +477,9 @@ textarea {
   line-height: 1.2;
 }
 .stat a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-weight: 700;
 }
 .filter-form {

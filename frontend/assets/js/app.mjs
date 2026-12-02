@@ -1,5 +1,9 @@
 import { request } from "./api.mjs";
-import { buildOccurrence, validateOccurrence } from "./form-rules.mjs";
+import {
+  buildOccurrence,
+  firstInvalidField,
+  validateOccurrence,
+} from "./form-rules.mjs";
 import { makeMap } from "./map.mjs";
 import { initServer } from "./server.mjs";
 
@@ -28,6 +32,19 @@ function initForm() {
     attempted = false,
     key = crypto.randomUUID(),
     marker = [];
+  for (const errorNode of form.querySelectorAll("[data-error]")) {
+    const field = errorNode.dataset.error;
+    errorNode.id = `error-${field}`;
+    errorNode.setAttribute("aria-live", "polite");
+    const control =
+      form.elements[field] || (field === "fotos" ? document.querySelector("#photos") : null);
+    if (!control) continue;
+    const describedBy = control.getAttribute("aria-describedby") || "";
+    control.setAttribute(
+      "aria-describedby",
+      [describedBy, errorNode.id].filter(Boolean).join(" "),
+    );
+  }
   const invalidateAttempt = () => {
     if (attempted) {
       key = crypto.randomUUID();
@@ -146,7 +163,12 @@ function initForm() {
   form.addEventListener("input", invalidateAttempt);
   function showErrors(errors) {
     document.querySelectorAll("[data-error]").forEach((node) => {
-      node.textContent = errors[node.dataset.error] || "";
+      const message = errors[node.dataset.error] || "";
+      node.textContent = message;
+      const control =
+        form.elements[node.dataset.error] ||
+        (node.dataset.error === "fotos" ? document.querySelector("#photos") : null);
+      if (control) control.setAttribute("aria-invalid", String(Boolean(message)));
     });
     const alert = document.querySelector("#form-alert");
     alert.hidden = true;
@@ -160,7 +182,9 @@ function initForm() {
       const alert = document.querySelector("#form-alert");
       alert.textContent = "Confira os campos indicados antes de enviar.";
       alert.hidden = false;
-      form.querySelector(`[name="${Object.keys(errors)[0]}"]`)?.focus();
+      const firstField = firstInvalidField(errors);
+      (form.elements[firstField] ||
+        (firstField === "fotos" ? document.querySelector("#photos") : null))?.focus();
       return;
     }
     const button = document.querySelector("#submit");

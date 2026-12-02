@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildOccurrence,
+  firstInvalidField,
   validateOccurrence,
 } from "../assets/js/form-rules.mjs";
 
@@ -42,6 +43,14 @@ test("localização e escolhas explícitas são exigidas", () => {
   assert.ok(
     validateOccurrence({ ...valid, latitude: "", agressivo: "" }, []).agressivo,
   );
+});
+
+test("foco de validação segue a ordem visual do formulário", () => {
+  const errors = validateOccurrence(
+    { ...valid, latitude: "", porte: "", agressivo: "" },
+    [],
+  );
+  assert.equal(firstInvalidField(errors), "latitude");
 });
 
 test("coordenadas fora da faixa e CPF com dígitos inválidos são rejeitados", () => {
