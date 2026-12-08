@@ -5,6 +5,7 @@ import {
   validateOccurrence,
 } from "./form-rules.mjs";
 import { makeMap } from "./map.mjs";
+import { searchAddresses } from "./address.mjs";
 import { initServer } from "./server.mjs";
 
 const app = document.querySelector("#app");
@@ -24,10 +25,23 @@ function initForm() {
       ? "mordedura"
       : "avistamento";
   const label = tipo === "mordedura" ? "mordedura" : "avistamento";
-  app.innerHTML = `${header()}<main id="main" class="shell form-layout"><div class="form-heading"><a href="/">← Voltar às opções</a><h1>Registrar ${label}</h1><p>Descreva o cão e marque onde aconteceu. Campos com * são obrigatórios.</p></div><form id="report" novalidate><input type="hidden" name="tipo" value="${tipo}"><section class="panel"><h2>Local do relato</h2><p>Podemos usar sua localização atual. Confira o ponto e corrija se o fato ocorreu em outro lugar.</p><div class="location-actions"><button type="button" id="gps" class="secondary">Usar minha localização</button><span id="location-status" role="status">Aguardando localização.</span></div><div id="pick-map" class="map" role="img" aria-label="Mapa de Canoinhas. Clique para marcar o local. Também é possível digitar as coordenadas abaixo."></div><small class="field-error" data-error="localizacao"></small><div class="coord-grid"><label>Latitude *<input name="latitude" id="latitude" type="number" step="any" min="-90" max="90" inputmode="decimal" required><small class="field-error" data-error="latitude"></small></label><label>Longitude *<input name="longitude" id="longitude" type="number" step="any" min="-180" max="180" inputmode="decimal" required><small class="field-error" data-error="longitude"></small></label></div><input type="hidden" name="origem_localizacao" value="manual"><input type="hidden" name="precisao_m"></section><section class="panel"><h2>Características do cão</h2><div class="field-grid"><label>Porte *<select name="porte" required><option value="">Selecione</option><option value="pequeno">Pequeno</option><option value="medio">Médio</option><option value="grande">Grande</option></select><small class="field-error" data-error="porte"></small></label><label>Aparentava ser agressivo? *<select name="agressivo" required><option value="">Selecione</option><option value="1">Sim</option><option value="0">Não</option></select><small class="field-error" data-error="agressivo"></small></label><label>Condição de saúde *<select name="saude" required><option value="">Selecione</option><option value="saudavel">Aparentemente saudável</option><option value="emagrecido">Emagrecido</option><option value="machucado">Machucado</option></select><small class="field-error" data-error="saude"></small></label><label>Estava em grupo? *<select name="em_grupo" id="em-grupo" required><option value="">Selecione</option><option value="1">Sim</option><option value="0">Não</option></select><small class="field-error" data-error="em_grupo"></small></label><label id="quantidade-wrap" hidden>Quantos cães? <input name="quantidade_grupo" type="number" min="1" step="1" inputmode="numeric"><small>Opcional; informe se souber.</small><small class="field-error" data-error="quantidade_grupo"></small></label></div></section><section class="panel"><h2>Fotos</h2><p>Você pode incluir até cinco fotos. O envio de fotos é opcional.</p><label class="upload">Selecionar ou tirar fotos<input id="photos" type="file" accept="image/*" capture="environment" multiple></label><small class="field-error" data-error="fotos"></small><ul id="photo-list" class="photo-list"></ul></section>${tipo === "mordedura" ? `<section class="panel"><h2>Contato, se desejar</h2><p>Esses dados são opcionais e acessíveis somente à equipe autorizada.</p><div class="field-grid"><label>Nome<input name="nome" autocomplete="name"></label><label>Telefone<input name="telefone" type="tel" autocomplete="tel"><small class="field-error" data-error="telefone"></small></label><label>CPF<input name="cpf" inputmode="numeric" autocomplete="off"><small class="field-error" data-error="cpf"></small></label></div></section>` : ""}<div id="form-alert" class="alert" role="alert" hidden></div><button type="submit" id="submit" class="primary">Enviar relato</button></form></main>${footer}`;
+  app.innerHTML = `${header()}<main id="main" class="shell form-layout"><div class="form-heading"><a href="/">← Voltar às opções</a><h1>Registrar ${label}</h1><p>Descreva o cão e marque onde aconteceu. Campos com * são obrigatórios.</p></div><form id="report" novalidate><input type="hidden" name="tipo" value="${tipo}"><section class="panel"><h2>Local do relato</h2><p>Podemos usar sua localização atual. Confira o ponto e corrija se o fato ocorreu em outro lugar.</p><div class="location-actions"><button type="button" id="gps" class="secondary">Usar minha localização</button><span id="location-status" role="status">Aguardando localização.</span></div><div id="pick-map" class="map" role="group" aria-label="Mapa de Canoinhas. Clique para marcar o local. Também é possível digitar as coordenadas abaixo."></div><small class="field-error" data-error="localizacao"></small><div class="coord-grid"><label>Latitude *<input name="latitude" id="latitude" type="number" step="any" min="-90" max="90" inputmode="decimal" required><small class="field-error" data-error="latitude"></small></label><label>Longitude *<input name="longitude" id="longitude" type="number" step="any" min="-180" max="180" inputmode="decimal" required><small class="field-error" data-error="longitude"></small></label></div><input type="hidden" name="origem_localizacao" value="manual"><input type="hidden" name="precisao_m"></section><section class="panel"><h2>Características do cão</h2><div class="field-grid"><label>Porte *<select name="porte" required><option value="">Selecione</option><option value="pequeno">Pequeno</option><option value="medio">Médio</option><option value="grande">Grande</option></select><small class="field-error" data-error="porte"></small></label><label>Aparentava ser agressivo? *<select name="agressivo" required><option value="">Selecione</option><option value="1">Sim</option><option value="0">Não</option></select><small class="field-error" data-error="agressivo"></small></label><label>Condição de saúde *<select name="saude" required><option value="">Selecione</option><option value="saudavel">Aparentemente saudável</option><option value="emagrecido">Emagrecido</option><option value="machucado">Machucado</option></select><small class="field-error" data-error="saude"></small></label><label>Estava em grupo? *<select name="em_grupo" id="em-grupo" required><option value="">Selecione</option><option value="1">Sim</option><option value="0">Não</option></select><small class="field-error" data-error="em_grupo"></small></label><label id="quantidade-wrap" hidden>Quantos cães? <input name="quantidade_grupo" type="number" min="1" step="1" inputmode="numeric"><small>Opcional; informe se souber.</small><small class="field-error" data-error="quantidade_grupo"></small></label></div></section><section class="panel"><h2>Fotos</h2><p>Você pode incluir até cinco fotos. O envio de fotos é opcional.</p><label class="upload">Selecionar ou tirar fotos<input id="photos" type="file" accept="image/*" capture="environment" multiple></label><small class="field-error" data-error="fotos"></small><ul id="photo-list" class="photo-list"></ul></section>${tipo === "mordedura" ? `<section class="panel"><h2>Contato, se desejar</h2><p>Esses dados são opcionais e acessíveis somente à equipe autorizada.</p><div class="field-grid"><label>Nome<input name="nome" autocomplete="name"></label><label>Telefone<input name="telefone" type="tel" autocomplete="tel"><small class="field-error" data-error="telefone"></small></label><label>CPF<input name="cpf" inputmode="numeric" autocomplete="off"><small class="field-error" data-error="cpf"></small></label></div></section>` : ""}<div id="form-alert" class="alert" role="alert" hidden></div><button type="submit" id="submit" class="primary">Enviar relato</button></form></main>${footer}`;
   const form = document.querySelector("#report"),
     mapElement = document.querySelector("#pick-map");
-  mapElement.insertAdjacentHTML('afterend', '<p id="territory-status" class="map-credit" role="status">Limite e bairros: <a href="https://canoinhas.geo.ciga.sc.gov.br/externo">CigaGEO Canoinhas</a>.</p><div class="map-tiles-control"><p>Mapa-base opcional: se ativar, o OpenStreetMap receberá seu IP, a origem deste site e a área visualizada. O mapa e o relato funcionam sem essa opção.</p><button type="button" id="enable-tiles" class="secondary">Ativar mapa-base OpenStreetMap</button> <button type="button" id="keep-map-local" class="secondary">Continuar sem mapa-base</button><p id="tiles-status" class="map-credit" role="status"></p></div>');
+  mapElement.insertAdjacentHTML("beforebegin", `
+    <search id="address-search" aria-label="Buscar endereço">
+      <label for="address-query">Rua, número ou ponto de referência em Canoinhas</label>
+      <input type="search" id="address-query" maxlength="120" autocomplete="off" aria-describedby="address-hint">
+      <p id="address-hint">A busca envia o texto digitado ao Photon (Komoot). Evite informar nomes ou outros dados pessoais.</p>
+      <button type="button" id="find-address" class="secondary">Buscar endereço</button>
+      <p id="address-status" role="status"></p>
+      <ul id="address-results" hidden></ul>
+    </search>`);
+  mapElement.insertAdjacentHTML("afterend", `
+    <p class="map-credit">Mapa e endereços © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
+      Ao carregar o mapa, o OpenStreetMap recebe seu IP, a origem deste site e a área visualizada.</p>
+    <p id="territory-status" class="map-credit" role="status">Limite e bairros:
+      <a href="https://canoinhas.geo.ciga.sc.gov.br/externo">CigaGEO Canoinhas</a>.</p>`);
   let photos = [],
     attempted = false,
     key = crypto.randomUUID(),
@@ -52,31 +66,90 @@ function initForm() {
     }
   };
   const map = makeMap(mapElement, {
-    onPick: (point) => setLocation(point.latitude, point.longitude, "manual"),
+    onPick: (point) => setLocation(point.latitude, point.longitude, "manual", "", true),
   });
-  document.querySelector('#enable-tiles').onclick = (event) => {
-    map.enableBaseMap();
-    event.currentTarget.disabled = true;
-    document.querySelector('#keep-map-local').hidden = true;
-    document.querySelector('#tiles-status').innerHTML = 'Mapa-base ativo nesta página. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.';
-  };
-  document.querySelector('#keep-map-local').onclick = () => {
-    document.querySelector('#tiles-status').textContent = 'Mapa-base externo não ativado. Você pode continuar o relato.';
-  };
+  const addressInput = document.querySelector("#address-query");
+  const addressButton = document.querySelector("#find-address");
+  const addressStatus = document.querySelector("#address-status");
+  const addressResults = document.querySelector("#address-results");
+  const addressCache = new Map();
+  let lastSearch = -Infinity;
+  let locationRevision = 0;
+
+  async function findAddress() {
+    if (addressButton.disabled) return;
+    const query = addressInput.value.trim().replace(/\s+/g, " ");
+    addressResults.replaceChildren();
+    addressResults.hidden = true;
+    if (query.length < 3) {
+      addressStatus.textContent = "Digite pelo menos três caracteres para buscar.";
+      return;
+    }
+    const cacheKey = query.toLocaleLowerCase("pt-BR");
+    if (!addressCache.has(cacheKey) && performance.now() - lastSearch < 1000) {
+      addressStatus.textContent = "Aguarde um instante e tente novamente.";
+      return;
+    }
+    addressButton.disabled = true;
+    addressStatus.textContent = "Buscando endereço…";
+    try {
+      if (!addressCache.has(cacheKey)) {
+        lastSearch = performance.now();
+        const results = await searchAddresses(query);
+        if (addressCache.size === 20) addressCache.delete(addressCache.keys().next().value);
+        addressCache.set(cacheKey, results);
+      }
+      if (addressInput.value.trim().replace(/\s+/g, " ") !== query) return;
+      const results = addressCache.get(cacheKey);
+      for (const result of results) {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "secondary";
+        button.textContent = result.label;
+        button.onclick = () => {
+          setLocation(result.latitude, result.longitude, "manual");
+          map.setView(result);
+          addressStatus.textContent = "Endereço marcado. Confira e ajuste o ponto no mapa.";
+        };
+        item.append(button);
+        addressResults.append(item);
+      }
+      addressResults.hidden = results.length === 0;
+      addressStatus.textContent = results.length
+        ? "Selecione um endereço na lista."
+        : "Nenhum resultado em Canoinhas. Tente outro termo ou marque no mapa.";
+    } catch {
+      addressStatus.textContent = "Busca indisponível. Tente novamente ou marque no mapa.";
+    } finally {
+      addressButton.disabled = false;
+    }
+  }
+  addressButton.onclick = findAddress;
+  addressInput.addEventListener("input", () => {
+    addressResults.hidden = true;
+    addressStatus.textContent = "";
+  });
+  addressInput.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing) return;
+    event.preventDefault();
+    findAddress();
+  });
   request('/api/territorio')
     .then((territory) => map.setTerritory(territory))
     .catch(() => {
       document.querySelector('#territory-status').textContent =
         'O contorno municipal está indisponível. Você ainda pode digitar as coordenadas.';
     });
-  function setLocation(lat, lon, source, accuracy = "") {
+  function setLocation(lat, lon, source, accuracy = "", keepView = false) {
+    locationRevision++;
     invalidateAttempt();
     form.elements.latitude.value = Number(lat).toFixed(6);
     form.elements.longitude.value = Number(lon).toFixed(6);
     form.elements.origem_localizacao.value = source;
     form.elements.precisao_m.value = accuracy;
     marker = [{ latitude: lat, longitude: lon, title: "Local marcado" }];
-    map.setPoints(marker);
+    map.setPoints(marker, { keepView });
     document.querySelector("#location-status").textContent =
       source === "gps"
         ? "Localização obtida. Confira o ponto."
@@ -90,15 +163,19 @@ function initForm() {
       return;
     }
     status.textContent = "Buscando sua localização…";
+    const revision = ++locationRevision;
     navigator.geolocation.getCurrentPosition(
-      (p) =>
+      (p) => {
+        if (revision !== locationRevision) return;
         setLocation(
           p.coords.latitude,
           p.coords.longitude,
           "gps",
           p.coords.accuracy,
-        ),
+        );
+      },
       () => {
+        if (revision !== locationRevision) return;
         status.textContent =
           "GPS indisponível ou recusado. Marque no mapa ou digite as coordenadas.";
       },
