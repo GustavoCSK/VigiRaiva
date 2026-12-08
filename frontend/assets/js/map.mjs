@@ -90,12 +90,13 @@ export function makeMap(element, { onPick, points = [] } = {}) {
       for (let x = firstX; x * tileSize < left + width; x++)
         for (let y = firstY; y * tileSize < top + height; y++) {
           const img = document.createElement("img");
-          img.src = `https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`;
           img.alt = "";
           img.loading = "lazy";
-          img.referrerPolicy = "no-referrer";
+          // OSM requires a Referer. Share the app origin without its route or query.
+          img.referrerPolicy = "strict-origin-when-cross-origin";
           img.style.left = `${x * tileSize - left}px`;
           img.style.top = `${y * tileSize - top}px`;
+          img.src = `https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`;
           element.append(img);
         }
     }

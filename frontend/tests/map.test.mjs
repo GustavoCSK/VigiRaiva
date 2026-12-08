@@ -6,7 +6,18 @@ function mapElement(width = 400, height = 300) {
   const nodes = [];
   globalThis.document = {
     createElement(tagName) {
-      return { tagName, style: {}, children: [], append(node) { this.children.push(node); }, setAttribute(name, value) { this[name] = value; } };
+      return {
+        tagName,
+        style: {},
+        children: [],
+        append(node) { this.children.push(node); },
+        setAttribute(name, value) { this[name] = value; },
+        set src(value) {
+          this.source = value;
+          this.referrerPolicyAtRequest = this.referrerPolicy;
+        },
+        get src() { return this.source; },
+      };
     },
     createElementNS(_namespace, tagName) { return this.createElement(tagName); },
   };
@@ -68,4 +79,5 @@ test('external tiles require explicit activation, including after recentering', 
   const tiles = element.nodes.filter((node) => node.tagName === 'img');
   assert.ok(tiles.length > 0);
   assert.ok(tiles.every((tile) => tile.src.startsWith('https://tile.openstreetmap.org/')));
+  assert.ok(tiles.every((tile) => tile.referrerPolicyAtRequest === 'strict-origin-when-cross-origin'));
 });
