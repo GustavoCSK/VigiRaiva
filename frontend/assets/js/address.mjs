@@ -1,31 +1,16 @@
-const bounds = [-50.703, -26.610, -50.293, -26.001];
-// CigaGEO municipal extent, rounded outward. The backend validates the exact boundary.
-export async function searchAddresses(query) {
-  const url = new URL("https://photon.komoot.io/api/");
-  url.search = new URLSearchParams({
-    q: `${query}, Canoinhas`,
-    bbox: bounds.join(","),
-    limit: "5",
-  });
-  const response = await fetch(url, {
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    signal: AbortSignal.timeout(7000),
-  });
-  if (!response.ok) throw new Error("Busca indisponível");
-  const { features } = await response.json();
-  return features.flatMap(({ geometry, properties }) => {
-    if (geometry?.type !== "Point" || !properties) return [];
-    const [longitude, latitude] = geometry.coordinates;
-    const [west, south, east, north] = bounds;
-    if (!Number.isFinite(longitude) || !Number.isFinite(latitude) ||
-        longitude < west || longitude > east || latitude < south || latitude > north) return [];
-    const { name, street, housenumber, district, city, county } = properties;
-    if (city !== "Canoinhas" && county !== "Canoinhas") return [];
-    const label = [name, street, housenumber, district, "Canoinhas"]
-      .filter((value) => typeof value === "string" && value).filter(
-        (value, index, all) => all.indexOf(value) === index,
-      ).join(", ");
-    return [{ latitude, longitude, label }];
-  });
+import addresses from '../data/addresses.mjs';
+const normalize = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/** Searches the local OSM extract; street positions are explicitly approximate. */
+export async function searchAddresses(query, signal) {
+  if (signal?.aborted) return [];
+  const terms = normalize(query).split(' ').filter(Boolean);
+  if (!terms.length) return [];
+  const matches = (row, tokens) => tokens.every(term => normalize(row.label).includes(term));
+  let results = addresses.filter(row => matches(row, terms));
+  // A number absent from OSM must never be presented as an exact house location.
+  if (!results.length && terms.some(term => /^\d+$/.test(term))) {
+    const streetTerms = terms.filter(term => !/^\d+$/.test(term));
+    if (streetTerms.length) results = addresses.filter(row => row.approximate && matches(row, streetTerms));
+  }
+  return results.sort((a,b) => Number(a.approximate)-Number(b.approximate) || a.label.localeCompare(b.label,'pt-BR')).slice(0,8);
 }

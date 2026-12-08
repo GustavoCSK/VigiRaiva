@@ -1,25 +1,15 @@
-import assert from "node:assert/strict";
-import test from "node:test";
-import { searchAddresses } from "../assets/js/address.mjs";
-
-test("address lookup scopes the request and filters out irrelevant results", async (t) => {
-  const point = (coordinates, city) => ({
-    geometry: { type: "Point", coordinates },
-    properties: { name: "Rua A", street: "Rua A", housenumber: "12", city },
-  });
-  t.mock.method(globalThis, "fetch", async (url, options) => {
-    assert.equal(url.searchParams.get("q"), "Rua A, Canoinhas");
-    assert.ok(url.searchParams.has("bbox"));
-    assert.equal(options.credentials, "omit");
-    return {
-      ok: true, json: async () => ({ features: [
-        point([-50.395, -26.177], "Canoinhas"),
-        point([-50.395, -26.177], "Três Barras"),
-        point([0, 0], "Canoinhas"),
-      ] }),
-    };
-  });
-  assert.deepEqual(await searchAddresses("Rua A"), [
-    { longitude: -50.395, latitude: -26.177, label: "Rua A, 12, Canoinhas" },
-  ]);
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { searchAddresses } from '../assets/js/address.mjs';
+test('OSM suggestions find a real Canoinhas street and locate it', async () => {
+ const rows=await searchAddresses('Vidal Ramos');
+ assert.ok(rows.length>0);assert.ok(rows.every(r=>r.label.includes('Canoinhas')&&Number.isFinite(r.latitude)&&Number.isFinite(r.longitude)));
+});
+test('unknown house numbers only return explicitly approximate street positions', async () => {
+ const rows=await searchAddresses('Vidal Ramos 999999');
+ assert.ok(rows.length>0); assert.ok(rows.every(r=>r.approximate));
+});
+test('empty, unmatched and cancelled searches return no suggestions', async()=>{
+ assert.deepEqual(await searchAddresses(''),[]);assert.deepEqual(await searchAddresses('zzzzzzzz'),[]);
+ const c=new AbortController();c.abort();assert.deepEqual(await searchAddresses('Vidal',c.signal),[]);
 });

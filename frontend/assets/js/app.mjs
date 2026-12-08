@@ -31,11 +31,11 @@ function initForm() {
   mapElement.insertAdjacentHTML("beforebegin", `
     <search id="address-search" aria-label="Buscar endereço">
       <label for="address-query">Rua, número ou ponto de referência em Canoinhas</label>
-      <input type="search" id="address-query" maxlength="120" autocomplete="off" aria-describedby="address-hint">
-      <p id="address-hint">A busca envia o texto digitado ao Photon (Komoot). Evite informar nomes ou outros dados pessoais.</p>
-      <button type="button" id="find-address" class="secondary">Buscar endereço</button>
+      <input type="search" id="address-query" maxlength="120" autocomplete="off" enterkeyhint="search" aria-describedby="address-hint">
+      <p id="address-hint">Digite o nome da rua, com ou sem número, para ver sugestões da base local OpenStreetMap (cobertura parcial).</p>
+      <button type="button" id="find-address" class="secondary">Localizar no mapa</button>
       <p id="address-status" role="status"></p>
-      <ul id="address-results" hidden></ul>
+      <ul id="address-results" class="address-results" hidden></ul>
     </search>`);
   mapElement.insertAdjacentHTML("afterend", `
     <p class="map-credit">Mapa e endereços © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
@@ -72,46 +72,51 @@ function initForm() {
   const addressButton = document.querySelector("#find-address");
   const addressStatus = document.querySelector("#address-status");
   const addressResults = document.querySelector("#address-results");
-  const addressCache = new Map();
-  let lastSearch = -Infinity;
+  let addressTimer;
+  let addressRequest;
   let locationRevision = 0;
 
-  async function findAddress() {
-    if (addressButton.disabled) return;
-    const query = addressInput.value.trim().replace(/\s+/g, " ");
+  function clearAddressResults() {
     addressResults.replaceChildren();
     addressResults.hidden = true;
+  }
+
+  function selectAddress(result) {
+    addressInput.value = result.label;
+    setLocation(result.latitude, result.longitude, "manual");
+    map.setView(result);
+    addressStatus.textContent = result.approximate
+      ? "Rua marcada aproximadamente. Ajuste o ponto no mapa."
+      : "Endereço marcado. Confira o ponto no mapa.";
+    addressInput.focus();
+    clearAddressResults();
+  }
+
+  async function findAddress(locate) {
+    clearTimeout(addressTimer);
+    addressRequest?.abort();
+    const query = addressInput.value.trim();
+    clearAddressResults();
     if (query.length < 3) {
-      addressStatus.textContent = "Digite pelo menos três caracteres para buscar.";
+      if (locate) addressStatus.textContent = "Digite pelo menos três caracteres para buscar.";
       return;
     }
-    const cacheKey = query.toLocaleLowerCase("pt-BR");
-    if (!addressCache.has(cacheKey) && performance.now() - lastSearch < 1000) {
-      addressStatus.textContent = "Aguarde um instante e tente novamente.";
-      return;
-    }
-    addressButton.disabled = true;
-    addressStatus.textContent = "Buscando endereço…";
+    const request = new AbortController();
+    addressRequest = request;
     try {
-      if (!addressCache.has(cacheKey)) {
-        lastSearch = performance.now();
-        const results = await searchAddresses(query);
-        if (addressCache.size === 20) addressCache.delete(addressCache.keys().next().value);
-        addressCache.set(cacheKey, results);
+      const results = await searchAddresses(query, request.signal);
+      if (request.signal.aborted) return;
+      if (locate && results.length) {
+        selectAddress(results[0]);
+        return;
       }
-      if (addressInput.value.trim().replace(/\s+/g, " ") !== query) return;
-      const results = addressCache.get(cacheKey);
       for (const result of results) {
         const item = document.createElement("li");
         const button = document.createElement("button");
         button.type = "button";
         button.className = "secondary";
-        button.textContent = result.label;
-        button.onclick = () => {
-          setLocation(result.latitude, result.longitude, "manual");
-          map.setView(result);
-          addressStatus.textContent = "Endereço marcado. Confira e ajuste o ponto no mapa.";
-        };
+        button.textContent = result.label + (result.approximate ? " · posição aproximada" : "");
+        button.onclick = () => selectAddress(result);
         item.append(button);
         addressResults.append(item);
       }
@@ -120,20 +125,33 @@ function initForm() {
         ? "Selecione um endereço na lista."
         : "Nenhum resultado em Canoinhas. Tente outro termo ou marque no mapa.";
     } catch {
-      addressStatus.textContent = "Busca indisponível. Tente novamente ou marque no mapa.";
-    } finally {
-      addressButton.disabled = false;
+      if (!request.signal.aborted) {
+        addressStatus.textContent = "Busca indisponível. Tente novamente ou marque no mapa.";
+      }
     }
   }
-  addressButton.onclick = findAddress;
-  addressInput.addEventListener("input", () => {
-    addressResults.hidden = true;
+  addressButton.onclick = () => findAddress(true);
+  addressInput.addEventListener("input", (event) => {
+    clearTimeout(addressTimer);
+    addressRequest?.abort();
+    clearAddressResults();
     addressStatus.textContent = "";
+    if (!event.isComposing) addressTimer = setTimeout(() => findAddress(false), 450);
   });
   addressInput.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || event.isComposing) return;
-    event.preventDefault();
-    findAddress();
+    if (event.isComposing) return;
+    if (event.key === "Escape") {
+      clearTimeout(addressTimer);
+      addressRequest?.abort();
+      clearAddressResults();
+      addressStatus.textContent = "";
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      findAddress(true);
+    } else if (event.key === "ArrowDown" && !addressResults.hidden) {
+      event.preventDefault();
+      addressResults.querySelector("button")?.focus();
+    }
   });
   request('/api/territorio')
     .then((territory) => map.setTerritory(territory))
