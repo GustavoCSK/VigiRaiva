@@ -11,6 +11,8 @@ Gerenciamento e georreferenciamento de cães errantes e ocorrências envolvendo 
 | Autoria | Elaboração técnica assistida por IA |
 | Revisão | Responsável municipal a definir |
 
+Para a próxima versão, consultar também o [plano integrado de requisitos e aceite](PLANO-DE-DESENVOLVIMENTO.md), que atualiza as decisões sobre perfis, alertas, indicadores de fechamento e implantação.
+
 <a id="overview"></a>
 ## 1. Visão geral
 

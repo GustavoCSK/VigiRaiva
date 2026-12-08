@@ -2,6 +2,8 @@
 
 Sistema web para registrar e acompanhar avistamentos de cães e ocorrências de ataques em Canoinhas-SC. O público envia relatos; servidores autorizados consultam, complementam e acompanham registros, mapas e relatórios.
 
+O [plano de desenvolvimento integrado](PLANO-DE-DESENVOLVIMENTO.md) define o escopo da próxima versão, os marcos e os critérios de aceite.
+
 ## Estado da entrega
 
 A aplicação local está implementada em HTML, CSS e JavaScript no `frontend/`, PHP 8.4 ou superior com arquitetura MVC no `backend/` e SQLite. QA verificou o código do commit `c4aeac2` com dados sintéticos: 18 dos 21 critérios de aceite aprovados, nenhum defeito reproduzido e três critérios sem evidência completa. Isso **não autoriza publicação**. Faltam GPS concedido em dispositivo real (CA03), teste com leitor de tela e aprovação visual municipal (CA16), além de restauração na hospedagem escolhida (CA20).

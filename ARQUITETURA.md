@@ -4,6 +4,8 @@
 
 A consulta às referências do GitHub identificou [main em f649519](https://github.com/GustavoCSK/VigiRaiva/tree/f649519700aa41eeca97cedbc6f79b1ba2e25fe6) e [v2-test em c5b2583](https://github.com/GustavoCSK/VigiRaiva/tree/c5b2583b82a7872716226790bec7f1b0ad4e8267). O histórico completo local não apresentou ancestral comum em `git merge-base origin/main v2-test`. A master local não corresponde à main publicada. A unidade de integração proposta é o comportamento de uma função, com seu contrato e seus testes. Um merge integral juntaria dois esquemas de dados, dois roteadores e duas interfaces para o mesmo produto.
 
+As decisões posteriores do solicitante estão no [plano de desenvolvimento](PLANO-DE-DESENVOLVIMENTO.md), que substitui a sequência preliminar abaixo.
+
 ## Decisões sustentadas pelo código
 
 Os caminhos na coluna de evidências são relativos ao commit da branch indicada acima.

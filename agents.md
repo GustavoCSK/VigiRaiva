@@ -131,3 +131,7 @@ Ao concluir trabalho, anotar data, resultado, decisões, comandos de verificaç�
 ## Comparação de arquitetura entre as branches publicadas
 
 A [análise e o plano de implementação](ARQUITETURA.md) comparam main em `f649519` e v2-test em `c5b2583`. A recomendação preserva a integridade de envios, território e fotos da v2-test e incorpora seletivamente sessão pública sob demanda e decisões de atendimento da main. O documento registra as verificações locais e os contratos municipais a conciliar antes de migrar dados ou substituir uma versão em uso.
+
+## Plano integrado de desenvolvimento · 08/12/2026
+
+As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLANO-DE-DESENVOLVIMENTO.md). A primeira entrega abrange todos os módulos essenciais, três perfis, leitura global de ocorrências, ciência individual de alertas e métricas por mês de registro e fechamento. Os seis objetivos possuem critérios de aceite e marcos. Implementação e validação da candidata permanecem pendentes.
