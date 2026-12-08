@@ -28,13 +28,34 @@ final class AuthService
     public function session(): array
     {
         $id = (int) ($_SESSION['user_id'] ?? 0);
-        $stmt = $this->db->prepare('SELECT id,usuario,permissoes FROM usuarios WHERE id=? AND ativo=1');
+        $stmt = $this->db->prepare('SELECT id,usuario,permissoes,perfil FROM usuarios WHERE id=? AND ativo=1');
         $stmt->execute([$id]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$user) {
             throw new ApiError(401, 'UNAUTHENTICATED', 'Faça login para continuar');
         }
-        return ['usuario' => ['id' => (int) $user['id'], 'usuario' => $user['usuario'], 'permissoes' => json_decode($user['permissoes'], true)], 'csrf_token' => $_SESSION['csrf'] ?? ''];
+        $legacy = json_decode($user['permissoes']);
+        $legacy = is_array($legacy) && array_is_list($legacy) ? $legacy : [];
+        $legacy = array_values(array_intersect(['atendimento', 'unificacao', 'exportacao', 'dados_pessoais'], array_filter($legacy, 'is_string')));
+        $permissions = match ($user['perfil']) {
+            'agente' => ['atendimento', 'unificacao', 'exportacao', 'dados_pessoais', 'contato_consultar'],
+            'gestor' => ['atendimento', 'unificacao', 'exportacao', 'dados_pessoais', 'contato_consultar', 'dados_pessoais_exportar', 'unificacao_corrigir'],
+            'administrador' => ['atendimento', 'unificacao', 'exportacao', 'dados_pessoais', 'contato_consultar', 'dados_pessoais_exportar', 'unificacao_corrigir', 'usuarios_administrar'],
+            null => $legacy,
+            default => [],
+        };
+        if ($user['perfil'] === null) {
+            if (in_array('dados_pessoais', $legacy, true)) {
+                $permissions[] = 'contato_consultar';
+                if (in_array('exportacao', $legacy, true)) {
+                    $permissions[] = 'dados_pessoais_exportar';
+                }
+            }
+            if (in_array('unificacao', $legacy, true)) {
+                $permissions[] = 'unificacao_corrigir';
+            }
+        }
+        return ['usuario' => ['id' => (int) $user['id'], 'usuario' => $user['usuario'], 'permissoes' => $permissions, 'perfil' => $user['perfil']], 'csrf_token' => $_SESSION['csrf'] ?? ''];
     }
 
     public function requirePermission(string $permission): int

@@ -1,8 +1,24 @@
 # Backend: execução e limites
 
-## Testado em 2026-11-29
+## Registro histórico e ensaio M1
 
-PHP 8.6.0 para Windows com `pdo_sqlite`, `gd`, `fileinfo` e `openssl` ativos. O runtime foi instalado fora do repositório; `php` não estava no `PATH` desse computador. `composer install --working-dir=backend --no-interaction` gerou o lock sem dependências externas.
+O registro anterior, datado de 2026-11-29, relata um runtime Windows instalado fora do repositório, com `pdo_sqlite`, `gd`, `fileinfo` e `openssl`, e um `composer install` sem dependências externas. A versão exata desse runtime histórico não foi verificada nesta etapa. O M1 não foi retestado no Windows; os requisitos atuais são os descritos abaixo.
+
+Para M1, a CI seleciona a série PHP 8.6 e exige exatamente 8.6.0, com PDO SQLite, GD/WebP, fileinfo, EXIF e iconv (usado no PDF). Se a série receber novo patch, a verificação falha até a equipe atualizar e testar o alvo. Em 08/12/2026, a página oficial de downloads apresentava 8.6.0 como versão estável mais recente; reconsultar antes de cada release. A execução da CI hospedada ainda deve ser verificada.
+
+Ensaio local Linux de M1: PHP CLI 8.6.0 foi compilado isoladamente em `/tmp/vigiraiva-php86/install/bin/php`, sem substituir o PHP do sistema. O arquivo oficial `php-8.6.0.tar.xz` teve SHA-256 `5f84beaa3d763aee1e4feed99bf54ec692c383b322e25626807b589238c3a087`, conferido com a página oficial de releases. Foram usados cabeçalhos SQLite, PNG, WebP e JPEG extraídos de pacotes Ubuntu em diretório temporário. A configuração foi `--disable-all --enable-cli --enable-session --enable-filter --enable-exif --enable-fileinfo --enable-pdo --with-pdo-sqlite --with-sqlite3 --enable-gd --with-webp --with-jpeg --with-zlib --enable-ctype --enable-tokenizer --with-iconv`. Esse ensaio não valida PHP-FPM ou a hospedagem.
+
+Para repetir as verificações enquanto o runtime temporário existir:
+
+```bash
+export PHP_BIN=/tmp/vigiraiva-php86/install/bin/php
+export PATH="$(dirname "$PHP_BIN"):$PATH"
+php backend/tests/run.php
+(for test in backend/tests/*_test.php; do php "$test" || exit 1; done)
+python3 -B backend/tests/http_smoke.py
+(for test in backend/tests/*_test.py; do python3 -B "$test" || exit 1; done)
+node --test frontend/tests/*.test.mjs
+```
 
 Os comandos abaixo foram registrados em Windows PowerShell. Os executáveis disponíveis são equivalentes em Linux; use o caminho do PHP ou o nome `php` quando estiver no `PATH`, e use `python3` em vez de `python` quando necessário.
 
@@ -12,7 +28,7 @@ Os comandos abaixo foram registrados em Windows PowerShell. Os executáveis disp
 composer install --working-dir=backend --no-interaction
 if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
 php backend/bin/migrate.php
-php backend/bin/create-user.php
+php backend/bin/create-user.php --perfil=administrador
 php -S localhost:8000 -t frontend tools/dev-router.php
 php backend/tests/run.php
 $env:PHP_BIN = (Get-Command php).Source
@@ -34,7 +50,7 @@ python -B backend/tests/http_smoke.py
 composer install --working-dir=backend --no-interaction
 test -f backend/.env || cp backend/.env.example backend/.env
 php backend/bin/migrate.php
-php backend/bin/create-user.php
+php backend/bin/create-user.php --perfil=administrador
 php -S localhost:8000 -t frontend tools/dev-router.php
 php backend/tests/run.php
 export PHP_BIN="$(command -v php)"
@@ -50,7 +66,7 @@ export PHP_BIN="/caminho/php"
 python3 -B backend/tests/http_smoke.py
 ```
 
-`create-user.php` pede usuário e senha em terminal interativo; senha não tem padrão e precisa de pelo menos 12 caracteres. Para automação isolada, `--password-stdin` lê a senha da entrada padrão sem passar por argumentos de processo. O teste HTTP usa esse modo com dados sintéticos e banco temporário. A entrada oculta interativa do Windows não foi exercitada neste ambiente sem TTY.
+`create-user.php` exige exatamente um `--perfil=agente`, `--perfil=gestor` ou `--perfil=administrador`; opções ausentes, repetidas ou desconhecidas são rejeitadas. Pede usuário e senha em terminal interativo; senha não tem padrão e precisa de pelo menos 12 caracteres. Para automação isolada, `--password-stdin` lê a senha da entrada padrão sem passar por argumentos de processo. O teste HTTP usa esse modo com dados sintéticos e banco temporário. A entrada oculta interativa do Windows não foi exercitada neste ambiente sem TTY.
 
 O roteador serve `frontend/index.html`, HTML sob `frontend/pages` e CSS, JS, MJS e imagens sob `frontend/assets`. `/api/*` entra em `backend/public/index.php`. Outros caminhos dão 404. Em produção, Apache/Nginx deve reproduzir a restrição e fornecer HTTPS. A aplicação não inclui configuração de produção.
 

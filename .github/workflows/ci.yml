@@ -20,11 +20,13 @@ jobs:
           node-version: '24'
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
-          extensions: pdo_sqlite, sqlite3, gd, fileinfo
+          php-version: '8.6'
+          extensions: pdo_sqlite, sqlite3, gd, fileinfo, exif
           coverage: none
       - name: Testar interface
         run: node --test frontend/tests/*.test.mjs
+      - name: Verificar runtime
+        run: php -r 'if (PHP_VERSION !== "8.6.0") { fwrite(STDERR, "Unexpected PHP version: " . PHP_VERSION . PHP_EOL); exit(1); } foreach (["pdo_sqlite", "gd", "fileinfo", "exif", "iconv"] as $ext) { if (!extension_loaded($ext)) { exit(1); } } if (empty(gd_info()["WebP Support"])) { exit(1); }'
       - name: Validar sintaxe PHP e testar backend
         run: |
           git ls-files -z -- '*.php' | xargs -0 -n1 php -l

@@ -6,7 +6,7 @@ O [plano de desenvolvimento integrado](PLANO-DE-DESENVOLVIMENTO.md) define o esc
 
 ## Estado da entrega
 
-A aplicação local está implementada em HTML, CSS e JavaScript no `frontend/`, PHP 8.4 ou superior com arquitetura MVC no `backend/` e SQLite. QA verificou o código do commit `c4aeac2` com dados sintéticos: 18 dos 21 critérios de aceite aprovados, nenhum defeito reproduzido e três critérios sem evidência completa. Isso **não autoriza publicação**. Faltam GPS concedido em dispositivo real (CA03), teste com leitor de tela e aprovação visual municipal (CA16), além de restauração na hospedagem escolhida (CA20).
+A aplicação local está implementada em HTML, CSS e JavaScript no `frontend/`, PHP 8.6 ou superior com arquitetura MVC no `backend/` e SQLite. QA verificou o código do commit `c4aeac2` com dados sintéticos: 18 dos 21 critérios de aceite aprovados, nenhum defeito reproduzido e três critérios sem evidência completa. Isso **não autoriza publicação**. Faltam GPS concedido em dispositivo real (CA03), teste com leitor de tela e aprovação visual municipal (CA16), além de restauração na hospedagem escolhida (CA20).
 
 Os limites e 15 bairros vêm das camadas públicas do [CigaGEO Canoinhas](https://canoinhas.geo.ciga.sc.gov.br/externo). O procedimento e a procedência estão em [backend/database/boundaries/README.md](backend/database/boundaries/README.md). Sobreposições e trechos de bairros fora do limite municipal exigem homologação; a permissão para redistribuir esses dados também precisa de confirmação. O mapa-base OpenStreetMap carrega automaticamente e oferece controles de zoom. No formulário, é possível buscar um endereço de Canoinhas, selecionar o resultado e ajustar o ponto. A busca oferece sugestões locais de um extrato OpenStreetMap com cobertura urbana parcial (379 registros), sem depender do Photon. Ruas sem número cadastrado têm posição aproximada; marcação manual, GPS e coordenadas continuam disponíveis.
 
@@ -14,7 +14,7 @@ A entrega de código e as verificações automatizadas locais estão concluídas
 
 ## Executar localmente
 
-Pré-requisitos em Linux e Windows: PHP `^8.4` com PDO SQLite, GD e fileinfo; Composer; Node.js; Python 3; navegador com JavaScript. Geolocalização exige contexto seguro (HTTPS ou `localhost`). Não há credenciais padrão.
+Pré-requisitos em Linux e Windows: PHP `^8.6` (alvo validado: 8.6.0) com PDO SQLite, GD/WebP, fileinfo, EXIF e iconv; Composer; Node.js; Python 3; navegador com JavaScript. Geolocalização exige contexto seguro (HTTPS ou `localhost`). Não há credenciais padrão.
 
 Instale as extensões PHP pelo gerenciador de pacotes da distribuição, pelo gerenciador do runtime ou pelo instalador escolhido no Windows. Confirme que `php`, `composer`, `node` e `python3` ou `python` estão no `PATH`:
 
@@ -28,7 +28,7 @@ python3 --version
 
 No Windows, use `python --version` caso `python3` não esteja definido. Se `php` não estiver no `PATH`, use o caminho completo do executável em todos os comandos PHP. Exemplos: `C:\php\php.exe` no PowerShell ou `/opt/php/bin/php` em Linux.
 
-A partir da raiz do repositório, copie a configuração local e prepare o banco.
+A partir da raiz do repositório, copie a configuração local e prepare o banco. Os comandos abaixo criam o primeiro administrador. Para outras contas, selecione explicitamente `--perfil=agente`, `--perfil=gestor` ou `--perfil=administrador`; a criação sem perfil é recusada.
 
 ### Linux
 
@@ -36,7 +36,7 @@ A partir da raiz do repositório, copie a configuração local e prepare o banco
 composer install --working-dir=backend --no-interaction
 test -f backend/.env || cp backend/.env.example backend/.env
 php backend/bin/migrate.php
-php backend/bin/create-user.php
+php backend/bin/create-user.php --perfil=administrador
 php -S localhost:8000 -t frontend tools/dev-router.php
 ```
 
@@ -46,7 +46,7 @@ php -S localhost:8000 -t frontend tools/dev-router.php
 composer install --working-dir=backend --no-interaction
 if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
 php backend/bin/migrate.php
-php backend/bin/create-user.php
+php backend/bin/create-user.php --perfil=administrador
 php -S localhost:8000 -t frontend tools/dev-router.php
 ```
 

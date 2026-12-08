@@ -3,11 +3,13 @@
   "type": "project",
   "license": "proprietary",
   "require": {
-    "php": "^8.4",
+    "php": "^8.6",
     "ext-pdo": "*",
     "ext-pdo_sqlite": "*",
     "ext-gd": "*",
-    "ext-fileinfo": "*"
+    "ext-fileinfo": "*",
+    "ext-exif": "*",
+    "ext-iconv": "*"
   },
   "autoload": {
     "psr-4": {

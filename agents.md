@@ -135,3 +135,23 @@ A [análise e o plano de implementação](ARQUITETURA.md) comparam main em `f649
 ## Plano integrado de desenvolvimento · 08/12/2026
 
 As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLANO-DE-DESENVOLVIMENTO.md). A primeira entrega abrange todos os módulos essenciais, três perfis, leitura global de ocorrências, ciência individual de alertas e métricas por mês de registro e fechamento. Os seis objetivos possuem critérios de aceite e marcos. Implementação e validação da candidata permanecem pendentes.
+
+## Início da execução coordenada do plano · 08/12/2026
+
+- PO confirmou repositório e branch `v2-test`, base `4317a42`, com árvore inicialmente limpa. O destino dos pushes por marco é `origin/v2-test`; produção permanece fora desta autorização.
+- M1 Fundação iniciado: Backend recebeu contratos, matriz de perfis, migrações sem elevação implícita, fixtures isoladas e runtime/CI. Frontend recebeu compatibilidade de sessão/permissões e análise do fluxo público. SEC recebeu critérios de revisão e aguardará entrega concreta.
+- [Plano de execução](tasks/plan.md) e [checklist](tasks/todo.md) registram responsáveis, dependências e aceite. Nenhum item de implementação foi marcado concluído.
+- PO executou os 16 testes Node com sucesso e `git diff --check`. PHP do sistema 8.5.4 carece de PDO SQLite/GD; validação PHP atual permanece pendente do runtime preparado pelo Backend.
+
+## Revisão integrada M1 · 08/12/2026
+
+- SEC encerrou os três achados no snapshot integrado: perfil explícito obrigatório no CLI, recusa de objetos JSON numéricos como permissões e proteção do login por tipo JSON/origem. SEC executou independentemente testes de papéis, migração, CLI, autorização HTTP, smoke e 16 testes Node em PHP 8.6.0.
+- Backend informou suíte completa aprovada no PHP 8.6.0 isolado. PO encaminhou a QA a validação de interação no navegador; aceite final M1, commit, push e CI hospedada permanecem pendentes. HTTPS/FPM e critérios de campo permanecem fora da evidência local.
+- README alinhado ao requisito Composer PHP ^8.6 e às extensões exigidas, além do perfil explícito de provisionamento.
+
+## Aceite M1 · 08/12/2026
+
+- SEC confirmou ausência de achados abertos no manifesto de 17 arquivos `1f1a3b84eaa7d0d86b7cb0f40f34afe919a430c1bf9b40751a39b7aa103f6878`. QA aprovou login dos três perfis, consulta de contato, ausência de exportação pessoal para agente, opt-in desmarcado para gestor/admin e navegação por teclado.
+- PO revisou os contratos, migração, permissões e diffs; repetiu em PHP 8.6.0 a suíte principal, todos os testes PHP adicionais, smoke HTTP, autorização, CLI e concorrência, além dos 16 testes Node. Todos passaram. Uma mutação isolada que concedia exportação pessoal ao agente foi detectada pelo teste de regressão.
+- M1 Fundação aceito localmente. Entrega prevista em origin/v2-test; CI hospedada será conferida após push. Não houve implantação em produção.
+- Limitações: geração de arquivo PDF pelo navegador não exercitada (inclusão/negação de contato verificada via HTTP); HTTPS/PHP-FPM e Windows não retestados. M2–M6 e homologações anteriores permanecem pendentes.

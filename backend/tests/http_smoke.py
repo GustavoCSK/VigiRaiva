@@ -33,10 +33,10 @@ def main():
         env["DB_PATH"] = str(pathlib.Path(tmp) / "test.sqlite")
         env["REPORT_MAX_OCCURRENCES"] = "1"
         subprocess.run([PHP, "backend/bin/migrate.php"], cwd=ROOT, env=env, check=True, capture_output=True)
-        subprocess.run([PHP, "backend/bin/create-user.php", "--password-stdin"], input="synthetic-user\nsynthetic-password-123\n", cwd=ROOT, env=env, check=True, capture_output=True, text=True)
-        subprocess.run([PHP, "backend/bin/create-user.php", "--password-stdin"], input="restricted-user\nsynthetic-password-123\n", cwd=ROOT, env=env, check=True, capture_output=True, text=True)
+        subprocess.run([PHP, "backend/bin/create-user.php", "--password-stdin", "--perfil=administrador"], input="synthetic-user\nsynthetic-password-123\n", cwd=ROOT, env=env, check=True, capture_output=True, text=True)
+        subprocess.run([PHP, "backend/bin/create-user.php", "--password-stdin", "--perfil=agente"], input="restricted-user\nsynthetic-password-123\n", cwd=ROOT, env=env, check=True, capture_output=True, text=True)
         with closing(sqlite3.connect(env["DB_PATH"])) as db:
-            db.execute('UPDATE usuarios SET permissoes=? WHERE usuario=?', ('["atendimento"]', 'restricted-user'))
+            db.execute('UPDATE usuarios SET perfil=NULL, permissoes=? WHERE usuario=?', ('["atendimento"]', 'restricted-user'))
             db.commit()
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))

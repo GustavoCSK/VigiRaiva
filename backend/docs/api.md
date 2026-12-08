@@ -14,6 +14,38 @@ HTTP 429 `RATE_LIMITED` inclui header `Retry-After` (segundos). Limites padrão 
 
 `POST /api/sessao` JSON `{ "usuario": "...", "senha": "..." }` cria cookie HttpOnly, SameSite=Lax, Secure em HTTPS, e responde `{ "usuario": { "id": 1, "usuario": "...", "permissoes": ["atendimento", "unificacao", "exportacao", "dados_pessoais"] }, "csrf_token": "..." }`. `GET /api/sessao` retorna o mesmo formato se autenticado. `DELETE /api/sessao` encerra a sessão. Toda mutação interna, inclusive logout e PDF, exige `X-CSRF-Token` com o token da sessão. `fetch` usa `credentials: "same-origin"`. Login inválido: 401 `INVALID_CREDENTIALS`.
 
+M1 acrescenta `usuario.perfil` (`agente`, `gestor`, `administrador` ou `null` para conta legada) e permissões efetivas no array existente. `contato_consultar` controla a exibição de contato; `dados_pessoais_exportar` controla inclusão de contato em PDF; `unificacao_corrigir` controla correção. O servidor consulta a conta ativa em cada requisição; ausência ou valor desconhecido não concede acesso. `dados_pessoais` permanece por compatibilidade e não autoriza exportação por si só.
+
+| Operação existente | Permissão adicional a `atendimento` | Agente | Gestor | Administrador |
+| --- | --- | --- | --- | --- |
+| Consultar contato no detalhe e nas respostas de alteração | `contato_consultar` | sim | sim | sim |
+| Unificar animais | `unificacao` | sim | sim | sim |
+| Corrigir unificação | `unificacao_corrigir` | não | sim | sim |
+| PDF sem contato | `exportacao` | sim | sim | sim |
+| PDF com contato | `exportacao` e `dados_pessoais_exportar` | não | sim | sim |
+
+As rotas públicas de território, envio e login não exigem conta; consulta de sessão exige autenticação. As demais rotas internas exigem `atendimento`, e mutações internas exigem CSRF. Usuários de migrações anteriores mantêm perfil `null`: permissões antigas reconhecidas são preservadas, contato deriva de `dados_pessoais`, exportação pessoal de `dados_pessoais` mais `exportacao`, e correção de `unificacao`. Nenhum perfil administrativo é atribuído automaticamente; JSON inválido, valores desconhecidos e permissões ausentes não concedem acesso. A gestão de usuários por API pertence a M3. Novas contas exigem um perfil explícito na linha de comando: `--perfil=agente`, `--perfil=gestor` ou `--perfil=administrador`.
+
+### Inventário de rotas e proteção
+
+| Método e rota | Acesso | CSRF |
+| --- | --- | --- |
+| `GET /api/territorio` | Público | Não |
+| `POST /api/ocorrencias` | Público; chave de idempotência e cotas | Não |
+| `POST /api/sessao` | Público; cotas, `Content-Type: application/json`; `Origin`, se presente, deve corresponder à origem da requisição | Não |
+| `GET /api/sessao` | Conta ativa | Não |
+| `DELETE /api/sessao` | `atendimento` | Sim |
+| `GET /api/ocorrencias`, `GET /api/ocorrencias/{id}` | `atendimento`; contato requer `contato_consultar` | Não |
+| `PATCH /api/ocorrencias/{id}`, `POST /api/ocorrencias/{id}/leitura`, `POST /api/ocorrencias/{id}/andamentos` | `atendimento`; contato nas respostas requer `contato_consultar` | Sim |
+| `GET /api/animais`, `GET /api/animais/{id}` | `atendimento` | Não |
+| `PATCH /api/animais/{id}` | `atendimento` | Sim |
+| `POST /api/animais/unificacoes` | `atendimento` e `unificacao` | Sim |
+| `POST /api/animais/unificacoes/{id}/correcoes` | `atendimento` e `unificacao_corrigir` | Sim |
+| `GET /api/indicadores`, `GET /api/mapa-calor`, `GET /api/imagens/{id}` | `atendimento` | Não |
+| `POST /api/relatorios` | `atendimento` e `exportacao`; contato também exige `dados_pessoais_exportar` | Sim |
+
+O login responde 415 para outro tipo de conteúdo e 403 para `Origin` diferente ou `null`, sem substituir a sessão. Clientes sem cabeçalho `Origin` continuam aceitos se enviarem JSON. O servidor web deve informar corretamente HTTPS e Host à aplicação para a verificação de origem.
+
 ## Ocorrências internas
 
 `GET /api/ocorrencias` aceita `pagina` (1+), `limite` (1..100, padrão 20), `tipo`, `categoria`, `contato`, `inicio`, `fim` (datas YYYY-MM-DD no fuso municipal), `protocolo`, `andamento=pendente|concluido`, `lida=0|1`, `foto=0|1`, `porte`, `agressivo`, `saude`, `em_grupo`, `animal`, `vacinado`, `castrado`, `houve_ataque`, `lesao`. Nos filtros `vacinado`, `castrado` e `houve_ataque`, use `nao_informado` para selecionar valor SQL NULL. Responde `{ "items": [ocorrencia_resumo], "pagina": 1, "limite": 20, "total": 1 }`. Resumo: `id, protocolo, tipo, categoria, contato, enviada_em, latitude, longitude, andamento, lida, foto_principal_url, animal_codigo, versao`. Fotos sempre por URL `/api/imagens/{id}`.

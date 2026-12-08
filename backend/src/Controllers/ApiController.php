@@ -52,6 +52,17 @@ final class ApiController
             return;
         }
         if ($method === 'POST' && $path === '/api/sessao') {
+            $contentType = strtolower(trim(explode(';', (string) ($_SERVER['CONTENT_TYPE'] ?? ''), 2)[0]));
+            if ($contentType !== 'application/json') {
+                throw new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Envie JSON');
+            }
+            if (isset($_SERVER['HTTP_ORIGIN'])) {
+                $scheme = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http';
+                $expectedOrigin = $scheme . '://' . (string) ($_SERVER['HTTP_HOST'] ?? '');
+                if (!hash_equals(strtolower($expectedOrigin), strtolower((string) $_SERVER['HTTP_ORIGIN']))) {
+                    throw new ApiError(403, 'ORIGIN_INVALID', 'Origem inválida');
+                }
+            }
             $body = $this->body();
             $window = RateLimiter::setting('LOGIN_WINDOW_SECONDS', 900, 86400);
             $this->rateLimiter->consume([
@@ -99,7 +110,7 @@ final class ApiController
             $this->auth->requirePermission('exportacao');
             $body = $this->body();
             if (!empty($body['incluir_dados_pessoais'])) {
-                $this->auth->requirePermission('dados_pessoais');
+                $this->auth->requirePermission('dados_pessoais_exportar');
             }
             (new ReportService($this->db, $this->staff))->send($body);
             return;
@@ -135,7 +146,7 @@ final class ApiController
             }
         }
         if (preg_match('~^/api/animais/unificacoes/(\d+)/correcoes$~', $path, $match) && $method === 'POST') {
-            $this->auth->requirePermission('unificacao');
+            $this->auth->requirePermission('unificacao_corrigir');
             $this->json($this->animals->correct((int) $match[1], $this->body(), $user));
             return;
         }
@@ -149,7 +160,7 @@ final class ApiController
     private function mayPersonal(): bool
     {
         try {
-            $this->auth->requirePermission('dados_pessoais');
+            $this->auth->requirePermission('contato_consultar');
             return true;
         } catch (ApiError) {
             return false;
