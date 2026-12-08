@@ -13,7 +13,11 @@ A marca “V” e as cores azul/verde do VigiRaiva são uma proposta de interfac
 
 Em 2026-12-08, por solicitação do usuário, o mapa-base passou a carregar automaticamente. O OpenStreetMap recebe IP, origem do site e área visualizada; o aviso permanece visível. O navegador envia apenas a origem no Referer, usa o cache HTTP padrão e não faz prefetch. Os controles de zoom usam botões nativos e mantêm o centro do mapa. A atribuição fica no mapa. A decisão substitui a ativação opcional anterior e precisa ser refletida na política de privacidade de produção.
 
-A busca de endereço é acionada por botão ou Enter e usa Photon/Komoot; não há consulta a cada tecla. O texto pesquisado é enviado ao provedor e a interface informa isso. O resultado selecionado preenche coordenadas e centraliza o mapa, permitindo ajuste manual. O backend continua validando o limite municipal exato. Falhas do serviço não impedem coordenadas, GPS ou marcação manual. Se houver CSP na hospedagem, permitir `img-src https://tile.openstreetmap.org` e `connect-src https://photon.komoot.io`, além das origens locais necessárias. O servidor de demonstração Photon atende uso moderado e não tem garantia de disponibilidade; confirmar adequação e disponibilidade na hospedagem final.
+A busca sugere endereços após três caracteres e permite selecionar ou localizar com Enter/botão. Usa um extrato local OpenStreetMap de cobertura urbana parcial, com 379 registros, 41 com número. Sem número cadastrado, a posição é explicitamente aproximada. O texto digitado permanece no navegador. A fonte e a licença estão em `assets/data/README.md`. O mapa usa Leaflet 1.9.4 local com arraste, roda, teclado e gestos de pinça; mantém tiles OSM e atribuição.
+
+## Estilo municipal — atualização 2026-12-08
+
+Referência: `canoinhas.atende.net-DESIGN.md`. Adotados azul #4D7093, fundo #FBFBFB, textos #4F4F50/#646464, Rubik local (OFL), títulos compactos, componentes retos e superfícies sem sombra. Mantidos foco visível, rótulos persistentes e cores de validação para acessibilidade. Rótulos flutuantes não foram aplicados para evitar sobreposição nos formulários existentes. A conferência visual desta atualização ficou pendente por indisponibilidade do navegador; o mapa Leaflet anterior foi verificado com tiles reais, zoom e arraste.
 
 ## Execução e testes
 

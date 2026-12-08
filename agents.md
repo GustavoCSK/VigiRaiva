@@ -101,3 +101,11 @@ Ao concluir trabalho, anotar data, resultado, decisões, comandos de verificaç�
 - Busca Photon implementada com seleção explícita, filtro de Canoinhas e ajuste de coordenadas. Os 16 testes Node passaram. O serviço Photon não respondeu nas tentativas reais deste ambiente; resposta real e adequação de disponibilidade continuam pendentes. Isso impede considerar a nova busca integralmente homologada.
 - Runtime temporário em /tmp habilitou PDO SQLite e GD no PHP 8.5.4, sem instalação de sistema. Passaram 30 checks principais, oito scripts PHP adicionais, smoke HTTP, três scripts Python de concorrência/cotas/uploads e lint PHP. A leitura opcional do PDF por pypdf não foi executada. A CI foi validada localmente; primeira execução no GitHub pendente.
 - Implementação entregue e verificações automatizadas locais concluídas. O aceite global permanece pendente de CA03 (GPS real), CA16 (leitor de tela e aprovação municipal), CA20 (restauração na hospedagem), confirmação real da busca e requisitos de produção/homologação já documentados. Não marcar esses critérios como aprovados nem declarar publicação.
+
+
+## Mapa interativo, sugestões OSM e visual municipal
+
+- Leaflet 1.9.4 local substitui o renderizador limitado em `716c6ad`. Zoom e arraste confirmados no navegador com tiles reais. Pinça física não verificada.
+- Sugestões locais de OpenStreetMap substituem a dependência Photon indisponível. Extrato urbano com 379 registros dentro do limite municipal, 41 numerados; fonte, data e ODbL documentadas em frontend/assets/data/README.md. Cobertura parcial e aproximação de ruas explícitas.
+- Aplicado guia canoinhas.atende.net-DESIGN.md na folha compartilhada: paleta municipal, Rubik local, títulos compactos, cantos retos, foco visível e superfícies planas. Rótulos persistentes preservados por acessibilidade.
+- 16 testes Node passaram, incluindo busca real no extrato, números inexistentes e cancelamento. Inspeção visual da estilização e da seleção integrada pendente: navegador passou a retornar indisponibilidade. Não equivale à homologação municipal.

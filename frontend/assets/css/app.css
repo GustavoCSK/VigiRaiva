@@ -1,15 +1,22 @@
 @import url("../vendor/leaflet/leaflet.css");
 
+@font-face {
+  font-family: Rubik;
+  src: url("../fonts/rubik.ttf") format("truetype");
+  font-weight: 300 500;
+  font-display: swap;
+}
+
 :root {
-  font-family: Arial, Helvetica, sans-serif;
-  color: #173149;
-  background: #f3f7f8;
+  font-family: Rubik, "Segoe UI", Arial, sans-serif;
+  color: #4F4F50;
+  background: #FBFBFB;
   font-size: 16px;
   line-height: 1.5;
-  --blue: #174e78;
-  --deep: #143852;
-  --green: #127c69;
-  --line: #c9d9df;
+  --blue: #4D7093;
+  --deep: #4F4F50;
+  --green: #4D7093;
+  --line: #E5E5E5;
   --red: #a52e31;
   --paper: #fff;
 }
@@ -36,7 +43,7 @@ textarea {
   outline-offset: 3px;
 }
 :focus-visible {
-  outline: 3px solid #f3a742;
+  outline: 2px solid #4D7093;
 }
 .skip {
   position: absolute;
@@ -50,7 +57,7 @@ textarea {
   top: 8px;
 }
 .shell {
-  width: min(1180px, calc(100% - 32px));
+  width: min(1140px, calc(100% - 32px));
   margin: auto;
 }
 .site-header {
@@ -86,7 +93,7 @@ textarea {
 .brand small {
   display: block;
   font-size: 0.77rem;
-  color: #506c7b;
+  color: #646464;
 }
 .brand-mark {
   display: grid;
@@ -94,15 +101,15 @@ textarea {
   width: 43px;
   height: 43px;
   color: white;
-  font-weight: 800;
+  font-weight: 500;
   background: var(--blue);
-  border-radius: 8px 8px 18px 8px;
+  border-radius: 0;
 }
 .site-footer {
   margin-top: 72px;
   border-top: 1px solid var(--line);
   padding: 25px 0;
-  color: #55707c;
+  color: #646464;
   font-size: 0.85rem;
 }
 .site-footer .shell {
@@ -112,25 +119,25 @@ textarea {
 }
 .home {
   min-height: calc(100vh - 200px);
-  padding-top: 68px;
+  padding-top: 44px;
 }
 .home-intro {
   max-width: 670px;
 }
 .kicker {
   color: var(--green);
-  font-weight: 700;
+  font-weight: 500;
   margin-bottom: 8px;
 }
 .home h1 {
-  font-size: clamp(2.35rem, 5vw, 4.5rem);
-  line-height: 1.08;
-  letter-spacing: -0.04em;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: 0;
   margin: 0;
 }
 .home-intro > p:last-child {
-  font-size: 1.2rem;
-  color: #526b78;
+  font-size: 16px;
+  color: #646464;
 }
 .choice-grid {
   display: grid;
@@ -147,22 +154,22 @@ textarea {
   border-top: 5px solid var(--blue);
   padding: 28px;
   min-height: 235px;
-  border-radius: 5px;
+  border-radius: 0;
 }
 .choice:nth-child(2) {
   border-top-color: var(--green);
 }
 .choice:hover {
-  box-shadow: 0 8px 22px #123c511c;
-  transform: translateY(-2px);
+  background: #f3f3f3;
+  transform: none;
 }
 .choice h2 {
-  font-size: 1.55rem;
+  font-size: 18px;
   margin: 14px 0 4px;
 }
 .choice p {
   max-width: 38ch;
-  color: #526b78;
+  color: #646464;
   margin: 0 0 15px;
 }
 .choice strong {
@@ -176,10 +183,10 @@ textarea {
   border-radius: 50%;
   background: #d8ecf4;
   color: var(--blue);
-  font-weight: 800;
+  font-weight: 500;
 }
 .quiet {
-  color: #607984;
+  color: #646464;
 }
 .form-layout {
   max-width: 850px;
@@ -189,26 +196,26 @@ textarea {
 }
 .form-heading h1,
 .page-heading h1 {
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: 24px;
   line-height: 1.12;
   margin: 10px 0;
 }
 .form-heading p {
-  color: #526b78;
+  color: #646464;
 }
 .panel {
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: 0;
   padding: 26px;
   margin: 20px 0;
 }
 .panel h2 {
   margin: 0 0 12px;
-  font-size: 1.35rem;
+  font-size: 18px;
 }
 .panel p {
-  color: #526b78;
+  color: #646464;
 }
 .field-grid,
 .coord-grid {
@@ -218,7 +225,7 @@ textarea {
 }
 .panel label {
   display: block;
-  font-weight: 700;
+  font-weight: 500;
 }
 .panel input:not([type="hidden"]):not([type="file"]),
 .panel select,
@@ -234,7 +241,7 @@ textarea {
   border: 1px solid #92aebc;
   border-radius: 4px;
   background: #fff;
-  color: #173149;
+  color: #4F4F50;
 }
 .panel textarea {
   min-height: 95px;
@@ -242,11 +249,11 @@ textarea {
 .panel small {
   display: block;
   font-weight: 400;
-  color: #58727e;
+  color: #646464;
 }
 .field-error {
   color: var(--red) !important;
-  font-weight: 700 !important;
+  font-weight: 500 !important;
 }
 .location-actions {
   display: flex;
@@ -291,7 +298,7 @@ textarea {
   stroke-dasharray: 3 3;
 }
 .map-credit {
-  color: #526b78;
+  color: #646464;
   font-size: 0.85rem;
   margin-top: -8px;
 }
@@ -340,7 +347,7 @@ textarea {
   padding: 11px 19px;
   min-height: 48px;
   cursor: pointer;
-  font-weight: 700;
+  font-weight: 500;
 }
 .primary {
   background: var(--blue);
@@ -423,7 +430,7 @@ textarea {
 }
 .protocol {
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: 0.04em;
   color: var(--deep);
 }
@@ -448,7 +455,7 @@ textarea {
 .side-nav a[aria-current] {
   background: #dcecf0;
   border-color: var(--green);
-  font-weight: 700;
+  font-weight: 500;
 }
 .server-main {
   min-width: 0;
@@ -481,7 +488,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .filter-form {
   display: grid;
@@ -490,7 +497,7 @@ textarea {
   align-items: end;
 }
 .filter-form label {
-  font-weight: 700;
+  font-weight: 500;
 }
 .filter-form small {
   font-weight: 400;
@@ -548,7 +555,7 @@ textarea {
   gap: 8px 18px;
 }
 .detail-grid dt {
-  font-weight: 700;
+  font-weight: 500;
 }
 .detail-grid dd {
   margin: 0 0 8px;
@@ -590,7 +597,7 @@ textarea {
   width: 100%;
 }
 .muted {
-  color: #55707c;
+  color: #646464;
 }
 .inline-actions {
   display: flex;
@@ -671,7 +678,7 @@ textarea {
   gap: 12px;
   flex-wrap: wrap;
   font-size: 0.85rem;
-  color: #526b78;
+  color: #646464;
 }
 .heat-ramp {
   display: inline-block;
@@ -679,4 +686,24 @@ textarea {
   height: 12px;
   background: linear-gradient(90deg, #f7a433, #e84b20);
   border-radius: 8px;
+}
+
+/* Municipal visual system: flat surfaces, compact Rubik hierarchy, visible focus. */
+h1, h2 { font-weight: 500; text-transform: uppercase; }
+body { font-weight: 300; }
+button, label, input, select, textarea { font-weight: 400; }
+button, .primary, .secondary, .choice { border-radius: 0; box-shadow: none; }
+.choice { border: 0; border-top: 4px solid var(--blue); background: #f3f3f3; }
+.choice:hover { background: #ececec; }
+.panel { padding: 20px; }
+.panel label:focus-within { color: var(--blue); }
+.address-results { list-style: none; padding: 0; margin: 12px 0; }
+.address-results li { margin-bottom: 4px; }
+.address-results button { width: 100%; text-align: left; white-space: normal; }
+.map { height: 420px; }
+@media (max-width: 600px) {
+  .shell { width: calc(100% - 30px); }
+  .panel { padding: 16px; }
+  .home h1, .form-heading h1, .page-heading h1 { font-size: 24px; }
+  .map { height: 360px; }
 }
