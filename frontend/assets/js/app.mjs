@@ -30,12 +30,14 @@ function initForm() {
     mapElement = document.querySelector("#pick-map");
   mapElement.insertAdjacentHTML("beforebegin", `
     <search id="address-search" aria-label="Buscar endereço">
-      <label for="address-query">Rua, número ou ponto de referência em Canoinhas</label>
-      <input type="search" id="address-query" maxlength="120" autocomplete="off" enterkeyhint="search" aria-describedby="address-hint">
+      <div class="address-fields">
+        <label for="address-query">Rua, número ou ponto de referência em Canoinhas</label>
+        <input type="search" id="address-query" maxlength="120" autocomplete="off" enterkeyhint="search" aria-describedby="address-hint">
+        <button type="button" id="find-address" class="secondary">Localizar no mapa</button>
+        <ul id="address-results" class="address-results" aria-label="Sugestões de endereço" hidden></ul>
+      </div>
       <p id="address-hint">Digite o nome da rua, com ou sem número, para ver sugestões da base local OpenStreetMap (cobertura parcial).</p>
-      <button type="button" id="find-address" class="secondary">Localizar no mapa</button>
       <p id="address-status" role="status"></p>
-      <ul id="address-results" class="address-results" hidden></ul>
     </search>`);
   mapElement.insertAdjacentHTML("afterend", `
     <p class="map-credit">Mapa e endereços © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
@@ -114,7 +116,6 @@ function initForm() {
         const item = document.createElement("li");
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "secondary";
         button.textContent = result.label + (result.approximate ? " · posição aproximada" : "");
         button.onclick = () => selectAddress(result);
         item.append(button);
@@ -131,6 +132,13 @@ function initForm() {
     }
   }
   addressButton.onclick = () => findAddress(true);
+  addressResults.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    addressInput.focus();
+    clearAddressResults();
+    addressStatus.textContent = "";
+  });
   addressInput.addEventListener("input", (event) => {
     clearTimeout(addressTimer);
     addressRequest?.abort();

@@ -697,9 +697,38 @@ button, .primary, .secondary, .choice { border-radius: 0; box-shadow: none; }
 .choice:hover { background: #ececec; }
 .panel { padding: 20px; }
 .panel label:focus-within { color: var(--blue); }
-.address-results { list-style: none; padding: 0; margin: 12px 0; }
-.address-results li { margin-bottom: 4px; }
-.address-results button { width: 100%; text-align: left; white-space: normal; }
+.address-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+}
+.address-fields label { grid-column: 1 / -1; }
+.panel #address-query { margin-top: 0; }
+#find-address { padding-inline: clamp(8px, 2vw, 16px); font-size: .875rem; }
+.address-results {
+  grid-column: 1;
+  max-block-size: 11rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.address-results li + li { border-top: 1px solid var(--line); }
+.address-results button {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: .875rem;
+  cursor: pointer;
+}
+.address-results button:hover { background: #f3f3f3; }
+.address-results button:focus-visible { outline-offset: -2px; }
 .map { height: 420px; }
 @media (max-width: 600px) {
   .shell { width: calc(100% - 30px); }

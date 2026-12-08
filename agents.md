@@ -109,3 +109,5 @@ Ao concluir trabalho, anotar data, resultado, decisões, comandos de verificaç�
 - Sugestões locais de OpenStreetMap substituem a dependência Photon indisponível. Extrato urbano com 379 registros dentro do limite municipal, 41 numerados; fonte, data e ODbL documentadas em frontend/assets/data/README.md. Cobertura parcial e aproximação de ruas explícitas.
 - Aplicado guia canoinhas.atende.net-DESIGN.md na folha compartilhada: paleta municipal, Rubik local, títulos compactos, cantos retos, foco visível e superfícies planas. Rótulos persistentes preservados por acessibilidade.
 - 16 testes Node passaram, incluindo busca real no extrato, números inexistentes e cancelamento. Inspeção visual da estilização e da seleção integrada pendente: navegador passou a retornar indisponibilidade. Não equivale à homologação municipal.
+
+- O botão “Localizar no mapa” passou para o lado do campo de endereço. As sugestões aparecem abaixo do campo em uma lista discreta com rolagem e podem ser fechadas com Escape. Os 16 testes Node passaram. O navegador local estava indisponível para a conferência visual.
