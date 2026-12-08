@@ -127,3 +127,7 @@ Ao concluir trabalho, anotar data, resultado, decisões, comandos de verificaç�
 - 16 testes Node passaram, incluindo busca real no extrato, números inexistentes e cancelamento. Inspeção visual da estilização e da seleção integrada pendente: navegador passou a retornar indisponibilidade. Não equivale à homologação municipal.
 
 - O botão “Localizar no mapa” passou para o lado do campo de endereço. As sugestões aparecem abaixo do campo em uma lista discreta com rolagem e podem ser fechadas com Escape. Os 16 testes Node passaram. O navegador local estava indisponível para a conferência visual.
+
+## Comparação de arquitetura entre as branches publicadas
+
+A [análise e o plano de implementação](ARQUITETURA.md) comparam main em `f649519` e v2-test em `c5b2583`. A recomendação preserva a integridade de envios, território e fotos da v2-test e incorpora seletivamente sessão pública sob demanda e decisões de atendimento da main. O documento registra as verificações locais e os contratos municipais a conciliar antes de migrar dados ou substituir uma versão em uso.
