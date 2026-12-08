@@ -2,9 +2,15 @@
 
 ## Testado em 2026-11-29
 
-PHP 8.6.0 para Windows com `pdo_sqlite`, `gd`, `fileinfo` e `openssl` ativos. O runtime foi instalado fora do repositório; `php` não está no PATH deste computador. `composer install --working-dir=backend --no-interaction` gerou o lock sem dependências externas. Os comandos equivalentes devem usar o caminho local do PHP.
+PHP 8.6.0 para Windows com `pdo_sqlite`, `gd`, `fileinfo` e `openssl` ativos. O runtime foi instalado fora do repositório; `php` não estava no `PATH` desse computador. `composer install --working-dir=backend --no-interaction` gerou o lock sem dependências externas.
+
+Os comandos abaixo foram registrados em Windows PowerShell. Os executáveis disponíveis são equivalentes em Linux; use o caminho do PHP ou o nome `php` quando estiver no `PATH`, e use `python3` em vez de `python` quando necessário.
+
+### Windows PowerShell
 
 ```powershell
+composer install --working-dir=backend --no-interaction
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
 php backend/bin/migrate.php
 php backend/bin/create-user.php
 php -S localhost:8000 -t frontend tools/dev-router.php
@@ -12,6 +18,36 @@ php backend/tests/run.php
 $env:PHP_BIN = (Get-Command php).Source
 python backend/tests/http_smoke.py
 php backend/bin/reconcile-images.php
+```
+
+Se `php` não estiver no `PATH`, substitua `php` pelo caminho completo do executável e atualize `PHP_BIN`:
+
+```powershell
+$env:PHP_BIN = "C:\caminho\php.exe"
+& $env:PHP_BIN backend/bin/migrate.php
+python -B backend/tests/http_smoke.py
+```
+
+### Linux
+
+```bash
+composer install --working-dir=backend --no-interaction
+test -f backend/.env || cp backend/.env.example backend/.env
+php backend/bin/migrate.php
+php backend/bin/create-user.php
+php -S localhost:8000 -t frontend tools/dev-router.php
+php backend/tests/run.php
+export PHP_BIN="$(command -v php)"
+python3 -B backend/tests/http_smoke.py
+php backend/bin/reconcile-images.php
+```
+
+Se o PHP estiver fora do `PATH`, use o caminho absoluto em todos os comandos PHP e defina o mesmo caminho em `PHP_BIN`:
+
+```bash
+export PHP_BIN="/caminho/php"
+"$PHP_BIN" backend/bin/migrate.php
+python3 -B backend/tests/http_smoke.py
 ```
 
 `create-user.php` pede usuário e senha em terminal interativo; senha não tem padrão e precisa de pelo menos 12 caracteres. Para automação isolada, `--password-stdin` lê a senha da entrada padrão sem passar por argumentos de processo. O teste HTTP usa esse modo com dados sintéticos e banco temporário. A entrada oculta interativa do Windows não foi exercitada neste ambiente sem TTY.

@@ -10,9 +10,33 @@ Os limites e 15 bairros vêm das camadas públicas do [CigaGEO Canoinhas](https:
 
 ## Executar localmente
 
-Pré-requisitos: PHP `^8.4` com PDO SQLite, GD e fileinfo; Composer; navegador com JavaScript. Geolocalização exige contexto seguro (HTTPS ou `localhost`). O PHP usado nos testes estava fora do PATH, então ajuste o comando `php` para o executável da sua instalação. Não há credenciais padrão.
+Pré-requisitos em Linux e Windows: PHP `^8.4` com PDO SQLite, GD e fileinfo; Composer; Node.js; Python 3; navegador com JavaScript. Geolocalização exige contexto seguro (HTTPS ou `localhost`). Não há credenciais padrão.
 
-No PowerShell, a partir da raiz do repositório:
+Instale as extensões PHP pelo gerenciador de pacotes da distribuição, pelo gerenciador do runtime ou pelo instalador escolhido no Windows. Confirme que `php`, `composer`, `node` e `python3` ou `python` estão no `PATH`:
+
+```bash
+php --version
+php -m
+composer --version
+node --version
+python3 --version
+```
+
+No Windows, use `python --version` caso `python3` não esteja definido. Se `php` não estiver no `PATH`, use o caminho completo do executável em todos os comandos PHP. Exemplos: `C:\php\php.exe` no PowerShell ou `/opt/php/bin/php` em Linux.
+
+A partir da raiz do repositório, copie a configuração local e prepare o banco.
+
+### Linux
+
+```bash
+composer install --working-dir=backend --no-interaction
+test -f backend/.env || cp backend/.env.example backend/.env
+php backend/bin/migrate.php
+php backend/bin/create-user.php
+php -S localhost:8000 -t frontend tools/dev-router.php
+```
+
+### Windows PowerShell
 
 ```powershell
 composer install --working-dir=backend --no-interaction
@@ -24,6 +48,17 @@ php -S localhost:8000 -t frontend tools/dev-router.php
 
 Abra `http://localhost:8000` para o formulário público e `http://localhost:8000/pages/servidor/login.html` para o acesso interno. Encerre o servidor com Ctrl+C. O roteador local serve apenas páginas e arquivos permitidos do frontend e encaminha `/api/*` ao backend; `backend/storage` não fica exposto. Em outro terminal, a verificação básica é:
 
+### Linux
+
+```bash
+php backend/tests/run.php
+node --test frontend/tests/*.test.mjs
+export PHP_BIN="$(command -v php)"
+python3 -B backend/tests/http_smoke.py
+```
+
+### Windows PowerShell
+
 ```powershell
 php backend/tests/run.php
 node --test frontend/tests/*.test.mjs
@@ -31,7 +66,7 @@ $env:PHP_BIN = (Get-Command php).Source
 python -B backend/tests/http_smoke.py
 ```
 
-O teste HTTP usa banco e imagens sintéticos isolados. Para demais verificações, migrações, cotas, recuperação de uploads e limites PDF, consulte [backend/docs/operations.md](backend/docs/operations.md). Se `php` não estiver no PATH, invoque todos os comandos com o caminho absoluto do executável; defina `PHP_BIN` com esse mesmo caminho antes dos testes Python.
+O teste HTTP usa banco e imagens sintéticos isolados. Para demais verificações, migrações, cotas, recuperação de uploads e limites PDF, consulte [backend/docs/operations.md](backend/docs/operations.md). Se `php` não estiver no `PATH`, invoque todos os comandos PHP com o caminho absoluto do executável. Antes dos testes Python, defina `PHP_BIN` com esse mesmo caminho; no Linux use `export PHP_BIN="/caminho/php"` e no PowerShell use `$env:PHP_BIN = "C:\caminho\php.exe"`.
 
 ## Dados e limites
 

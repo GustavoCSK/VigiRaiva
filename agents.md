@@ -29,6 +29,7 @@ O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo 
 
 ## Decisões e limitações
 
+- 2026-12-08 — A documentação de execução passou a cobrir Linux e Windows com comandos equivalentes para PHP, Composer, `.env`, testes HTTP, Node e Python.
 - 2026-11-28 — Adotar o ID da ocorrência para nomear imagens. A ocorrência é estável quando animais são unificados.
 - 2026-11-28 — As respostas no documento definem leitura global, cinco fotos, WebP, restrição municipal e credenciais locais.
 - 2026-11-28 — PHP não foi encontrado no PATH deste ambiente. Execução da aplicação depende de implementação e configuração do runtime.
