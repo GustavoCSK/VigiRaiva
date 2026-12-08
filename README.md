@@ -6,7 +6,9 @@ Sistema web para registrar e acompanhar avistamentos de cães e ocorrências de 
 
 A aplicação local está implementada em HTML, CSS e JavaScript no `frontend/`, PHP 8.4 ou superior com arquitetura MVC no `backend/` e SQLite. QA verificou o código do commit `c4aeac2` com dados sintéticos: 18 dos 21 critérios de aceite aprovados, nenhum defeito reproduzido e três critérios sem evidência completa. Isso **não autoriza publicação**. Faltam GPS concedido em dispositivo real (CA03), teste com leitor de tela e aprovação visual municipal (CA16), além de restauração na hospedagem escolhida (CA20).
 
-Os limites e 15 bairros vêm das camadas públicas do [CigaGEO Canoinhas](https://canoinhas.geo.ciga.sc.gov.br/externo). O procedimento e a procedência estão em [backend/database/boundaries/README.md](backend/database/boundaries/README.md). Sobreposições e trechos de bairros fora do limite municipal exigem homologação; a permissão para redistribuir esses dados também precisa de confirmação. Mapas externos OSM ficam desligados até escolha explícita por página.
+Os limites e 15 bairros vêm das camadas públicas do [CigaGEO Canoinhas](https://canoinhas.geo.ciga.sc.gov.br/externo). O procedimento e a procedência estão em [backend/database/boundaries/README.md](backend/database/boundaries/README.md). Sobreposições e trechos de bairros fora do limite municipal exigem homologação; a permissão para redistribuir esses dados também precisa de confirmação. O mapa-base OpenStreetMap carrega automaticamente e oferece controles de zoom. No formulário, é possível buscar um endereço de Canoinhas, selecionar o resultado e ajustar o ponto. A busca depende da disponibilidade do Photon; marcação manual, GPS e coordenadas continuam disponíveis.
+
+A entrega de código e as verificações automatizadas locais estão concluídas para o escopo implementado. O aceite final permanece pendente dos critérios externos abaixo e da confirmação da busca de endereço com resposta real do provedor. Não houve publicação.
 
 ## Executar localmente
 

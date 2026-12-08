@@ -592,19 +592,10 @@ async function maps(app, header, footer, user, page) {
         ["ataques", "Ataques"],
         ["avistamentos", "Avistamentos"],
         ["ambos", "Ambos"],
-      ])}<label>Início<input type="date" name="inicio"></label><label>Fim<input type="date" name="fim"></label><button class="primary">Aplicar</button></form><div id="map-result" role="status"></div><div id="heat-map" class="map" role="img" aria-label="Mapa de calor das ocorrências em Canoinhas"></div><div class="heat-legend"><span>Menor concentração</span><span class="heat-ramp" aria-hidden="true"></span><span>Maior concentração</span></div><p class="muted">Manchas mais fortes indicam mais relatos próximos. Cada relato tem o mesmo peso.</p>`,
+      ])}<label>Início<input type="date" name="inicio"></label><label>Fim<input type="date" name="fim"></label><button class="primary">Aplicar</button></form><div id="map-result" role="status"></div><div id="heat-map" class="map" role="group" aria-label="Mapa de calor das ocorrências em Canoinhas"></div><div class="heat-legend"><span>Menor concentração</span><span class="heat-ramp" aria-hidden="true"></span><span>Maior concentração</span></div><p class="muted">Manchas mais fortes indicam mais relatos próximos. Cada relato tem o mesmo peso.</p>`,
   );
   const map = makeMap(document.querySelector("#heat-map"));
-  document.querySelector('#heat-map').insertAdjacentHTML('afterend', '<p id="territory-status" class="map-credit" role="status">Limite e bairros: <a href="https://canoinhas.geo.ciga.sc.gov.br/externo">CigaGEO Canoinhas</a>.</p><div class="map-tiles-control"><p>Mapa-base opcional: se ativar, o OpenStreetMap receberá seu IP, a origem deste site e a área visualizada. O mapa e os filtros funcionam sem essa opção.</p><button type="button" id="enable-tiles" class="secondary">Ativar mapa-base OpenStreetMap</button> <button type="button" id="keep-map-local" class="secondary">Continuar sem mapa-base</button><p id="tiles-status" class="map-credit" role="status"></p></div>');
-  document.querySelector('#enable-tiles').onclick = (event) => {
-    map.enableBaseMap();
-    event.currentTarget.disabled = true;
-    document.querySelector('#keep-map-local').hidden = true;
-    document.querySelector('#tiles-status').innerHTML = 'Mapa-base ativo nesta página. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.';
-  };
-  document.querySelector('#keep-map-local').onclick = () => {
-    document.querySelector('#tiles-status').textContent = 'Mapa-base externo não ativado. Os filtros e o mapa continuam disponíveis.';
-  };
+  document.querySelector('#heat-map').insertAdjacentHTML('afterend', '<p id="territory-status" class="map-credit" role="status">Limite e bairros: <a href="https://canoinhas.geo.ciga.sc.gov.br/externo">CigaGEO Canoinhas</a>.</p><p class="map-credit">O mapa-base carrega automaticamente. O OpenStreetMap recebe seu IP, a origem deste site e a área visualizada.</p>');
   const territory = await getTerritory().catch(() => null);
   if (territory) map.setTerritory(territory);
   else document.querySelector('#territory-status').textContent =
