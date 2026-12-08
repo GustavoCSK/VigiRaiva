@@ -1,5 +1,6 @@
 const center = { latitude: -26.177, longitude: -50.394 };
-const maxZoom = 12;
+const defaultZoom = 12;
+const maxZoom = 19;
 const minZoom = 5;
 const tileSize = 256;
 function project(latitude, longitude, zoom) {
@@ -25,8 +26,8 @@ function viewFor(points, width, height, padding = 48) {
     Number.isFinite(Number(point.longitude)) &&
     point.latitude !== '' && point.longitude !== ''
   );
-  if (!valid.length) return { ...center, zoom: maxZoom };
-  for (let zoom = maxZoom; zoom >= minZoom; zoom--) {
+  if (!valid.length) return { ...center, zoom: defaultZoom };
+  for (let zoom = defaultZoom; zoom >= minZoom; zoom--) {
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (const point of valid) {
       const p = project(Number(point.latitude), Number(point.longitude), zoom);
@@ -71,34 +72,66 @@ function pathFor(feature, zoom, left, top) {
     return points.length ? `M${points.join('L')}Z` : '';
   })).join('');
 }
-/** Municipal geometry and points work without requesting third-party tiles. */
+/** Draw the base map, municipal geometry and points in the same projection. */
 export function makeMap(element, { onPick, points = [] } = {}) {
   let territory;
-  let baseMapEnabled = false;
+  let manualView;
+  let currentView;
+  const layer = document.createElement('div');
+  const controls = document.createElement('div');
+  controls.className = 'map-zoom';
+  controls.onclick = (event) => event.stopPropagation();
+  const zoomButtons = [[1, '+', 'Aproximar mapa'], [-1, '−', 'Afastar mapa']].map(([step, symbol, label]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = symbol;
+    button.setAttribute('aria-label', label);
+    button.onclick = () => {
+      const zoom = currentView.zoom + step;
+      if (zoom >= minZoom && zoom <= maxZoom) {
+        manualView = { ...currentView, zoom };
+        paint();
+      }
+    };
+    controls.append(button);
+    return button;
+  });
+  const credit = document.createElement('a');
+  credit.className = 'map-osm-credit';
+  credit.href = 'https://www.openstreetmap.org/copyright';
+  credit.textContent = '© OpenStreetMap';
+  credit.onclick = (event) => event.stopPropagation();
+  element.replaceChildren(layer, controls, credit);
+
   const paint = () => {
-    element.replaceChildren();
     const width = element.clientWidth,
       height = element.clientHeight;
-    const view = viewFor(points.length ? points : boundsFor(territory?.limite), width, height, points.length ? 48 : 20);
+    if (!width || !height) return;
+    const view = manualView ?? viewFor(points.length ? points : boundsFor(territory?.limite), width, height, points.length ? 48 : 20);
+    currentView = view;
     const zoom = view.zoom;
+    zoomButtons[0].setAttribute('aria-disabled', String(zoom === maxZoom));
+    zoomButtons[1].setAttribute('aria-disabled', String(zoom === minZoom));
     const origin = project(view.latitude, view.longitude, zoom);
     const left = origin.x - width / 2,
       top = origin.y - height / 2;
-    if (baseMapEnabled) {
-      const firstX = Math.floor(left / tileSize),
-        firstY = Math.floor(top / tileSize);
-      for (let x = firstX; x * tileSize < left + width; x++)
-        for (let y = firstY; y * tileSize < top + height; y++) {
-          const img = document.createElement("img");
-          img.alt = "";
-          img.loading = "lazy";
-          // OSM requires a Referer. Share the app origin without its route or query.
-          img.referrerPolicy = "strict-origin-when-cross-origin";
-          img.style.left = `${x * tileSize - left}px`;
-          img.style.top = `${y * tileSize - top}px`;
-          img.src = `https://tile.openstreetmap.org/${zoom}/${x}/${y}.png`;
-          element.append(img);
-        }
+    const features = [];
+    const firstX = Math.floor(left / tileSize), firstY = Math.floor(top / tileSize);
+    const tileCount = 2 ** zoom;
+    for (let x = firstX; x * tileSize < left + width; x++) {
+      for (let y = firstY; y * tileSize < top + height; y++) {
+        if (y < 0 || y >= tileCount) continue;
+        const tileX = ((x % tileCount) + tileCount) % tileCount;
+        const img = document.createElement('img');
+        img.alt = '';
+        img.loading = 'lazy';
+        // OSM requires the site origin. The browser honours the tile cache headers.
+        img.referrerPolicy = 'strict-origin-when-cross-origin';
+        img.style.left = `${x * tileSize - left}px`;
+        img.style.top = `${y * tileSize - top}px`;
+        img.src = `https://tile.openstreetmap.org/${zoom}/${tileX}/${y}.png`;
+        features.push(img);
+      }
     }
     if (territory) {
       const overlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -117,7 +150,7 @@ export function makeMap(element, { onPick, points = [] } = {}) {
         shape.setAttribute('fill-rule', 'evenodd');
         overlay.append(shape);
       }
-      element.append(overlay);
+      features.push(overlay);
     }
     for (const point of points) {
       const p = project(Number(point.latitude), Number(point.longitude), zoom);
@@ -126,15 +159,16 @@ export function makeMap(element, { onPick, points = [] } = {}) {
       marker.style.left = `${p.x - left}px`;
       marker.style.top = `${p.y - top}px`;
       marker.title = point.title || "Ponto no mapa";
-      element.append(marker);
+      features.push(marker);
     }
+    layer.replaceChildren(...features);
     if (onPick)
       element.onclick = (event) => {
         const rect = element.getBoundingClientRect();
         onPick(
           unproject(
-            left + event.clientX - rect.left,
-            top + event.clientY - rect.top,
+            left + event.clientX - rect.left - element.clientLeft,
+            top + event.clientY - rect.top - element.clientTop,
             zoom,
           ),
         );
@@ -142,7 +176,8 @@ export function makeMap(element, { onPick, points = [] } = {}) {
   };
   paint();
   return {
-    setPoints(next) {
+    setPoints(next, { keepView = false } = {}) {
+      manualView = keepView ? currentView : undefined;
       points = next;
       paint();
     },
@@ -150,8 +185,8 @@ export function makeMap(element, { onPick, points = [] } = {}) {
       territory = next;
       paint();
     },
-    enableBaseMap() {
-      baseMapEnabled = true;
+    setView(point, zoom = 16) {
+      manualView = { ...point, zoom: Math.max(minZoom, Math.min(maxZoom, zoom)) };
       paint();
     },
     refresh: paint,

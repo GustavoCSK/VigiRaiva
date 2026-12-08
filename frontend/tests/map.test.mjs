@@ -11,6 +11,7 @@ function mapElement(width = 400, height = 300) {
         style: {},
         children: [],
         append(node) { this.children.push(node); },
+        replaceChildren(...children) { this.children = children; },
         setAttribute(name, value) { this[name] = value; },
         set src(value) {
           this.source = value;
@@ -24,9 +25,11 @@ function mapElement(width = 400, height = 300) {
   return {
     clientWidth: width,
     clientHeight: height,
-    nodes,
-    replaceChildren() { nodes.length = 0; },
-    append(node) { nodes.push(node); },
+    clientLeft: 0,
+    clientTop: 0,
+    get nodes() { return nodes[0].children; },
+    get zoomButtons() { return nodes[1].children; },
+    replaceChildren(...children) { nodes.splice(0, nodes.length, ...children); },
     getBoundingClientRect() { return { left: 0, top: 0 }; },
   };
 }
@@ -68,16 +71,28 @@ test('map fits distant heat points inside the visible area', () => {
   }
 });
 
-test('external tiles require explicit activation, including after recentering', () => {
+test('loads OSM tiles by default with a valid referrer policy', () => {
   const element = mapElement();
-  const map = makeMap(element);
-  const polygon = { type: 'Polygon', coordinates: [[[-50.6, -26.5], [-50.1, -26.5], [-50.1, -26], [-50.6, -26.5]]] };
-  map.setTerritory({ limite: { geometry: polygon }, bairros: [] });
-  map.setPoints([{ latitude: -26.4, longitude: -50.1 }]);
-  assert.equal(element.nodes.filter((node) => node.tagName === 'img').length, 0);
-  map.enableBaseMap();
+  makeMap(element);
   const tiles = element.nodes.filter((node) => node.tagName === 'img');
   assert.ok(tiles.length > 0);
   assert.ok(tiles.every((tile) => tile.src.startsWith('https://tile.openstreetmap.org/')));
   assert.ok(tiles.every((tile) => tile.referrerPolicyAtRequest === 'strict-origin-when-cross-origin'));
+});
+
+test('zooms without moving the map center and keeps the view when placing a pin', () => {
+  const element = mapElement();
+  let selected;
+  const map = makeMap(element, { onPick: (point) => { selected = point; } });
+  map.setView({ latitude: -26.177, longitude: -50.394 });
+  const [zoomIn, zoomOut] = element.zoomButtons;
+  zoomIn.onclick();
+  assert.ok(element.nodes.some((node) => node.src?.includes('/17/')));
+  element.onclick({ clientX: 200, clientY: 150 });
+  assert.ok(Math.abs(selected.latitude + 26.177) < 0.000001);
+  assert.ok(Math.abs(selected.longitude + 50.394) < 0.000001);
+  map.setPoints([{ ...selected, longitude: selected.longitude + 0.0001 }], { keepView: true });
+  assert.ok(parseFloat(element.nodes.find((node) => node.tagName === 'span').style.left) > 200);
+  zoomOut.onclick();
+  assert.ok(element.nodes.some((node) => node.src?.includes('/16/')));
 });
