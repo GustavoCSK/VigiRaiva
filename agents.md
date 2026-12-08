@@ -12,6 +12,22 @@
 - Preservar alterações do usuário e registrar requisitos ainda indefinidos sem inventar respostas.
 - Manter credenciais, SQLite de execução, imagens reais e logs fora do Git.
 
+## Skills do repositório
+
+As skills ficam em `skills/`. Abra o `SKILL.md` indicado antes de iniciar a tarefa e consulte os arquivos auxiliares da própria pasta quando necessário. Se a tarefa for delegada, indique a skill, os arquivos sob responsabilidade do agente, os critérios de aceite e as verificações esperadas. O responsável pela integração revisa o diff, consolida os resultados e registra o commit de cada marco.
+
+| Skill | Quando e como usar no VigiRaiva | Origem |
+| --- | --- | --- |
+| [git-commit](skills/git-commit/SKILL.md) | Ao fechar um marco. Revise o diff e o índice, selecione apenas os arquivos do marco, use Conventional Commits e confira o commit e a árvore de trabalho. | [GitHub Awesome Copilot](https://github.com/github/awesome-copilot) |
+| [ponytail](skills/ponytail/SKILL.md) | Em correções e refatorações. Reutilize os componentes existentes e faça a menor alteração que entregue o comportamento completo, incluindo validação e tratamento de erros. | [Ponytail](https://github.com/dietrichgebert/ponytail) |
+| [ci-cd-and-automation](skills/ci-cd-and-automation/SKILL.md) | Ao alterar o GitHub Actions, os testes automatizados ou a entrega. Parta de `.github/workflows/ci.yml` e preserve as verificações reais de PHP, Node e HTTP. | [Agent Skills](https://github.com/addyosmani/agent-skills) |
+| [security-audit](skills/security-audit/SKILL.md) | Em revisão defensiva de autenticação, permissões, uploads ou dados pessoais. Use a adaptação local para rastrear os controles no código, registrar achados e verificar correções com dados sintéticos. | [Cloudflare Security Audit Skill](https://github.com/cloudflare/security-audit-skill) |
+| [modern-web-guidance](skills/modern-web-guidance/SKILL.md) | Antes de mexer em HTML, CSS ou JavaScript no navegador. Consulte os guias para o recurso em questão, como controles de mapa, formulários ou navegação por teclado. Use a busca e a recuperação do CLI ou os guias locais quando estiver sem rede. | [Google Chrome](https://github.com/googlechrome/modern-web-guidance) |
+| [backend-patterns](skills/backend-patterns/SKILL.md) | Como referência para separação de responsabilidades, contratos de API e consultas. Os exemplos são para Node.js, Express e Next.js. Adapte apenas os princípios pertinentes ao MVC em PHP e ao SQLite do projeto. | [ECC](https://github.com/affaan-m/ECC) |
+| [frontend-design](skills/frontend-design/SKILL.md) | Para telas novas ou mudanças visuais. Use `canoinhas.atende.net-DESIGN.md` e `frontend/DESIGN.md` como referências do produto e confira legibilidade, foco e layout em telas estreitas e largas. | [Anthropic Skills](https://github.com/anthropics/skills/tree/main/skills/frontend-design) |
+
+As cópias podem ser lidas diretamente neste repositório. Para atualizá-las, compare com a fonte correspondente e revise o diff e os avisos de licença.
+
 ## Fonte e escopo
 
 O solicitante indicou spec.md como fonte após a ausência de prd.md. O arquivo contém requisitos funcionais e respostas numeradas às questões Q1–Q11. Esta entrega atualiza a especificação, define a estrutura de pastas e cria instruções de execução planejada. A implementação da aplicação é uma etapa posterior.
