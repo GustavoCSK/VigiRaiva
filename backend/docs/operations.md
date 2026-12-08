@@ -54,13 +54,82 @@ python3 -B backend/tests/http_smoke.py
 
 O roteador serve `frontend/index.html`, HTML sob `frontend/pages` e CSS, JS, MJS e imagens sob `frontend/assets`. `/api/*` entra em `backend/public/index.php`. Outros caminhos dão 404. Em produção, Apache/Nginx deve reproduzir a restrição e fornecer HTTPS. A aplicação não inclui configuração de produção.
 
-O arquivo SQLite e as fotos ficam em `backend/storage`, fora da raiz HTTP. O banco usa chaves estrangeiras e espera de bloqueio de 5 segundos. `migrate.php` é repetível. Para backup consistente, usar a API de backup do SQLite e copiar as imagens como conjunto. A restauração operacional ainda depende do ambiente de hospedagem.
+O arquivo SQLite e as fotos ficam em `backend/storage`, fora da raiz HTTP. O banco usa chaves estrangeiras e espera de bloqueio de 5 segundos. `migrate.php` é repetível. O procedimento de [backup e restauração](#backup-e-restauração) cobre os dois componentes.
 
 `reconcile-images.php` lista fotos cadastradas e ausentes, arquivos órfãos e temporários. `--quarantine-orphans` move órfãos e temporários para `backend/storage/tmp/quarantine` sem apagá-los. A submissão também executa essa reconciliação automaticamente antes de converter fotos, inclusive após interrupção entre o movimento do WebP e o commit SQLite. Ambas as operações compartilham o bloqueio exclusivo `backend/storage/locks/uploads.lock`, mantido até o fim da transação e das movimentações; assim, a quarentena não concorre com uma submissão ativa. Arquivos com caminho cadastrado em `fotos` nunca são movidos pela reconciliação; se faltarem, ela apenas os reporta. Uma nova tentativa com a mesma chave continua idempotente. O bloqueio cobre processos no mesmo armazenamento local e requer `flock` funcional no sistema de arquivos usado.
 
 O limitador de requisições usa a tabela SQLite `rate_limits` e `BEGIN IMMEDIATE` para reserva atômica entre processos. Padrões provisórios: 30 tentativas de login por IP e 10 por usuário em 15 minutos; 30 novos envios públicos e 120 tentativas totais por IP em uma hora. Os seis valores são configuráveis em `.env` (`LOGIN_IP_LIMIT`, `LOGIN_USER_LIMIT`, `LOGIN_WINDOW_SECONDS`, `PUBLIC_SUBMIT_IP_LIMIT`, `PUBLIC_ATTEMPT_IP_LIMIT`, `PUBLIC_SUBMIT_WINDOW_SECONDS`). Uma janela excedida devolve HTTP 429, código `RATE_LIMITED` e `Retry-After` em segundos; a próxima janela libera automaticamente. Login conta tentativas bem e malsucedidas, sem bloqueio permanente. Repetição de `Idempotency-Key` já gravada não consome cota de novo envio, mas consome a cota de tentativas totais. Identidade de origem usa apenas `REMOTE_ADDR`; `X-Forwarded-For` é ignorado, inclusive se enviado pelo cliente. Em implantação com proxy, preservar um endereço real confiável requer configuração explícita do servidor/proxy antes de alterar essa política. O banco guarda somente hashes SHA-256 de identificadores de cota, nunca senha ou CPF. Compartilhamento de IP por NAT pode atingir a cota; município deve homologar os padrões e monitorar respostas 429.
 
 O PDF verifica primeiro `COUNT(*)` de ocorrências e fotos usando os filtros, antes de carregar os registros. Para fotos selecionadas, lê apenas caminhos e metadados de arquivo (`filesize` e dimensões), rejeitando o volume antes de decodificar imagens ou buscar todas as ocorrências. Padrões provisórios configuráveis: `REPORT_MAX_OCCURRENCES=500`, `REPORT_MAX_PHOTOS=50`, `REPORT_MAX_PHOTO_BYTES=16777216` (16 MiB de WebP) e `REPORT_MAX_PHOTO_PIXELS=8000000` (soma das dimensões). Excesso retorna 422 `REPORT_TOO_LARGE` com instrução para refinar filtros, sem truncar o PDF. O volume de JPEG convertido pode diferir do WebP; os tetos controlam a entrada, não garantem tamanho exato do PDF. Em teste sintético no limite de 500 ocorrências, 50 fotos de 400×400 e 8 milhões de pixels, `backend/tests/report_benchmark.php` mediu 0,101 s, pico de 18.874.368 bytes de memória e PDF de 876.901 bytes no PHP local; imagens planas pequenas não representam o pior caso de fotos reais.
+
+## Backup e restauração
+
+Suspenda o tráfego e as demais operações que escrevem no banco ou nas fotos, inclusive migrações e reconciliação, e aguarde as requisições em curso. Mantenha essa pausa até copiar o banco e as fotos, pois o backup do SQLite sozinho não coordena as gravações de arquivos WebP.
+
+Execute a partir da raiz da instalação, em uma área com acesso restrito. Os exemplos assumem o `DB_PATH` padrão. Passe o caminho efetivo como primeiro argumento se a instalação usar outro banco. A versão atual grava as fotos em `backend/storage/uploads/ocorrencias`; a variável `UPLOAD_DIR` do exemplo de configuração ainda não é lida pela aplicação. Escolha um diretório de destino novo para cada backup.
+
+```bash
+python3 - backend/storage/database/vigiraiva.sqlite /caminho/privado/backup-vigiraiva <<'PY'
+from contextlib import closing
+from pathlib import Path
+from shutil import copytree
+import sqlite3
+import sys
+
+database = Path(sys.argv[1]).resolve(strict=True)
+backup = Path(sys.argv[2])
+storage = Path("backend")
+photos = storage / "storage/uploads/ocorrencias"
+with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as source:
+    for (relative_path,) in source.execute("SELECT caminho FROM fotos"):
+        if not (storage / relative_path).is_file():
+            raise SystemExit(f"Foto cadastrada ausente: {relative_path}")
+    backup.mkdir(mode=0o700)
+    with closing(sqlite3.connect(backup / "vigiraiva.sqlite")) as target:
+        source.backup(target)
+
+if photos.exists():
+    copytree(photos, backup / "ocorrencias")
+else:
+    (backup / "ocorrencias").mkdir()
+PY
+```
+
+Se houver uma foto cadastrada ausente, investigue a instalação de origem. Em caso de falha na cópia, use um novo diretório para repetir o backup e mantenha a cópia parcial fora da rotina de restauração.
+
+Em uma instalação isolada da mesma versão, defina `RESTORE_ROOT` para a raiz dessa instalação e `BACKUP_DIR` para o diretório recém-criado. Com o servidor parado e os caminhos de banco e fotos ainda vazios, copie o conjunto. Preserve a instância anterior para poder voltar a ela.
+
+```bash
+cd "$RESTORE_ROOT"
+mkdir -p backend/storage/database backend/storage/uploads
+test ! -e backend/storage/database/vigiraiva.sqlite &&
+    test ! -e backend/storage/database/vigiraiva.sqlite-wal &&
+    test ! -e backend/storage/database/vigiraiva.sqlite-shm &&
+    test ! -e backend/storage/uploads/ocorrencias &&
+    cp "$BACKUP_DIR/vigiraiva.sqlite" backend/storage/database/ &&
+    cp -R "$BACKUP_DIR/ocorrencias" backend/storage/uploads/
+```
+
+Verifique a integridade do SQLite e os vínculos entre registros, depois compare as fotos cadastradas com os arquivos restaurados:
+
+```bash
+python3 - backend/storage/database/vigiraiva.sqlite <<'PY'
+from contextlib import closing
+from pathlib import Path
+import sqlite3
+import sys
+
+database = Path(sys.argv[1]).resolve(strict=True)
+with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
+    if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+        raise SystemExit("A verificação de integridade do SQLite falhou.")
+    if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise SystemExit("Foram encontrados vínculos inválidos no SQLite.")
+PY
+DB_PATH=storage/database/vigiraiva.sqlite php backend/bin/reconcile-images.php
+```
+
+Prossiga após os dois comandos retornarem sucesso e a reconciliação reportar listas vazias. Confira, em uma instância isolada, o login, a abertura de uma ocorrência com foto e o download da imagem. A restauração operacional do CA20 ainda depende de um ensaio na hospedagem escolhida.
 
 ## Decisões técnicas propostas
 
