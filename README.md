@@ -70,7 +70,7 @@ O teste HTTP usa banco e imagens sintéticos isolados. Para demais verificaçõe
 
 ## Dados e limites
 
-O arquivo `backend/.env` controla caminhos e cotas locais; a versão de exemplo documenta as opções. SQLite, fotos, credenciais e logs de execução ficam fora do Git. Fotos aceitas são JPEG, PNG, GIF e WebP, convertidas para WebP em `backend/storage/uploads/ocorrencias`. Cada arquivo usa o ID imutável da ocorrência e o número da imagem, por exemplo `042-1.webp`; o SQLite guarda somente o caminho relativo e as chaves de associação. Até cinco fotos são aceitas por ocorrência. HEIC não está implementado.
+O arquivo `backend/.env` configura o caminho do SQLite e as cotas locais. SQLite, fotos, credenciais e logs de execução ficam fora do Git. Fotos aceitas são JPEG, PNG, GIF e WebP, convertidas para WebP e armazenadas no diretório fixo `backend/storage/uploads/ocorrencias`. Cada arquivo usa o ID imutável da ocorrência e o número da imagem, por exemplo `042-1.webp`; o SQLite guarda somente o caminho relativo e as chaves de associação. Até cinco fotos são aceitas por ocorrência. HEIC não está implementado.
 
 Os limites de login/envio e de exportação PDF são provisórios e configuráveis. O município deve definir a política final de cotas e filtros, validar a taxonomia, os limites geográficos, a identidade visual e os direitos dos dados CigaGEO.
 

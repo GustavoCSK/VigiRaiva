@@ -66,7 +66,7 @@ O PDF verifica primeiro `COUNT(*)` de ocorrências e fotos usando os filtros, an
 
 Suspenda o tráfego e as demais operações que escrevem no banco ou nas fotos, inclusive migrações e reconciliação, e aguarde as requisições em curso. Mantenha essa pausa até copiar o banco e as fotos, pois o backup do SQLite sozinho não coordena as gravações de arquivos WebP.
 
-Execute a partir da raiz da instalação, em uma área com acesso restrito. Os exemplos assumem o `DB_PATH` padrão. Passe o caminho efetivo como primeiro argumento se a instalação usar outro banco. A versão atual grava as fotos em `backend/storage/uploads/ocorrencias`; a variável `UPLOAD_DIR` do exemplo de configuração ainda não é lida pela aplicação. Escolha um diretório de destino novo para cada backup.
+Execute a partir da raiz da instalação, em uma área com acesso restrito. Os exemplos assumem o `DB_PATH` padrão. Passe o caminho efetivo como primeiro argumento se a instalação usar outro banco. O diretório das fotos é fixo em `backend/storage/uploads/ocorrencias`. Escolha um diretório de destino novo para cada backup.
 
 ```bash
 python3 - backend/storage/database/vigiraiva.sqlite /caminho/privado/backup-vigiraiva <<'PY'
