@@ -1,194 +1,100 @@
-const center = { latitude: -26.177, longitude: -50.394 };
-const defaultZoom = 12;
-const maxZoom = 19;
-const minZoom = 5;
-const tileSize = 256;
-function project(latitude, longitude, zoom) {
-  const n = 2 ** zoom;
-  const sin = Math.sin((latitude * Math.PI) / 180);
-  return {
-    x: ((longitude + 180) / 360) * n * tileSize,
-    y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * n * tileSize,
-  };
+const leaflet = typeof window === 'undefined'
+  ? null
+  : await import('../vendor/leaflet/leaflet.js').then(() => window.L.noConflict());
+
+const center = [-26.177, -50.394];
+const defaultZoom = 13;
+const tiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const credit = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+
+function coordinates({ latitude, longitude }) {
+  return [Number(latitude), Number(longitude)];
 }
-function unproject(x, y, zoom) {
-  const n = 2 ** zoom;
-  return {
-    latitude:
-      (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / (n * tileSize)))) * 180) /
-      Math.PI,
-    longitude: (x / (n * tileSize)) * 360 - 180,
-  };
-}
-function viewFor(points, width, height, padding = 48) {
-  const valid = points.filter((point) =>
-    Number.isFinite(Number(point.latitude)) &&
-    Number.isFinite(Number(point.longitude)) &&
-    point.latitude !== '' && point.longitude !== ''
-  );
-  if (!valid.length) return { ...center, zoom: defaultZoom };
-  for (let zoom = defaultZoom; zoom >= minZoom; zoom--) {
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const point of valid) {
-      const p = project(Number(point.latitude), Number(point.longitude), zoom);
-      minX = Math.min(minX, p.x);
-      maxX = Math.max(maxX, p.x);
-      minY = Math.min(minY, p.y);
-      maxY = Math.max(maxY, p.y);
+
+/** Keep controls, markers and boundaries on the same interactive map. */
+export function makeMap(element, { onPick, points = [] } = {}, L = leaflet) {
+  const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const map = L.map(element, {
+    center,
+    zoom: defaultZoom,
+    minZoom: 5,
+    maxZoom: 19,
+    zoomControl: false,
+    zoomAnimation: !reduceMotion,
+    inertia: !reduceMotion,
+    worldCopyJump: true,
+    // A double click on the report map must not select a point twice and zoom.
+    doubleClickZoom: !onPick,
+  });
+  L.control.zoom({ zoomInTitle: 'Aproximar mapa', zoomOutTitle: 'Afastar mapa' }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  L.tileLayer(tiles, {
+    attribution: credit,
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    keepBuffer: 1,
+  }).addTo(map);
+
+  const territoryLayer = L.featureGroup().addTo(map);
+  const pointsLayer = L.layerGroup().addTo(map);
+  let navigated = false;
+  map.on('dragstart zoomstart', () => { navigated = true; });
+  if (onPick) {
+    map.on('click', ({ latlng }) => {
+      const { lat, lng } = latlng.wrap();
+      onPick({ latitude: lat, longitude: lng });
+    });
+  }
+
+  function setPoints(next, { keepView = false } = {}) {
+    points = next.filter((point) =>
+      point.latitude != null && point.latitude !== '' &&
+      point.longitude != null && point.longitude !== '' &&
+      coordinates(point).every(Number.isFinite)
+    );
+    pointsLayer.clearLayers();
+    for (const point of points) {
+      const size = point.heat ? 68 : 22;
+      const icon = L.divIcon({
+        className: point.heat ? 'heat-point' : 'map-pin',
+        iconSize: [size, size],
+      });
+      L.marker(coordinates(point), {
+        icon, keyboard: false, interactive: false, title: point.title || 'Ponto no mapa',
+      }).addTo(pointsLayer);
     }
-    if ((maxX - minX <= width - padding * 2 && maxY - minY <= height - padding * 2) || zoom === minZoom) {
-      return { ...unproject((minX + maxX) / 2, (minY + maxY) / 2, zoom), zoom };
+    if (keepView) return;
+    const bounds = points.length ? L.latLngBounds(points.map(coordinates)) : territoryLayer.getBounds();
+    if (bounds.isValid()) map.fitBounds(bounds, { padding: [28, 28], maxZoom: onPick ? 16 : defaultZoom, animate: false });
+  }
+
+  function setTerritory(territory) {
+    territoryLayer.clearLayers();
+    if (territory?.limite?.geometry) {
+      L.geoJSON(territory.limite.geometry, {
+        interactive: false,
+        style: { className: 'municipal-boundary' },
+      }).addTo(territoryLayer);
+    }
+    for (const bairro of territory?.bairros || []) {
+      if (!bairro.geometry) continue;
+      L.geoJSON(bairro.geometry, {
+        interactive: false,
+        style: { className: 'neighborhood-boundary' },
+      }).addTo(territoryLayer);
+    }
+    if (!navigated && !onPick && !points.length && territoryLayer.getBounds().isValid()) {
+      map.fitBounds(territoryLayer.getBounds(), { padding: [20, 20], maxZoom: defaultZoom, animate: false });
     }
   }
-}
-function boundsFor(feature) {
-  const bounds = { minLat: Infinity, maxLat: -Infinity, minLon: Infinity, maxLon: -Infinity };
-  const visit = (coordinates) => {
-    if (!Array.isArray(coordinates)) return;
-    if (typeof coordinates[0] === 'number') {
-      const [lon, lat] = coordinates;
-      bounds.minLat = Math.min(bounds.minLat, lat);
-      bounds.maxLat = Math.max(bounds.maxLat, lat);
-      bounds.minLon = Math.min(bounds.minLon, lon);
-      bounds.maxLon = Math.max(bounds.maxLon, lon);
-    } else for (const part of coordinates) visit(part);
-  };
-  visit(feature?.geometry?.coordinates);
-  if (!Number.isFinite(bounds.minLat)) return [];
-  return [
-    { latitude: bounds.minLat, longitude: bounds.minLon },
-    { latitude: bounds.maxLat, longitude: bounds.maxLon },
-  ];
-}
-function pathFor(feature, zoom, left, top) {
-  const geometry = feature?.geometry;
-  if (!geometry || !['Polygon', 'MultiPolygon'].includes(geometry.type)) return '';
-  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
-  return polygons.flatMap((polygon) => polygon.map((ring) => {
-    const points = ring.map(([lon, lat]) => {
-      const p = project(lat, lon, zoom);
-      return `${Math.round((p.x - left) * 10) / 10} ${Math.round((p.y - top) * 10) / 10}`;
-    });
-    return points.length ? `M${points.join('L')}Z` : '';
-  })).join('');
-}
-/** Draw the base map, municipal geometry and points in the same projection. */
-export function makeMap(element, { onPick, points = [] } = {}) {
-  let territory;
-  let manualView;
-  let currentView;
-  const layer = document.createElement('div');
-  const controls = document.createElement('div');
-  controls.className = 'map-zoom';
-  controls.onclick = (event) => event.stopPropagation();
-  const zoomButtons = [[1, '+', 'Aproximar mapa'], [-1, '−', 'Afastar mapa']].map(([step, symbol, label]) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = symbol;
-    button.setAttribute('aria-label', label);
-    button.onclick = () => {
-      const zoom = currentView.zoom + step;
-      if (zoom >= minZoom && zoom <= maxZoom) {
-        manualView = { ...currentView, zoom };
-        paint();
-      }
-    };
-    controls.append(button);
-    return button;
-  });
-  const credit = document.createElement('a');
-  credit.className = 'map-osm-credit';
-  credit.href = 'https://www.openstreetmap.org/copyright';
-  credit.textContent = '© OpenStreetMap';
-  credit.onclick = (event) => event.stopPropagation();
-  element.replaceChildren(layer, controls, credit);
 
-  const paint = () => {
-    const width = element.clientWidth,
-      height = element.clientHeight;
-    if (!width || !height) return;
-    const view = manualView ?? viewFor(points.length ? points : boundsFor(territory?.limite), width, height, points.length ? 48 : 20);
-    currentView = view;
-    const zoom = view.zoom;
-    zoomButtons[0].setAttribute('aria-disabled', String(zoom === maxZoom));
-    zoomButtons[1].setAttribute('aria-disabled', String(zoom === minZoom));
-    const origin = project(view.latitude, view.longitude, zoom);
-    const left = origin.x - width / 2,
-      top = origin.y - height / 2;
-    const features = [];
-    const firstX = Math.floor(left / tileSize), firstY = Math.floor(top / tileSize);
-    const tileCount = 2 ** zoom;
-    for (let x = firstX; x * tileSize < left + width; x++) {
-      for (let y = firstY; y * tileSize < top + height; y++) {
-        if (y < 0 || y >= tileCount) continue;
-        const tileX = ((x % tileCount) + tileCount) % tileCount;
-        const img = document.createElement('img');
-        img.alt = '';
-        img.loading = 'lazy';
-        // OSM requires the site origin. The browser honours the tile cache headers.
-        img.referrerPolicy = 'strict-origin-when-cross-origin';
-        img.style.left = `${x * tileSize - left}px`;
-        img.style.top = `${y * tileSize - top}px`;
-        img.src = `https://tile.openstreetmap.org/${zoom}/${tileX}/${y}.png`;
-        features.push(img);
-      }
-    }
-    if (territory) {
-      const overlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      overlay.setAttribute('class', 'map-overlay');
-      overlay.setAttribute('viewBox', `0 0 ${width} ${height}`);
-      overlay.setAttribute('aria-hidden', 'true');
-      for (const [feature, className] of [
-        [territory.limite, 'municipal-boundary'],
-        ...(territory.bairros || []).map((bairro) => [bairro, 'neighborhood-boundary']),
-      ]) {
-        const path = pathFor(feature, zoom, left, top);
-        if (!path) continue;
-        const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        shape.setAttribute('d', path);
-        shape.setAttribute('class', className);
-        shape.setAttribute('fill-rule', 'evenodd');
-        overlay.append(shape);
-      }
-      features.push(overlay);
-    }
-    for (const point of points) {
-      const p = project(Number(point.latitude), Number(point.longitude), zoom);
-      const marker = document.createElement("span");
-      marker.className = point.heat ? "heat-point" : "map-pin";
-      marker.style.left = `${p.x - left}px`;
-      marker.style.top = `${p.y - top}px`;
-      marker.title = point.title || "Ponto no mapa";
-      features.push(marker);
-    }
-    layer.replaceChildren(...features);
-    if (onPick)
-      element.onclick = (event) => {
-        const rect = element.getBoundingClientRect();
-        onPick(
-          unproject(
-            left + event.clientX - rect.left - element.clientLeft,
-            top + event.clientY - rect.top - element.clientTop,
-            zoom,
-          ),
-        );
-      };
-  };
-  paint();
+  setPoints(points);
   return {
-    setPoints(next, { keepView = false } = {}) {
-      manualView = keepView ? currentView : undefined;
-      points = next;
-      paint();
-    },
-    setTerritory(next) {
-      territory = next;
-      paint();
-    },
+    setPoints,
+    setTerritory,
     setView(point, zoom = 16) {
-      manualView = { ...point, zoom: Math.max(minZoom, Math.min(maxZoom, zoom)) };
-      paint();
+      navigated = true;
+      map.setView(coordinates(point), zoom, { animate: false });
     },
-    refresh: paint,
+    refresh() { map.invalidateSize(); },
   };
 }
