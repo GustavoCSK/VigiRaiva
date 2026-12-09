@@ -16,6 +16,7 @@ import { alertsView } from "./alerts.mjs";
 import { statusView } from "./status.mjs";
 import { accountView, usersView } from "./accounts.mjs";
 import { animalsView } from "./animals.mjs";
+import { barChart, monthLabel, clearChart } from "./charts.mjs";
 
 let territoryPromise;
 const getTerritory = () => (territoryPromise ||= request('/api/territorio'));
@@ -162,32 +163,44 @@ function loginView(app, header, footer) {
   };
 }
 async function dashboard(app, header, footer, user, page) {
-  const month = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "America/Sao_Paulo",
-    year: "numeric",
-    month: "2-digit",
-  }).format(new Date());
+  const now = new Date();
+  const tz = "America/Sao_Paulo";
+  const monthNow = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: tz, year: "numeric", month: "2-digit",
+  }).format(now);
   shell(
     app,
     header,
     footer,
     page,
     title("Painel mensal") +
-      `<form class="panel" id="month-form"><label>Mês <input type="month" name="mes" value="${month}"></label><button class="secondary">Atualizar</button></form><div id="metrics" aria-live="polite">Carregando indicadores…</div>`,
+      `<form class="panel" id="month-form"><label>Mês <input type="month" name="mes" value="${monthNow}"></label><button class="secondary">Atualizar</button></form>
+      <div id="metrics" aria-live="polite">Carregando indicadores…</div>
+      <section class="panel"><h2>Evolução mensal (últimos 6 meses)</h2><div id="chart-monthly" class="chart-wrap">Carregando gráfico…</div></section>
+      <section class="panel"><h2>Ocorrências por tipo (mês selecionado)</h2><div id="chart-tipo" class="chart-wrap">Carregando gráfico…</div></section>
+      <section class="panel"><h2>Ocorrências por porte (mês selecionado)</h2><div id="chart-porte" class="chart-wrap">Carregando gráfico…</div></section>
+      <section class="panel"><h2>Ocorrências por status (mês selecionado)</h2><div id="chart-status" class="chart-wrap">Carregando gráfico…</div></section>
+      <p class="chart-meta" id="chart-meta"></p>`,
     user,
   );
-  const load = async () => {
+
+  const monthInput = document.querySelector("[name=mes]");
+  const metricsNode = document.querySelector("#metrics");
+  const chartMeta = document.querySelector("#chart-meta");
+
+  async function load() {
+    const mes = monthInput.value;
     try {
-      const data = await request(
-        "/api/indicadores?mes=" +
-          encodeURIComponent(document.querySelector("[name=mes]").value),
-      );
-      document.querySelector("#metrics").innerHTML = `<div class="stats">${[
+      const [data, occurrences] = await Promise.all([
+        request(`/api/indicadores?mes=${encodeURIComponent(mes)}`),
+        fetchAllOccurrences({ mes }),
+      ]);
+      metricsNode.innerHTML = `<div class="stats">${[
         ["total", "Total"],
         ["ataques", "Ataques"],
         ["mordeduras", "Mordeduras"],
-        ["avistamentos", "Avistamentos"],
         ["outros_contatos", "Outros contatos"],
+        ["avistamentos", "Avistamentos"],
         ["nao_lidas", "Não lidas (todos os meses)"],
       ]
         .map(
@@ -195,15 +208,148 @@ async function dashboard(app, header, footer, user, page) {
             `<div class="stat"><span>${label}</span><strong>${Number(data[key]) || 0}</strong>${key === "nao_lidas" ? `<a href="${base}ocorrencias.html?lida=0">Ver registros</a>` : ""}</div>`,
         )
         .join("")}</div>`;
+
+      const series = await fetchMonthlySeries(mes, 6);
+      const monthlyData = series.map((s) => ({
+        label: monthLabel(s.mes),
+        value: s.total,
+        color: CHART_COLORS.total,
+      }));
+      const monthlyWrap = document.querySelector("#chart-monthly");
+      clearChart(monthlyWrap);
+      barChart(monthlyWrap, {
+        width: monthlyWrap.clientWidth || 560,
+        height: 240,
+        data: monthlyData,
+        title: "Total de ocorrências por mês",
+        yLabel: "Ocorrências",
+      });
+
+      const tipoData = [
+        { label: "Mordeduras", value: data.mordeduras, color: "#a52e31" },
+        { label: "Avistamentos", value: data.avistamentos, color: "#4F4F50" },
+        { label: "Outros ataques", value: data.outros_contatos, color: "#4D7093" },
+      ].filter((d) => d.value > 0);
+      const tipoWrap = document.querySelector("#chart-tipo");
+      clearChart(tipoWrap);
+      if (tipoData.length) {
+        barChart(tipoWrap, {
+          width: tipoWrap.clientWidth || 560,
+          height: 240,
+          data: tipoData,
+          title: "Ocorrências por tipo de contato",
+          yLabel: "Ocorrências",
+        });
+      } else {
+        tipoWrap.insertAdjacentHTML("beforeend", '<p class="empty">Sem ocorrências neste mês.</p>');
+      }
+
+      const porteData = breakdownBy(occurrences, "porte", [
+        ["pequeno", "Pequeno"],
+        ["medio", "Médio"],
+        ["grande", "Grande"],
+      ]);
+      const porteWrap = document.querySelector("#chart-porte");
+      clearChart(porteWrap);
+      if (porteData.length) {
+        barChart(porteWrap, {
+          width: porteWrap.clientWidth || 560,
+          height: 240,
+          data: porteData,
+          title: "Ocorrências por porte do cão",
+          yLabel: "Ocorrências",
+        });
+      } else {
+        porteWrap.insertAdjacentHTML("beforeend", '<p class="empty">Sem dados de porte neste mês.</p>');
+      }
+
+      const statusData = breakdownBy(occurrences, "status_nome", []);
+      const statusWrap = document.querySelector("#chart-status");
+      clearChart(statusWrap);
+      if (statusData.length) {
+        barChart(statusWrap, {
+          width: statusWrap.clientWidth || 560,
+          height: 240,
+          data: statusData,
+          title: "Ocorrências por status",
+          yLabel: "Ocorrências",
+        });
+      } else {
+        statusWrap.insertAdjacentHTML("beforeend", '<p class="empty">Sem dados de status neste mês.</p>');
+      }
+
+      chartMeta.textContent = `Período: ${monthLabel(mes)} · Fuso: ${tz} · Dados: ${occurrences.length} ocorrência(s) do mês.`;
     } catch (error) {
-      document.querySelector("#metrics").textContent = error.message;
+      metricsNode.textContent = error.message;
+      document.querySelector("#chart-monthly").textContent = error.message;
     }
-  };
+  }
+
   document.querySelector("#month-form").onsubmit = (e) => {
     e.preventDefault();
     load();
   };
   await load();
+}
+
+const CHART_COLORS = {
+  total: "#4D7093",
+  ataques: "#a52e31",
+  avistamentos: "#4F4F50",
+  pequeno: "#4D7093",
+  medio: "#7FA3C2",
+  grande: "#a52e31",
+};
+
+async function fetchAllOccurrences({ mes }) {
+  const params = new URLSearchParams({ inicio: `${mes}-01`, fim: `${mes}-31`, limite: "100" });
+  let all = [];
+  let page = 1;
+  while (true) {
+    params.set("pagina", String(page));
+    const data = await request("/api/ocorrencias?" + params);
+    all.push(...(data.items || []));
+    if (!data.items || data.items.length < Number(data.limite || 100)) break;
+    page++;
+    if (page > 50) break;
+  }
+  return all;
+}
+
+async function fetchMonthlySeries(mesRef, count) {
+  const [y, m] = mesRef.split("-").map(Number);
+  const results = [];
+  let cy = y, cm = m;
+  for (let i = 0; i < count; i++) {
+    const ym = String(cy).padStart(4, "0") + "-" + String(cm).padStart(2, "0");
+    try {
+      const data = await request(`/api/indicadores?mes=${encodeURIComponent(ym)}`);
+      results.push({ mes: ym, total: Number(data.total) || 0 });
+    } catch {
+      results.push({ mes: ym, total: 0 });
+    }
+    if (cm === 1) { cm = 12; cy--; } else { cm--; }
+  }
+  return results.reverse();
+}
+
+function breakdownBy(items, field, presets) {
+  const counts = {};
+  for (const it of items) {
+    const v = it[field] || "Não informado";
+    counts[v] = (counts[v] || 0) + 1;
+  }
+  const data = [];
+  if (presets.length) {
+    for (const [key, label] of presets) {
+      if (counts[key] > 0) data.push({ label, value: counts[key], color: CHART_COLORS[key] });
+    }
+  } else {
+    for (const [label, value] of Object.entries(counts)) {
+      data.push({ label, value });
+    }
+  }
+  return data.sort((a, b) => b.value - a.value);
 }
 async function occurrences(app, header, footer, user, page) {
   const territory = await getTerritory().catch(() => null);

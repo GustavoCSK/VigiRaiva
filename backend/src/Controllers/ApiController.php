@@ -164,7 +164,7 @@ final class ApiController
             return;
         }
         if ($method === 'GET' && $path === '/api/indicadores') {
-            $this->json($this->analytics->indicators($_GET['mes'] ?? null));
+            $this->json($this->analytics->indicators($_GET['mes'] ?? null, $_GET['serie'] ?? null));
             return;
         }
         if ($method === 'GET' && $path === '/api/mapa-calor') {

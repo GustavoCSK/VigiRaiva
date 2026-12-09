@@ -11,8 +11,14 @@ final class AnalyticsService
     {
     }
 
-    public function indicators(?string $month): array
+    public function indicators(?string $month, ?string $serie = null): array
     {
+        if ($serie !== null) {
+            if (!preg_match('/^(12|6|3|24)$/', $serie)) {
+                throw new ApiError(422, 'VALIDATION_ERROR', 'Série inválida', ['serie' => 'Use 3, 6, 12 ou 24']);
+            }
+            return $this->monthlySeries((int) $serie);
+        }
         $month ??= (new \DateTimeImmutable('now', new \DateTimeZone('America/Sao_Paulo')))->format('Y-m');
         if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Mês inválido');
@@ -29,6 +35,65 @@ final class AnalyticsService
         }
         $result['nao_lidas'] = (int) $this->db->query('SELECT COUNT(*) FROM ocorrencias WHERE primeira_leitura_em IS NULL')->fetchColumn();
         return $result;
+    }
+
+    private function monthlySeries(int $months): array
+    {
+        $zone = new \DateTimeZone('America/Sao_Paulo');
+        $utc = new \DateTimeZone('UTC');
+        $now = new \DateTimeImmutable('now', $zone);
+
+        $registered = [];
+        $attacks = [];
+        $sightings = [];
+        $stmt = $this->db->prepare('SELECT protocolo, categoria, enviada_em FROM ocorrencias');
+        $stmt->execute();
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $occ) {
+            $mes = (new \DateTimeImmutable($occ['enviada_em'], $utc))->setTimezone($zone)->format('Y-m');
+            if (!isset($registered[$mes])) {
+                $registered[$mes] = 0;
+                $attacks[$mes] = 0;
+                $sightings[$mes] = 0;
+            }
+            $registered[$mes]++;
+            if ($occ['categoria'] === 'ataque') {
+                $attacks[$mes]++;
+            } elseif ($occ['categoria'] === 'avistamento') {
+                $sightings[$mes]++;
+            }
+        }
+
+        $closed = [];
+        $seen = [];
+        $stmt = $this->db->prepare('SELECT se.data, o.protocolo FROM status_eventos se JOIN ocorrencias o ON o.id = se.ocorrencia_id WHERE se.categoria_nova = ? ORDER BY se.id');
+        $stmt->execute(['fechado']);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $c) {
+            $mes = (new \DateTimeImmutable($c['data'], $utc))->setTimezone($zone)->format('Y-m');
+            $key = $c['protocolo'] . '|' . $mes;
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            if (!isset($closed[$mes])) {
+                $closed[$mes] = 0;
+            }
+            $closed[$mes]++;
+        }
+
+        $series = [];
+        $cursor = $now;
+        for ($i = $months - 1; $i >= 0; $i--) {
+            $mes = $cursor->format('Y-m');
+            $series[] = [
+                'mes' => $mes,
+                'registradas' => (int) ($registered[$mes] ?? 0),
+                'ataques' => (int) ($attacks[$mes] ?? 0),
+                'avistamentos' => (int) ($sightings[$mes] ?? 0),
+                'fechadas' => (int) ($closed[$mes] ?? 0),
+            ];
+            $cursor = $cursor->modify('-1 month');
+        }
+        return ['serie' => $series, 'total_meses' => $months];
     }
 
     public function map(array $query): array
