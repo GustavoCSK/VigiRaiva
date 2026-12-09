@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace VigiRaiva\Services;
 
 use PDO;
+use VigiRaiva\Services\AlertService;
 use VigiRaiva\Support\ApiError;
 use VigiRaiva\Support\Boundary;
 use VigiRaiva\Support\Territory;
@@ -89,6 +90,9 @@ final class OccurrenceService
                 $this->db->prepare('INSERT INTO fotos (ocorrencia_id,sequencia,caminho) VALUES (?,?,?)')->execute([$id, $sequence, $relative]);
             }
             $result = ['id' => $id, 'protocolo' => $protocol];
+            if ($data['categoria'] === 'ataque') {
+                (new AlertService($this->db))->ensureForOccurrence($id);
+            }
             $this->db->prepare('INSERT INTO idempotencia (chave,digest,ocorrencia_id,resultado) VALUES (?,?,?,?)')->execute([$key, $digest, $id, json_encode($result)]);
             $this->db->commit();
             return ['status' => 201] + $result;

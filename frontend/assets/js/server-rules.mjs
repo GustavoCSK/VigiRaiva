@@ -41,3 +41,11 @@ export function reportRequest(filters, campos, options) {
     incluir_dados_pessoais: !!options.incluir_dados_pessoais,
   };
 }
+
+/** Mirrors the server's eligibility check; the API remains the authority. */
+export function canForwardContact(occurrence) {
+  return occurrence?.categoria === "ataque" &&
+    [occurrence.nome, occurrence.telefone, occurrence.cpf].some(
+      (value) => typeof value === "string" && value.trim() !== "",
+    );
+}

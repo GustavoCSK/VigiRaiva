@@ -12,7 +12,7 @@ final class ReportService
         $this->backendRoot ??= dirname(__DIR__, 2);
     }
 
-    public function generate(array $request): string
+    public function generate(array $request, ?int $user = null): string
     {
         $filters = $request['filtros'] ?? [];
         if (!is_array($filters)) {
@@ -65,6 +65,11 @@ final class ReportService
             $stmt = $this->db->prepare('SELECT o.*,a.codigo animal_codigo' . $from . ' ORDER BY o.id');
             $stmt->execute($filter['params']);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if ($user !== null) {
+                $withPersonal = ($request['incluir_dados_pessoais'] ?? false) === true;
+                $this->db->prepare('INSERT INTO exportacoes (autor_id,data,incluir_dados_pessoais,total_ocorrencias,filtros_sha256) VALUES (?,?,?,?,?)')
+                    ->execute([$user, gmdate('Y-m-d\TH:i:s\Z'), $withPersonal ? 1 : 0, count($rows), hash('sha256', json_encode($filters, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR))]);
+            }
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
@@ -178,9 +183,9 @@ final class ReportService
         return $path;
     }
 
-    public function send(array $request): void
+    public function send(array $request, int $user): void
     {
-        $pdf = $this->generate($request);
+        $pdf = $this->generate($request, $user);
         header('Content-Type: application/pdf');
         header('Content-Disposition: attachment; filename="vigiraiva-relatorio.pdf"');
         header('Content-Length: ' . strlen($pdf));

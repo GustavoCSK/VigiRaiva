@@ -1,43 +1,23 @@
-import { request, session, login, logout } from "./api.mjs";
-import { filtersFromForm, reportRequest } from "./server-rules.mjs";
+import { request, session, login } from "./api.mjs";
+import { canForwardContact, filtersFromForm, reportRequest } from "./server-rules.mjs";
 import { makeMap } from "./map.mjs";
+import {
+  alertView,
+  base,
+  date,
+  esc,
+  hasPermission,
+  known,
+  opts,
+  shell,
+  title,
+} from "./server-ui.mjs";
+import { alertsView } from "./alerts.mjs";
+import { statusView } from "./status.mjs";
+import { accountView, usersView } from "./accounts.mjs";
 
-const base = "/pages/servidor/";
 let territoryPromise;
 const getTerritory = () => (territoryPromise ||= request('/api/territorio'));
-const pages = {
-  painel: "Painel",
-  ocorrencias: "Ocorrências",
-  animais: "Animais",
-  mapas: "Mapas",
-  relatorios: "Relatórios",
-};
-const esc = (value) =>
-  String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
-  );
-const date = (value) =>
-  value
-    ? new Intl.DateTimeFormat("pt-BR", {
-        timeZone: "America/Sao_Paulo",
-        dateStyle: "short",
-        timeStyle: "short",
-      }).format(new Date(value))
-    : "Não informado";
-const known = (value) =>
-  value === null || value === undefined
-    ? "Não informado"
-    : value === 1 || value === true
-      ? "Sim"
-      : value === 0 || value === false
-        ? "Não"
-        : String(value);
-const opts = (name, label, options, value = "") =>
-  `<label>${label}<select name="${name}">${options.map(([v, t]) => `<option value="${esc(v)}" ${String(value) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
 const bairroOptions = (territory) => [
   ['', 'Todos'],
   ...(territory?.bairros || []).map((feature) => [feature.properties.id, feature.properties.nome]),
@@ -61,8 +41,6 @@ const yesNo = [
   ["1", "Sim"],
   ["0", "Não"],
 ];
-const title = (text, link = "") =>
-  `<div class="page-heading"><h1>${text}</h1>${link}</div>`;
 const baseFilters = () =>
   `<form id="filters" class="panel filter-form"><label>Data inicial<input type="date" name="inicio"></label><label>Data final<input type="date" name="fim"></label>${opts(
     "tipo",
@@ -113,7 +91,7 @@ const extraFilters = `${opts("categoria", "Categoria", [
   ["1", "Sim"],
   ["0", "Não"],
 ])}${opts("vacinado", "Vacinado", [
-  ["", "Todos"],
+  ["", "Todas"],
   ["1", "Sim"],
   ["0", "Não"],
   ["nao_informado", "Não informado"],
@@ -142,39 +120,6 @@ const filters = (territory) =>
     '<button class="primary">Aplicar filtros</button>',
     extraFilters + opts('bairro', 'Bairro', bairroOptions(territory)) + opts('bairro_estado', 'Situação do bairro', bairroStateOptions) + '<button class="primary">Aplicar filtros</button>',
   );
-function shell(app, header, footer, page, content) {
-  app.innerHTML = `${header(true)}<div class="shell server-layout"><nav class="side-nav" aria-label="Navegação dos servidores">${Object.entries(
-    pages,
-  )
-    .map(
-      ([key, name]) =>
-        `<a href="${base + key}.html" ${key === page ? 'aria-current="page"' : ""}>${name}</a>`,
-    )
-    .join(
-      "",
-    )}<a href="#" id="logout">Sair</a></nav><main id="main" class="server-main">${content}</main></div>${footer}`;
-  document.querySelector("#logout").onclick = async (e) => {
-    e.preventDefault();
-    try {
-      await logout();
-      location.href = base + "login.html";
-    } catch (error) {
-      alertView(error.message);
-    }
-  };
-}
-function alertView(message) {
-  let node = document.querySelector("#view-alert");
-  if (!node) {
-    node = document.createElement("div");
-    node.id = "view-alert";
-    node.className = "alert";
-    node.setAttribute("role", "alert");
-    document.querySelector("#main").prepend(node);
-  }
-  node.textContent = message;
-  node.scrollIntoView({ block: "center" });
-}
 export async function initServer(app, header, footer, page) {
   if (page === "login") return loginView(app, header, footer);
   let user;
@@ -196,6 +141,10 @@ export async function initServer(app, header, footer, page) {
     animais: animals,
     mapas: maps,
     relatorios: reports,
+    alertas: alertsView,
+    status: statusView,
+    conta: accountView,
+    usuarios: usersView,
   };
   await (views[page] || dashboard)(app, header, footer, user, page);
 }
@@ -229,6 +178,7 @@ async function dashboard(app, header, footer, user, page) {
     page,
     title("Painel mensal") +
       `<form class="panel" id="month-form"><label>Mês <input type="month" name="mes" value="${month}"></label><button class="secondary">Atualizar</button></form><div id="metrics" aria-live="polite">Carregando indicadores…</div>`,
+    user,
   );
   const load = async () => {
     try {
@@ -269,6 +219,7 @@ async function occurrences(app, header, footer, user, page) {
     title("Ocorrências") +
       filters(territory) +
       `<div id="list" aria-live="polite">Carregando…</div><div class="pager"><button id="prev" class="secondary">Anterior</button><span id="page-info"></span><button id="next" class="secondary">Próxima</button></div>`,
+    user,
   );
   const form = document.querySelector("#filters");
   for (const [key, value] of new URLSearchParams(location.search))
@@ -320,6 +271,7 @@ async function detail(app, header, footer, user) {
       "Detalhe da ocorrência",
       `<a href="${base}ocorrencias.html">Voltar à lista</a>`,
     ) + `<div id="detail">Carregando…</div>`,
+    user,
   );
   if (!/^\d+$/.test(id || "")) {
     document.querySelector("#detail").textContent = "Ocorrência não informada.";
@@ -327,15 +279,18 @@ async function detail(app, header, footer, user) {
   }
   const load = async () => {
     try {
-      const [data, territory] = await Promise.all([
+      const [data, territory, statusList] = await Promise.all([
         request("/api/ocorrencias/" + id),
         getTerritory().catch(() => null),
+        request("/api/status").catch(() => ({ items: [] })),
       ]),
         o = data.ocorrencia;
       if (!o.lida) {
         await request(`/api/ocorrencias/${id}/leitura`, { method: "POST" });
         o.lida = true;
       }
+      const canSeeContact = hasPermission(user, "contato_consultar");
+      const canRepasse = canSeeContact && canForwardContact(o);
       const injuries = [
         "profundo",
         "corte",
@@ -345,7 +300,7 @@ async function detail(app, header, footer, user) {
         "perfurante",
       ];
       document.querySelector("#detail").innerHTML =
-        `<section class="panel"><h2>${esc(o.protocolo)}</h2><dl class="detail-grid"><div><dt>Tipo recebido</dt><dd>${esc(o.tipo)}</dd></div><div><dt>Enviado em</dt><dd>${date(o.enviada_em)}</dd></div><div><dt>Andamento</dt><dd>${esc(o.andamento)}</dd></div><div><dt>Leitura global</dt><dd>${o.lida ? "Lida" : "Não lida"}</dd></div><div><dt>Animal</dt><dd><a href="${base}animais.html?id=${Number(o.animal_id)}">${esc(o.animal_codigo)}</a></dd></div><div><dt>Local</dt><dd>${esc(o.latitude)}, ${esc(o.longitude)} (${esc(o.origem_localizacao)})</dd></div><div><dt>Porte / saúde</dt><dd>${esc(o.porte)} / ${esc(o.saude)}</dd></div><div><dt>Agressivo / em grupo</dt><dd>${known(o.agressivo)} / ${known(o.em_grupo)} ${o.quantidade_grupo ? `(${Number(o.quantidade_grupo)} cães)` : ""}</dd></div></dl><h3>Fotos</h3><div class="gallery">${o.fotos?.length ? o.fotos.map((f) => `<img src="${esc(f.url)}" alt="Foto ${Number(f.sequencia)} da ocorrência">`).join("") : "Sem fotos"}</div>${Array.isArray(user.permissoes) && user.permissoes.includes("contato_consultar") && o.tipo === "mordedura" ? `<h3>Contato informado</h3><p>Nome: ${esc(o.nome || "Não informado")} · Telefone: ${esc(o.telefone || "Não informado")} · CPF: ${esc(o.cpf || "Não informado")}</p>` : ""}</section><section class="panel"><h2>Complementar classificação</h2><form id="classification" class="filter-form">${opts(
+        `<section class="panel"><h2>${esc(o.protocolo)}</h2><dl class="detail-grid"><div><dt>Tipo recebido</dt><dd>${esc(o.tipo)}</dd></div><div><dt>Enviado em</dt><dd>${date(o.enviada_em)}</dd></div><div><dt>Andamento</dt><dd>${esc(o.andamento)}</dd></div><div><dt>Leitura global</dt><dd>${o.lida ? "Lida" : "Não lida"}</dd></div><div><dt>Animal</dt><dd><a href="${base}animais.html?id=${Number(o.animal_id)}">${esc(o.animal_codigo)}</a></dd></div><div><dt>Local</dt><dd>${esc(o.latitude)}, ${esc(o.longitude)} (${esc(o.origem_localizacao)})</dd></div><div><dt>Porte / saúde</dt><dd>${esc(o.porte)} / ${esc(o.saude)}</dd></div><div><dt>Agressivo / em grupo</dt><dd>${known(o.agressivo)} / ${known(o.em_grupo)} ${o.quantidade_grupo ? `(${Number(o.quantidade_grupo)} cães)` : ""}</dd></div><div><dt>Status</dt><dd>${o.status ? `<span class="badge ${o.status.categoria === "fechado" ? "pending" : ""}">${esc(o.status.nome)}</span>` : "Não definido"} ${o.status && !o.status.ativo ? "(desativado)" : ""}</dd></div></dl><h3>Fotos</h3><div class="gallery">${o.fotos?.length ? o.fotos.map((f) => `<img src="${esc(f.url)}" alt="Foto ${Number(f.sequencia)} da ocorrência">`).join("") : "Sem fotos"}</div>${canSeeContact && canForwardContact(o) ? `<h3>Contato informado</h3><p>Nome: ${esc(o.nome || "Não informado")} · Telefone: ${esc(o.telefone || "Não informado")} · CPF: ${esc(o.cpf || "Não informado")}</p>` : ""}</section><section class="panel"><h2>Complementar classificação</h2><form id="classification" class="filter-form">${opts(
           "categoria",
           "Categoria",
           [
@@ -363,7 +318,15 @@ async function detail(app, header, footer, user) {
             ["lambedura", "Lambedura"],
           ],
           o.contato || "",
-        )}<fieldset><legend>Características da lesão</legend><div class="check-list">${injuries.map((i) => `<label><input type="checkbox" name="lesoes" value="${i}" ${o.lesoes?.includes(i) ? "checked" : ""}> ${i}</label>`).join("")}</div></fieldset><button class="primary">Salvar classificação</button></form></section><section class="panel"><h2>Andamento</h2><form id="progress" class="filter-form">${opts(
+        )}<fieldset><legend>Características da lesão</legend><div class="check-list">${injuries.map((i) => `<label><input type="checkbox" name="lesoes" value="${i}" ${o.lesoes?.includes(i) ? "checked" : ""}> ${i}</label>`).join("")}</div></fieldset><button class="primary">Salvar classificação</button></form></section><section class="panel"><h2>Mudança de status</h2><p>Mudar o status registra o autor, o instante (UTC) e as categorias anterior e nova. Repetir o status atual não gera um novo evento.</p><form id="status-change" class="filter-form">${opts(
+          "status_id",
+          "Novo status",
+          (statusList.items || []).filter((s) => s.ativo || s.id === o.status_id).map((s) => [
+            String(s.id),
+            `${s.nome} (${s.categoria === "aberto" ? "aberto" : "fechado"})`,
+          ]),
+          o.status ? String(o.status.id) : "",
+        )}<button class="primary" type="submit">Mudar status</button></form><h3>Histórico de status</h3><ol>${(data.historico_status || []).map((h) => `<li>${date(h.data)} · ${esc(h.status_anterior_nome || "—")} (${esc(h.categoria_anterior || "sem categoria")}) → ${esc(h.status_novo_nome)} (${esc(h.categoria_nova)}) · servidor ${Number(h.autor_id)}${h.descricao ? ` · ${esc(h.descricao)}` : ""}</li>`).join("") || "<li>Sem alterações.</li>"}</ol></section><section class="panel"><h2>Andamento</h2><form id="progress" class="filter-form">${opts(
           "andamento",
           "Estado",
           [
@@ -371,7 +334,7 @@ async function detail(app, header, footer, user) {
             ["concluido", "Concluído"],
           ],
           o.andamento,
-        )}<label>Descrição opcional<textarea name="descricao"></textarea></label><button class="primary">Salvar andamento</button></form><h3>Histórico</h3><ul>${(data.historico_andamentos || []).map((h) => `<li>${date(h.criado_em || h.data)} · ${esc(h.andamento_anterior || "")} → ${esc(h.andamento_novo || "")} ${esc(h.descricao || "")}</li>`).join("") || "<li>Sem alterações.</li>"}</ul></section>`;
+        )}<label>Descrição opcional<textarea name="descricao"></textarea></label><button class="primary">Salvar andamento</button></form><h3>Histórico</h3><ul>${(data.historico_andamentos || []).map((h) => `<li>${date(h.criado_em || h.data)} · ${esc(h.andamento_anterior || "")} → ${esc(h.andamento_novo || "")} ${esc(h.descricao || "")}</li>`).join("") || "<li>Sem alterações.</li>"}</ul></section>` + (canSeeContact && (canRepasse || data.historico_repasses?.length) ? `<section class="panel"><h2>Repasse de contato</h2><p>Encaminhe o contato da ocorrência à instituição responsável. O registro guarda protocolo, instituição, finalidade, autor e data, sem expor telefone nem CPF.</p>${canRepasse ? `<form id="repasse" class="filter-form"><label>Instituição destinatária<input name="instituicao" required></label><small class="muted">Informe apenas a instituição. Não inclua nome, telefone nem CPF.</small></label><label>Finalidade<textarea name="finalidade" required></textarea></label><small class="muted">Descreva apenas a finalidade do encaminhamento. Não copie dados pessoais do cidadão.</small><button class="primary" type="submit">Registrar repasse</button></form>` : ""}<h3>Histórico de repasses</h3><ul>${(data.historico_repasses || []).map((r) => `<li>${date(r.data)} · ${esc(r.instituicao)} · ${esc(r.finalidade)} · Autor: servidor ${Number(r.autor_id)}</li>`).join("") || "<li>Sem repasses.</li>"}</ul></section>` : "");
       document.querySelector('#detail .detail-grid').insertAdjacentHTML('beforeend', `<div><dt>Bairro</dt><dd>${esc(bairroName(territory, o.bairro_id, o.bairro_estado))}</dd></div>`);
       const classificationForm = document.querySelector("#classification");
       const syncClassification = () => {
@@ -415,6 +378,23 @@ async function detail(app, header, footer, user) {
           );
         }
       };
+      document.querySelector("#status-change").onsubmit = async (e) => {
+        e.preventDefault();
+        const f = e.currentTarget;
+        try {
+          await request(`/api/ocorrencias/${id}/status`, {
+            method: "POST",
+            body: { status_id: Number(f.elements.status_id.value), versao: o.versao },
+          });
+          await load();
+        } catch (error) {
+          alertView(
+            error.status === 409
+              ? "Outro servidor alterou este registro. Recarregue para revisar antes de salvar."
+              : error.message,
+          );
+        }
+      };
       document.querySelector("#progress").onsubmit = async (e) => {
         e.preventDefault();
         const f = e.currentTarget;
@@ -436,6 +416,35 @@ async function detail(app, header, footer, user) {
           );
         }
       };
+      const repasseForm = document.querySelector("#repasse");
+      if (repasseForm) {
+        repasseForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const f = e.currentTarget;
+          try {
+            await request(`/api/ocorrencias/${id}/repasses`, {
+              method: "POST",
+              body: {
+                instituicao: f.elements.instituicao.value,
+                finalidade: f.elements.finalidade.value,
+                versao: o.versao,
+              },
+            });
+            f.reset();
+            await load();
+          } catch (error) {
+            alertView(
+              error.status === 409
+                ? "Outro servidor alterou este registro. Recarregue para revisar antes de salvar."
+                : error.code === "CONTACT_UNAVAILABLE"
+                  ? "Esta ocorrência não possui contato para repasse."
+                  : error.code === "PERSONAL_DATA_IN_FREE_TEXT"
+                    ? "Não copie dados pessoais para instituição ou finalidade."
+                    : error.message,
+            );
+          }
+        };
+      }
     } catch (error) {
       document.querySelector("#detail").textContent = error.message;
     }
@@ -454,6 +463,7 @@ async function animals(app, header, footer, user, page) {
       id ? "Cadastro do animal" : "Animais",
       id ? `<a href="${base}animais.html">Voltar à lista</a>` : "",
     ) + `<div id="animals">Carregando…</div>`,
+    user,
   );
   if (id) {
     try {
@@ -593,6 +603,7 @@ async function maps(app, header, footer, user, page) {
         ["avistamentos", "Avistamentos"],
         ["ambos", "Ambos"],
       ])}<label>Início<input type="date" name="inicio"></label><label>Fim<input type="date" name="fim"></label><button class="primary">Aplicar</button></form><div id="map-result" role="status"></div><div id="heat-map" class="map" role="group" aria-label="Mapa de calor das ocorrências em Canoinhas"></div><div class="heat-legend"><span>Menor concentração</span><span class="heat-ramp" aria-hidden="true"></span><span>Maior concentração</span></div><p class="muted">Manchas mais fortes indicam mais relatos próximos. Cada relato tem o mesmo peso.</p>`,
+    user,
   );
   const map = makeMap(document.querySelector("#heat-map"));
   document.querySelector('#heat-map').insertAdjacentHTML('afterend', '<p id="territory-status" class="map-credit" role="status">Limite e bairros: <a href="https://canoinhas.geo.ciga.sc.gov.br/externo">CigaGEO Canoinhas</a>.</p><p class="map-credit">O mapa-base carrega automaticamente. O OpenStreetMap recebe seu IP, a origem deste site e a área visualizada.</p>');
@@ -647,6 +658,7 @@ async function reports(app, header, footer, user, page) {
         .join(
           "",
         )}</div></fieldset><div class="report-options"><label><input type="checkbox" name="incluir_fotos"> Incluir fotos</label><label><input type="checkbox" name="incluir_mapa"> Incluir mapa</label>${Array.isArray(user.permissoes) && user.permissoes.includes("dados_pessoais_exportar") ? '<label><input type="checkbox" name="incluir_dados_pessoais"> Incluir dados pessoais</label>' : ""}</div><p class="muted">Dados pessoais começam desmarcados. O PDF abrange todos os registros filtrados.</p><button class="primary">Gerar PDF</button></form></section>`,
+    user,
   );
   const filterForm = document.querySelector("#filters");
   filterForm.onsubmit = (e) => {

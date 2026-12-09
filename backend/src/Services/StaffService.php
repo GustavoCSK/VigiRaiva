@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace VigiRaiva\Services;
 
 use PDO;
+use VigiRaiva\Services\AlertService;
 use VigiRaiva\Support\ApiError;
 
 final class StaffService
@@ -16,7 +17,7 @@ final class StaffService
     {
         $conditions = [];
         $params = [];
-        $equals = ['tipo' => 'o.tipo', 'categoria' => 'o.categoria', 'contato' => 'o.contato', 'protocolo' => 'o.protocolo', 'andamento' => 'o.andamento', 'porte' => 'o.porte', 'agressivo' => 'o.agressivo', 'saude' => 'o.saude', 'em_grupo' => 'o.em_grupo', 'animal' => 'a.codigo', 'vacinado' => 'a.vacinado', 'castrado' => 'a.castrado', 'houve_ataque' => 'a.houve_ataque', 'bairro' => 'o.bairro_id', 'bairro_estado' => 'o.bairro_estado'];
+        $equals = ['tipo' => 'o.tipo', 'categoria' => 'o.categoria', 'contato' => 'o.contato', 'protocolo' => 'o.protocolo', 'andamento' => 'o.andamento', 'porte' => 'o.porte', 'agressivo' => 'o.agressivo', 'saude' => 'o.saude', 'em_grupo' => 'o.em_grupo', 'animal' => 'a.codigo', 'vacinado' => 'a.vacinado', 'castrado' => 'a.castrado', 'houve_ataque' => 'a.houve_ataque', 'bairro' => 'o.bairro_id', 'bairro_estado' => 'o.bairro_estado', 'status_id' => 'o.status_id'];
         foreach ($equals as $key => $column) {
             if (!isset($query[$key]) || $query[$key] === '') {
                 continue;
@@ -65,10 +66,10 @@ final class StaffService
         $page = max(1, (int) ($query['pagina'] ?? 1));
         $limit = min(100, max(1, (int) ($query['limite'] ?? 20)));
         $filter = $this->filters($query);
-        $from = ' FROM ocorrencias o JOIN animais a ON a.id=o.animal_id';
+        $from = ' FROM ocorrencias o JOIN animais a ON a.id=o.animal_id LEFT JOIN status s ON s.id=o.status_id';
         $count = $this->db->prepare('SELECT COUNT(*)' . $from . $filter['sql']);
         $count->execute($filter['params']);
-        $sql = 'SELECT o.id,o.protocolo,o.tipo,o.categoria,o.contato,o.enviada_em,o.latitude,o.longitude,o.bairro_id,o.bairro_estado,o.andamento,o.versao,a.codigo animal_codigo,(o.primeira_leitura_em IS NOT NULL) lida,(SELECT id FROM fotos f WHERE f.ocorrencia_id=o.id ORDER BY sequencia LIMIT 1) foto_id' . $from . $filter['sql'] . ' ORDER BY o.id DESC LIMIT ? OFFSET ?';
+        $sql = 'SELECT o.id,o.protocolo,o.tipo,o.categoria,o.contato,o.enviada_em,o.latitude,o.longitude,o.bairro_id,o.bairro_estado,o.andamento,o.versao,o.status_id,s.nome status_nome,s.categoria status_categoria,s.ativo status_ativo,a.codigo animal_codigo,(o.primeira_leitura_em IS NOT NULL) lida,(SELECT id FROM fotos f WHERE f.ocorrencia_id=o.id ORDER BY sequencia LIMIT 1) foto_id' . $from . $filter['sql'] . ' ORDER BY o.id DESC LIMIT ? OFFSET ?';
         $stmt = $this->db->prepare($sql);
         $params = array_merge($filter['params'], [$limit, ($page - 1) * $limit]);
         foreach ($params as $index => $value) {
@@ -81,22 +82,26 @@ final class StaffService
             $item['lida'] = (bool) $item['lida'];
             $item['versao'] = (int) $item['versao'];
             $item['foto_principal_url'] = $item['foto_id'] ? '/api/imagens/' . $item['foto_id'] : null;
-            unset($item['foto_id']);
+            $item['status_id'] = $item['status_id'] === null ? null : (int) $item['status_id'];
+            $item['status'] = $item['status_id'] === null ? null : ['id' => $item['status_id'], 'nome' => $item['status_nome'], 'categoria' => $item['status_categoria'], 'ativo' => (bool) $item['status_ativo']];
+            unset($item['foto_id'], $item['status_nome'], $item['status_categoria'], $item['status_ativo']);
         }
         return ['items' => $items, 'pagina' => $page, 'limite' => $limit, 'total' => (int) $count->fetchColumn()];
     }
 
     public function detail(int $id, bool $personal = false): array
     {
-        $stmt = $this->db->prepare('SELECT o.*,a.codigo animal_codigo FROM ocorrencias o JOIN animais a ON a.id=o.animal_id WHERE o.id=?');
+        $stmt = $this->db->prepare('SELECT o.*,a.codigo animal_codigo,s.nome status_nome,s.categoria status_categoria,s.ativo status_ativo FROM ocorrencias o JOIN animais a ON a.id=o.animal_id LEFT JOIN status s ON s.id=o.status_id WHERE o.id=?');
         $stmt->execute([$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$row) {
             throw new ApiError(404, 'NOT_FOUND', 'Ocorrência não encontrada');
         }
-        foreach (['id', 'animal_id', 'versao'] as $key) {
-            $row[$key] = (int) $row[$key];
+        foreach (['id', 'animal_id', 'versao', 'status_id'] as $key) {
+            $row[$key] = $row[$key] === null ? null : (int) $row[$key];
         }
+        $row['status'] = $row['status_id'] === null ? null : ['id' => $row['status_id'], 'nome' => $row['status_nome'], 'categoria' => $row['status_categoria'], 'ativo' => (bool) $row['status_ativo']];
+        unset($row['status_nome'], $row['status_categoria'], $row['status_ativo']);
         $row['lida'] = $row['primeira_leitura_em'] !== null;
         if (!$personal || $row['categoria'] === 'avistamento') {
             unset($row['nome'], $row['telefone'], $row['cpf']);
@@ -109,7 +114,26 @@ final class StaffService
         $row['lesoes'] = $stmt->fetchAll(PDO::FETCH_COLUMN);
         $stmt = $this->db->prepare('SELECT id,ocorrencia_id,autor_id,data,anterior andamento_anterior,novo andamento_novo,descricao FROM andamentos WHERE ocorrencia_id=? ORDER BY id');
         $stmt->execute([$id]);
-        return ['ocorrencia' => $row, 'historico_andamentos' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
+        $progress = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->db->prepare('SELECT id,autor_id,data,status_anterior_id,status_novo_id,status_anterior_nome,status_novo_nome,categoria_anterior,categoria_nova,descricao FROM status_eventos WHERE ocorrencia_id=? ORDER BY data,id');
+        $stmt->execute([$id]);
+        $statusHistory = array_map(static function (array $event): array {
+            foreach (['id', 'autor_id', 'status_anterior_id', 'status_novo_id'] as $key) {
+                $event[$key] = $event[$key] === null ? null : (int) $event[$key];
+            }
+            return $event;
+        }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+        $forwardings = [];
+        if ($personal) {
+            $stmt = $this->db->prepare('SELECT id,protocolo,contato_referencia,instituicao,finalidade,autor_id,data FROM repasses_contato WHERE ocorrencia_id=? ORDER BY data,id');
+            $stmt->execute([$id]);
+            $forwardings = array_map(static function (array $forwarding): array {
+                $forwarding['id'] = (int) $forwarding['id'];
+                $forwarding['autor_id'] = (int) $forwarding['autor_id'];
+                return $forwarding;
+            }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+        }
+        return ['ocorrencia' => $row, 'historico_andamentos' => $progress, 'historico_status' => $statusHistory, 'historico_repasses' => $forwardings];
     }
 
     public function read(int $id, int $user): array
@@ -161,6 +185,9 @@ final class StaffService
                 $this->db->prepare('INSERT INTO lesoes VALUES (?,?)')->execute([$id, $lesion]);
             }
             $this->audit($user, 'complementar', 'ocorrencia', $id, ['antes' => [$current['categoria'], $current['contato'], $current['lesoes']], 'depois' => [$category, $contact, $lesions]]);
+            if ($category === 'ataque') {
+                (new AlertService($this->db))->ensureForOccurrence($id);
+            }
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
@@ -190,6 +217,53 @@ final class StaffService
             }
             $this->db->prepare('INSERT INTO andamentos (ocorrencia_id,autor_id,data,anterior,novo,descricao) VALUES (?,?,?,?,?,?)')->execute([$id, $user, gmdate('Y-m-d\TH:i:s\Z'), $current['andamento'], $next, $description === '' ? null : $description]);
             $this->audit($user, 'andamento', 'ocorrencia', $id, ['anterior' => $current['andamento'], 'novo' => $next]);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        return $this->detail($id, $personal);
+    }
+
+    public function status(int $id, array $input, int $user, bool $personal = false): array
+    {
+        $current = $this->detail($id)['ocorrencia'];
+        $version = (int) ($input['versao'] ?? 0);
+        if ($version !== $current['versao']) {
+            throw new ApiError(409, 'VERSION_CONFLICT', 'Registro alterado por outra pessoa');
+        }
+        $statusId = filter_var($input['status_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($statusId === false) {
+            throw new ApiError(422, 'VALIDATION_ERROR', 'Status inválido', ['status_id' => 'Informe o status atual']);
+        }
+        $stmt = $this->db->prepare('SELECT id,nome,categoria FROM status WHERE id=? AND ativo=1');
+        $stmt->execute([$statusId]);
+        $target = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$target) {
+            throw new ApiError(422, 'VALIDATION_ERROR', 'Status inválido', ['status_id' => 'Escolha um status ativo']);
+        }
+        if ((int) ($current['status_id'] ?? null) === $statusId) {
+            return $this->detail($id, $personal);
+        }
+        if ($current['status_id'] !== null) {
+            $previousQuery = $this->db->prepare('SELECT nome,categoria FROM status WHERE id=?');
+            $previousQuery->execute([(int) $current['status_id']]);
+            $previous = $previousQuery->fetch(PDO::FETCH_ASSOC);
+        } else {
+            $previous = null;
+        }
+        $descricao = trim((string) ($input['descricao'] ?? ''));
+        $stamp = gmdate('Y-m-d\TH:i:s\Z');
+        $this->db->beginTransaction();
+        try {
+            $update = $this->db->prepare('UPDATE ocorrencias SET status_id=?,versao=versao+1 WHERE id=? AND versao=?');
+            $update->execute([$statusId, $id, $version]);
+            if ($update->rowCount() !== 1) {
+                throw new ApiError(409, 'VERSION_CONFLICT', 'Registro alterado por outra pessoa');
+            }
+            $this->db->prepare('INSERT INTO status_eventos (ocorrencia_id,autor_id,data,status_anterior_id,status_novo_id,status_anterior_nome,status_novo_nome,categoria_anterior,categoria_nova,descricao) VALUES (?,?,?,?,?,?,?,?,?,?)')
+                ->execute([$id, $user, $stamp, $current['status_id'] ?? null, $statusId, $previous['nome'] ?? null, $target['nome'], $previous['categoria'] ?? null, $target['categoria'], $descricao === '' ? null : $descricao]);
+            $this->audit($user, 'status', 'ocorrencia', $id, ['status_anterior_id' => $current['status_id'] ?? null, 'status_novo_id' => $statusId]);
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();

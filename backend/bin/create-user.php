@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require dirname(__DIR__) . '/bootstrap.php';
 
+use VigiRaiva\Support\PasswordPolicy;
+
 $role = null;
 foreach (array_slice($argv, 1) as $arg) {
     if (str_starts_with($arg, '--perfil=')) {
@@ -44,8 +46,8 @@ if ($passwordStdin) {
     shell_exec('stty echo');
     fwrite(STDOUT, "\n");
 }
-if (strlen($password) < 12) {
-    fwrite(STDERR, "Senha deve ter pelo menos 12 caracteres\n");
+if (!PasswordPolicy::isAcceptable($password)) {
+    fwrite(STDERR, "Senha deve ter entre 12 e 72 bytes\n");
     exit(1);
 }
 $db = database();

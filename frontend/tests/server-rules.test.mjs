@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { filtersFromForm, reportRequest } from "../assets/js/server-rules.mjs";
+import { canForwardContact, filtersFromForm, reportRequest } from "../assets/js/server-rules.mjs";
 
 test("filtros vazios não são enviados e paginação é preservada", () => {
   assert.deepEqual(
@@ -26,4 +26,9 @@ test('estado territorial distingue sobreposição e falta de cobertura', () => {
   assert.equal(filtersFromForm({ bairro_estado: 'ambiguo' }).bairro_estado, 'ambiguo');
   assert.equal(filtersFromForm({ bairro_estado: 'sem_cobertura' }).bairro_estado, 'sem_cobertura');
   assert.deepEqual(reportRequest({ bairro_estado: 'ambiguo' }, ['protocolo'], {}).filtros, { bairro_estado: 'ambiguo' });
+});
+test('repasse depende de ataque com contato real, não da classificação de contato', () => {
+  assert.equal(canForwardContact({ categoria: 'ataque', contato: '', telefone: '47999999999' }), true);
+  assert.equal(canForwardContact({ categoria: 'ataque', contato: 'mordedura', nome: '', telefone: null, cpf: null }), false);
+  assert.equal(canForwardContact({ categoria: 'avistamento', contato: 'mordedura', telefone: '47999999999' }), false);
 });

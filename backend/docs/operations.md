@@ -66,7 +66,13 @@ export PHP_BIN="/caminho/php"
 python3 -B backend/tests/http_smoke.py
 ```
 
-`create-user.php` exige exatamente um `--perfil=agente`, `--perfil=gestor` ou `--perfil=administrador`; opções ausentes, repetidas ou desconhecidas são rejeitadas. Pede usuário e senha em terminal interativo; senha não tem padrão e precisa de pelo menos 12 caracteres. Para automação isolada, `--password-stdin` lê a senha da entrada padrão sem passar por argumentos de processo. O teste HTTP usa esse modo com dados sintéticos e banco temporário. A entrada oculta interativa do Windows não foi exercitada neste ambiente sem TTY.
+`create-user.php` exige exatamente um `--perfil=agente`, `--perfil=gestor` ou `--perfil=administrador`; opções ausentes, repetidas ou desconhecidas são rejeitadas. Pede usuário e senha em terminal interativo; a senha precisa ter entre 12 e 72 bytes UTF-8, limite imposto pelo bcrypt usado neste runtime. Para automação isolada, `--password-stdin` lê a senha da entrada padrão sem passar por argumentos de processo. O teste HTTP usa esse modo com dados sintéticos e banco temporário. A entrada oculta interativa do Windows não foi exercitada neste ambiente sem TTY.
+
+### Recuperação de acesso administrativo
+
+Se nenhuma conta administrativa puder entrar, uma pessoa autorizada a operar o servidor pode criar uma nova conta administrativa localmente. A partir da raiz do repositório, confirme que `.env` aponta para o banco correto e execute `php backend/bin/create-user.php --perfil=administrador` (ou o caminho completo do PHP). Informe um nome de usuário novo e uma senha forte de 12 a 72 bytes UTF-8 no prompt interativo; a senha não é exibida nem passada como argumento. O script executa migrações pendentes e cria a conta sem alterar usuários existentes. Depois, confirme o login e use a tela de contas para revisar os administradores anteriores. Não edite `usuarios` diretamente no SQLite nem use banco de teste como destino.
+
+A API impede que a última conta administradora ativa seja rebaixada ou desativada. Criação, alteração de conta, redefinição administrativa e troca própria de senha registram autor, alvo, ação e instante UTC na tabela `auditoria`; os detalhes não contêm senha nem hash.
 
 O roteador serve `frontend/index.html`, HTML sob `frontend/pages` e CSS, JS, MJS e imagens sob `frontend/assets`. `/api/*` entra em `backend/public/index.php`. Outros caminhos dão 404. Em produção, Apache/Nginx deve reproduzir a restrição e fornecer HTTPS. A aplicação não inclui configuração de produção.
 

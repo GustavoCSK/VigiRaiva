@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace VigiRaiva\Controllers;
 
 use PDO;
-use VigiRaiva\Services\{AuthService, OccurrenceService, StaffService, AnimalService, AnalyticsService, ReportService};
+use VigiRaiva\Services\{AlertService, AuthService, ContactForwardingService, OccurrenceService, StaffService, AnimalService, AnalyticsService, ReportService, StatusService};
 use VigiRaiva\Support\{ApiError, RateLimiter, Territory};
 
 final class ApiController
@@ -76,9 +76,79 @@ final class ApiController
             $this->json($this->auth->session());
             return;
         }
+        // M3 T8 — account management.
+        if ($method === 'PUT' && $path === '/api/conta/senha') {
+            $session = $this->auth->session();
+            $this->auth->checkCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+            $this->json($this->auth->changeOwnPassword($session['usuario']['id'], $this->body()));
+            return;
+        }
+        if ($path === '/api/usuarios' && in_array($method, ['GET', 'POST'], true)) {
+            $actor = $this->auth->requirePermission('usuarios_administrar');
+            $accounts = new \VigiRaiva\Services\AccountService($this->db);
+            if ($method === 'GET') {
+                $this->json($accounts->list());
+                return;
+            }
+            $this->auth->checkCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+            $this->json($accounts->create($this->body(), $actor), 201);
+            return;
+        }
+        if (preg_match('~^/api/usuarios/(\d+)$~', $path, $match) && $method === 'PATCH') {
+            $actor = $this->auth->requirePermission('usuarios_administrar');
+            $this->auth->checkCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+            $this->json((new \VigiRaiva\Services\AccountService($this->db))->update((int) $match[1], $this->body(), $actor));
+            return;
+        }
+        if (preg_match('~^/api/usuarios/(\d+)/senha$~', $path, $match) && $method === 'PUT') {
+            $actor = $this->auth->requirePermission('usuarios_administrar');
+            $this->auth->checkCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+            $this->json((new \VigiRaiva\Services\AccountService($this->db))->resetPassword((int) $match[1], $this->body(), $actor));
+            return;
+        }
         $user = $this->auth->requirePermission('atendimento');
         if (!in_array($method, ['GET', 'HEAD'], true)) {
             $this->auth->checkCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+        }
+        // M3 T9 — status catalog and occurrence transitions.
+        if ($method === 'GET' && $path === '/api/status') {
+            $onlyActive = isset($_GET['ativos']) && $_GET['ativos'] === '1';
+            $this->json((new StatusService($this->db))->list($onlyActive));
+            return;
+        }
+        if ($method === 'POST' && $path === '/api/status') {
+            $this->auth->requirePermission('status_gerenciar');
+            $this->auth->checkCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+            $this->json((new StatusService($this->db))->create($this->body()), 201);
+            return;
+        }
+        if (preg_match('~^/api/status/(\d+)$~', $path, $match) && $method === 'PATCH') {
+            $this->auth->requirePermission('status_gerenciar');
+            $this->auth->checkCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
+            $this->json((new StatusService($this->db))->update((int) $match[1], $this->body()));
+            return;
+        }
+        if (preg_match('~^/api/ocorrencias/(\d+)/status$~', $path, $match) && $method === 'POST') {
+            $this->json($this->staff->status((int) $match[1], $this->body(), $this->auth->requirePermission('atendimento'), $this->mayPersonal()));
+            return;
+        }
+        // M3 T10 — individual alerts, owned per recipient.
+        if ($method === 'GET' && $path === '/api/alertas') {
+            $this->json((new AlertService($this->db))->list($this->auth->requirePermission('atendimento'), $_GET));
+            return;
+        }
+        if (preg_match('~^/api/alertas/(\d+)$~', $path, $match) && $method === 'PATCH') {
+            $this->json((new AlertService($this->db))->setRead((int) $match[1], $this->auth->requirePermission('atendimento'), $this->body()));
+            return;
+        }
+        if ($method === 'POST' && $path === '/api/alertas/leitura-lote') {
+            $this->json((new AlertService($this->db))->batch($this->auth->requirePermission('atendimento'), $this->body()));
+            return;
+        }
+        // M3 T11 — explicit institutional contact forwarding (internal reference only).
+        if (preg_match('~^/api/ocorrencias/(\d+)/repasses$~', $path, $match) && $method === 'POST') {
+            $this->json((new ContactForwardingService($this->db, $this->staff))->create((int) $match[1], $this->body(), $this->auth->requirePermission('contato_consultar'), $this->mayPersonal()));
+            return;
         }
         if ($method === 'DELETE' && $path === '/api/sessao') {
             $this->auth->logout();
@@ -107,12 +177,12 @@ final class ApiController
             return;
         }
         if ($method === 'POST' && $path === '/api/relatorios') {
-            $this->auth->requirePermission('exportacao');
+            $user = $this->auth->requirePermission('exportacao');
             $body = $this->body();
             if (!empty($body['incluir_dados_pessoais'])) {
                 $this->auth->requirePermission('dados_pessoais_exportar');
             }
-            (new ReportService($this->db, $this->staff))->send($body);
+            (new ReportService($this->db, $this->staff))->send($body, $user);
             return;
         }
         if (preg_match('~^/api/ocorrencias/(\d+)$~', $path, $match)) {
