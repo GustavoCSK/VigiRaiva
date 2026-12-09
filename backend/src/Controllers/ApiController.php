@@ -215,6 +215,18 @@ final class ApiController
                 return;
             }
         }
+        if (preg_match('~^/api/animais/(\d+)/matilha$~', $path, $match)) {
+            if ($method === 'GET') {
+                $this->auth->requirePermission('atendimento');
+                $this->json($this->animals->matilha((int) $match[1]));
+                return;
+            }
+            if ($method === 'PATCH') {
+                $this->auth->requirePermission('unificacao_corrigir');
+                $this->json($this->animals->matilhaUpdate((int) $match[1], $this->body(), $user));
+                return;
+            }
+        }
         if (preg_match('~^/api/animais/unificacoes/(\d+)/correcoes$~', $path, $match) && $method === 'POST') {
             $this->auth->requirePermission('unificacao_corrigir');
             $this->json($this->animals->correct((int) $match[1], $this->body(), $user));

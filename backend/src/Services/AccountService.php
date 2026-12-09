@@ -121,7 +121,7 @@ final class AccountService
 
     private function username(mixed $value): string
     {
-        if (!is_string($value) || !preg_match('/^[A-Za-z0-9._-]{3,64}$/', $value)) {
+        if (!is_string($value) || !preg_match('/^[A-Za-z0-9._-]{3,64}\z/', $value)) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Usuário inválido', ['usuario' => 'Use de 3 a 64 letras, números, ponto, hífen ou sublinhado']);
         }
         return $value;

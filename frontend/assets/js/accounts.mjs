@@ -75,7 +75,7 @@ export async function usersView(app, header, footer, user, page) {
   shell(app, header, footer, page, title("Usuários") +
     `<div id="view-alert" role="status" tabindex="-1" hidden></div>` +
     (allowed ? `<section class="panel"><h2>Criar usuário</h2><p>${passwordHint}</p><form id="create-user" class="filter-form">
-      <label>Usuário<input name="usuario" required minlength="3" maxlength="64" pattern="[A-Za-z0-9._-]{3,64}" autocomplete="off" title="3 a 64 caracteres: letras, dígitos, ponto, traço baixo e hífen."></label>
+      <label>Usuário<input name="usuario" required minlength="3" maxlength="64" pattern="[A-Za-z0-9._\\-]{3,64}" autocomplete="off" title="3 a 64 caracteres: letras, dígitos, ponto, traço baixo e hífen."></label>
       <label>Senha inicial<input name="senha" type="password" required autocomplete="new-password"></label>
       <label>Perfil<select name="perfil" required>${profileOptions("")}</select></label>
       <button class="primary" type="submit">Criar usuário</button></form></section>

@@ -32,7 +32,93 @@ final class AnimalService
         }
         $stmt = $this->db->prepare('SELECT id,protocolo,tipo,enviada_em FROM ocorrencias WHERE animal_id=? ORDER BY id DESC');
         $stmt->execute([$id]);
-        return ['animal' => $animal, 'ocorrencias' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
+        $ocorrencias = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->db->prepare('
+            SELECT m.id, m.nome, m.situacao, mm.data_entrada
+            FROM matilha_membros mm
+            JOIN matilhas m ON m.id=mm.matilha_id
+            WHERE mm.animal_id=? AND mm.data_saida IS NULL
+            ORDER BY m.nome
+        ');
+        $stmt->execute([$id]);
+        return [
+            'animal' => $animal,
+            'ocorrencias' => $ocorrencias,
+            'matilha' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+        ];
+    }
+
+    public function matilha(int $animalId): array
+    {
+        $this->detail($animalId);
+        $stmt = $this->db->prepare('
+            SELECT m.id, m.nome, m.situacao, mm.data_entrada
+            FROM matilha_membros mm
+            JOIN matilhas m ON m.id=mm.matilha_id
+            WHERE mm.animal_id=? AND mm.data_saida IS NULL
+            ORDER BY m.nome
+        ');
+        $stmt->execute([$animalId]);
+        return ['animal_id' => $animalId, 'matilhas' => $stmt->fetchAll(PDO::FETCH_ASSOC)];
+    }
+
+    public function matilhaUpdate(int $animalId, array $input, int $user): array
+    {
+        $current = $this->detail($animalId)['animal'];
+        $version = (int) ($input['versao'] ?? 0);
+        if ($version !== (int) $current['versao']) {
+            throw new ApiError(409, 'VERSION_CONFLICT', 'Registro alterado por outra pessoa');
+        }
+        $add = array_values(array_unique(array_map('intval', $input['adicionar'] ?? [])));
+        $remove = array_values(array_unique(array_map('intval', $input['remover'] ?? [])));
+        if (!$add && !$remove) {
+            throw new ApiError(422, 'VALIDATION_ERROR', 'Informe matilhas para adicionar ou remover');
+        }
+        $stamp = gmdate('Y-m-d\TH:i:s\Z');
+        $before = [];
+        $after = [];
+        $this->db->exec('BEGIN IMMEDIATE');
+        try {
+            foreach ($add as $matilhaId) {
+                $exists = $this->db->prepare('SELECT 1 FROM matilhas WHERE id=? AND situacao=\'ativa\'');
+                $exists->execute([$matilhaId]);
+                if (!$exists->fetchColumn()) {
+                    throw new ApiError(422, 'VALIDATION_ERROR', 'Matilha inexistente ou inativa', ['adicionar' => 'Matilha inválida']);
+                }
+                $already = $this->db->prepare('SELECT data_saida FROM matilha_membros WHERE matilha_id=? AND animal_id=?');
+                $already->execute([$matilhaId, $animalId]);
+                $membership = $already->fetch(PDO::FETCH_ASSOC);
+                if ($membership && $membership['data_saida'] === null) {
+                    throw new ApiError(422, 'VALIDATION_ERROR', 'Animal já pertence a esta matilha', ['adicionar' => 'Já é membro']);
+                }
+                if ($membership) {
+                    $this->db->prepare('UPDATE matilha_membros SET data_saida=NULL WHERE matilha_id=? AND animal_id=?')->execute([$matilhaId, $animalId]);
+                } else {
+                    $this->db->prepare('INSERT INTO matilha_membros (matilha_id, animal_id, data_entrada) VALUES (?,?,?)')->execute([$matilhaId, $animalId, $stamp]);
+                }
+                $after[] = $matilhaId;
+            }
+            foreach ($remove as $matilhaId) {
+                $membership = $this->db->prepare('SELECT 1 FROM matilha_membros WHERE matilha_id=? AND animal_id=? AND data_saida IS NULL');
+                $membership->execute([$matilhaId, $animalId]);
+                if (!$membership->fetchColumn()) {
+                    throw new ApiError(422, 'VALIDATION_ERROR', 'Animal não é membro desta matilha', ['remover' => 'Não é membro']);
+                }
+                $this->db->prepare('UPDATE matilha_membros SET data_saida=? WHERE matilha_id=? AND animal_id=? AND data_saida IS NULL')->execute([$stamp, $matilhaId, $animalId]);
+                $before[] = $matilhaId;
+            }
+            $update = $this->db->prepare('UPDATE animais SET versao=versao+1 WHERE id=? AND versao=? AND mesclado_em IS NULL');
+            $update->execute([$animalId, $version]);
+            if ($update->rowCount() !== 1) {
+                throw new ApiError(409, 'VERSION_CONFLICT', 'Registro alterado por outra pessoa');
+            }
+            $this->staff->audit($user, 'matilha', 'animal', $animalId, ['antes' => $before, 'depois' => $add, 'removidas' => $remove]);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        return ['animal_id' => $animalId, 'adicionadas' => $add, 'removidas' => $remove, 'matilhas' => $this->matilha($animalId)['matilhas']];
     }
 
     public function patch(int $id, array $input, int $user): array

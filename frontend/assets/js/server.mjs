@@ -15,6 +15,7 @@ import {
 import { alertsView } from "./alerts.mjs";
 import { statusView } from "./status.mjs";
 import { accountView, usersView } from "./accounts.mjs";
+import { animalsView } from "./animals.mjs";
 
 let territoryPromise;
 const getTerritory = () => (territoryPromise ||= request('/api/territorio'));
@@ -36,11 +37,6 @@ const bairroName = (territory, id, state = '') => {
     return territory?.bairros?.find((feature) => feature.properties.id === id)?.properties.nome || id;
   return state ? bairroStateName(state) : 'Sem bairro atribuído';
 };
-const yesNo = [
-  ["", "Não informado"],
-  ["1", "Sim"],
-  ["0", "Não"],
-];
 const baseFilters = () =>
   `<form id="filters" class="panel filter-form"><label>Data inicial<input type="date" name="inicio"></label><label>Data final<input type="date" name="fim"></label>${opts(
     "tipo",
@@ -138,7 +134,7 @@ export async function initServer(app, header, footer, page) {
     painel: dashboard,
     ocorrencias: occurrences,
     detalhe: detail,
-    animais: animals,
+    animais: animalsView,
     mapas: maps,
     relatorios: reports,
     alertas: alertsView,
@@ -450,145 +446,6 @@ async function detail(app, header, footer, user) {
     }
   };
   await load();
-}
-
-async function animals(app, header, footer, user, page) {
-  const id = new URLSearchParams(location.search).get("id");
-  shell(
-    app,
-    header,
-    footer,
-    page,
-    title(
-      id ? "Cadastro do animal" : "Animais",
-      id ? `<a href="${base}animais.html">Voltar à lista</a>` : "",
-    ) + `<div id="animals">Carregando…</div>`,
-    user,
-  );
-  if (id) {
-    try {
-      const result = await request("/api/animais/" + encodeURIComponent(id)),
-        a = result.animal;
-      document.querySelector("#animals").innerHTML =
-        `<section class="panel"><h2>${esc(a.codigo)}</h2><p>Situação: ${esc(a.situacao)}</p><form id="animal-form" class="filter-form">${opts("houve_ataque", "Já houve ataque", yesNo, a.houve_ataque ?? "")}${opts("vacinado", "Vacinado", yesNo, a.vacinado ?? "")}${opts(
-          "castrado",
-          "Castrado",
-          [
-            ["", "Não informado"],
-            ["sim", "Sim"],
-            ["nao", "Não"],
-            ["em_andamento", "Em andamento"],
-          ],
-          a.castrado ?? "",
-        )}<button class="primary">Salvar animal</button></form></section><section class="panel"><h2>Ocorrências vinculadas</h2><ul>${(result.ocorrencias || []).map((o) => `<li><a href="${base}detalhe.html?id=${Number(o.id)}">${esc(o.protocolo)}</a></li>`).join("") || "<li>Nenhuma ocorrência.</li>"}</ul></section>`;
-      document.querySelector("#animal-form").onsubmit = async (e) => {
-        e.preventDefault();
-        const f = e.currentTarget,
-          v = Object.fromEntries(new FormData(f));
-        try {
-          const out = await request("/api/animais/" + id, {
-            method: "PATCH",
-            body: {
-              versao: a.versao,
-              houve_ataque:
-                v.houve_ataque === "" ? null : Number(v.houve_ataque),
-              vacinado: v.vacinado === "" ? null : Number(v.vacinado),
-              castrado: v.castrado || null,
-            },
-          });
-          if (out.divergencia_ataque)
-            alertView(
-              "A avaliação de ataque diverge de uma mordedura vinculada. Revise o cadastro.",
-            );
-          else location.reload();
-        } catch (error) {
-          alertView(error.message);
-        }
-      };
-    } catch (error) {
-      document.querySelector("#animals").textContent = error.message;
-    }
-    return;
-  }
-  let all = [];
-  try {
-    const data = await request("/api/animais?pagina=1&limite=100");
-    all = data.items;
-    for (let p = 2; p <= Math.ceil(data.total / 100); p++) {
-      const extra = await request("/api/animais?pagina=" + p + "&limite=100");
-      all.push(...extra.items);
-    }
-    document.querySelector("#animals").innerHTML =
-      `<div class="table-wrap"><table class="data-table"><thead><tr><th>Animal</th><th>Situação</th><th>Já houve ataque</th><th>Vacinado</th><th>Castrado</th><th>Selecionar</th></tr></thead><tbody>${all.map((a) => `<tr><td><a href="${base}animais.html?id=${Number(a.id)}">${esc(a.codigo)}</a></td><td>${esc(a.situacao)}</td><td>${known(a.houve_ataque)}</td><td>${known(a.vacinado)}</td><td>${known(a.castrado)}</td><td><input type="checkbox" class="merge-choice" value="${Number(a.id)}" aria-label="Selecionar ${esc(a.codigo)}"></td></tr>`).join("")}</tbody></table></div><p>${data.total} animais no total. </p><section class="panel"><h2>Unificar cadastros</h2><p>Selecione dois ou mais animais, escolha qual código manter e resolva os dados conflitantes. Os relatos originais serão preservados.</p><form id="merge-form" class="filter-form"><label>Código a manter<select name="manter_id" id="keep"><option value="">Selecione animais acima</option></select></label>${opts("houve_ataque", "Já houve ataque", yesNo)}${opts("vacinado", "Vacinado", yesNo)}${opts(
-        "castrado",
-        "Castrado",
-        [
-          ["", "Não informado"],
-          ["sim", "Sim"],
-          ["nao", "Não"],
-          ["em_andamento", "Em andamento"],
-        ],
-      )}<button class="primary">Unificar animais</button></form></section>`;
-    const update = () => {
-      const ids = [...document.querySelectorAll(".merge-choice:checked")].map(
-        (x) => Number(x.value),
-      );
-      document.querySelector("#keep").innerHTML =
-        '<option value="">Selecione</option>' +
-        all
-          .filter((a) => ids.includes(Number(a.id)))
-          .map(
-            (a) => `<option value="${Number(a.id)}">${esc(a.codigo)}</option>`,
-          )
-          .join("");
-    };
-    document
-      .querySelectorAll(".merge-choice")
-      .forEach((x) => (x.onchange = update));
-    document.querySelector("#merge-form").onsubmit = async (e) => {
-      e.preventDefault();
-      const f = e.currentTarget,
-        ids = [...document.querySelectorAll(".merge-choice:checked")].map((x) =>
-          Number(x.value),
-        ),
-        keep = Number(f.elements.manter_id.value);
-      if (ids.length < 2 || !ids.includes(keep)) {
-        alertView(
-          "Selecione pelo menos dois animais e escolha o código que será mantido.",
-        );
-        return;
-      }
-      const values = Object.fromEntries(new FormData(f)),
-        versions = {};
-      for (const a of all.filter((a) => ids.includes(Number(a.id))))
-        versions[a.id] = a.versao;
-      const body = {
-        manter_id: keep,
-        mesclar_ids: ids.filter((x) => x !== keep),
-        versoes: versions,
-        resolucao: {
-          houve_ataque:
-            values.houve_ataque === "" ? null : Number(values.houve_ataque),
-          vacinado: values.vacinado === "" ? null : Number(values.vacinado),
-          castrado: values.castrado || null,
-        },
-      };
-      if (
-        !confirm(
-          "Unificar os animais selecionados? Os vínculos serão transferidos para o código mantido.",
-        )
-      )
-        return;
-      try {
-        await request("/api/animais/unificacoes", { method: "POST", body });
-        location.href = base + "animais.html?id=" + keep;
-      } catch (error) {
-        alertView(error.message);
-      }
-    };
-  } catch (error) {
-    document.querySelector("#animals").textContent = error.message;
-  }
 }
 
 async function maps(app, header, footer, user, page) {

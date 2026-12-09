@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { isPasswordFormValid, passwordByteError, passwordHint, profileOptions, perfilLabel } from "../assets/js/accounts.mjs";
 
 test("legacy account keeps an unset profile until an explicit choice", () => {
@@ -10,16 +11,19 @@ test("legacy account keeps an unset profile until an explicit choice", () => {
 });
 
 test("username pattern accepts the backend contract and rejects invalid characters", () => {
-  const pattern = new RegExp("^[A-Za-z0-9._-]{3,64}$");
-  assert.equal(pattern.test("joao.silva"), true);
-  assert.equal(pattern.test("admin_01"), true);
-  assert.equal(pattern.test("a-b.c_d"), true);
-  assert.equal(pattern.test("a"), false);       // below minlength
-  assert.equal(pattern.test("a".repeat(65)), false); // above maxlength
-  assert.equal(pattern.test("a b"), false);    // space not allowed
-  assert.equal(pattern.test("a@b"), false);    // @ not allowed
-  assert.equal(pattern.test("a+b"), false);    // + not allowed
-  assert.equal(pattern.test("a<b"), false);    // < not allowed
+  const source = readFileSync(new URL("../assets/js/accounts.mjs", import.meta.url), "utf8");
+  const emittedPattern = source.match(/name="usuario"[^>]*pattern="([^"]+)"/);
+  assert.ok(emittedPattern, "create-user input should emit a username pattern");
+  const renderedPattern = JSON.parse(`"${emittedPattern[1]}"`);
+  const pattern = new RegExp(`^(?:${renderedPattern})$`, "v");
+
+  assert.equal(pattern.test("Aa09._-"), true); // backend alphabet
+  assert.equal(pattern.test("a-0"), true); // minimum length
+  assert.equal(pattern.test("a".repeat(64)), true); // maximum length
+  assert.equal(pattern.test("a0"), false); // below minimum length
+  assert.equal(pattern.test("a".repeat(65)), false); // above maximum length
+  for (const invalid of ["a b", "a@b", "a+b", "a/b", "a/bcd", "ábc", "a<b"])
+    assert.equal(pattern.test(invalid), false, `${JSON.stringify(invalid)} is outside the backend alphabet`);
 });
 
 test("new user form leaves the profile unset until an explicit choice", () => {

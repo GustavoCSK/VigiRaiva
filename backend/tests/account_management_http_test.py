@@ -221,6 +221,7 @@ def main():
             for payload in (
                 {"usuario": "created.agent", "senha": PASSWORD, "perfil": "agente"},
                 {"usuario": "bad name", "senha": PASSWORD, "perfil": "agente"},
+                {"usuario": "bad-user\n", "senha": PASSWORD, "perfil": "agente"},
                 {"usuario": "short-password", "senha": "short", "perfil": "agente"},
                 {"usuario": "long-password", "senha": "x" * 73, "perfil": "agente"},
                 {"usuario": "multibyte-long", "senha": "é" * 37, "perfil": "agente"},
