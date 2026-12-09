@@ -50,7 +50,7 @@ final class SimplePdf
             return count($objects); };
         $catalog = $put('');
         $pagesRoot = $put('');
-        $font = $put('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+        $font = $put('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
         $imageRefs = [];
         foreach ($this->images as $name => $image) {
             $bytes = $image['data'];
