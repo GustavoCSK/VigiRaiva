@@ -28,6 +28,8 @@ jobs:
       - name: Verificar runtime
         run: |
           php -r 'if (PHP_VERSION !== "8.6.0") { fwrite(STDERR, "Unexpected PHP version: " . PHP_VERSION . PHP_EOL); exit(1); } foreach (["pdo_sqlite", "gd", "fileinfo", "exif", "iconv"] as $ext) { if (!extension_loaded($ext)) { exit(1); } } if (empty(gd_info()["WebP Support"])) { exit(1); }'
+      - name: Install poppler-utils (pdftotext)
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Validar sintaxe PHP e testar backend
         run: |
           git ls-files -z -- '*.php' | xargs -0 -n1 php -l
