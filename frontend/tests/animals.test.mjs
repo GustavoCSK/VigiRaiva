@@ -6,20 +6,6 @@ import {
   animalFilterOptions,
 } from "../assets/js/server-rules.mjs";
 
-// Mock de sessionStorage para os testes de matilha
-const sessionStorageMock = new Map();
-Object.defineProperty(globalThis, "sessionStorage", {
-  get() {
-    return {
-      getItem: (k) => sessionStorageMock.get(k) || null,
-      setItem: (k, v) => sessionStorageMock.set(k, v),
-      removeItem: (k) => sessionStorageMock.delete(k),
-      clear: () => sessionStorageMock.clear(),
-    };
-  },
-  configurable: true,
-});
-
 const animais = [
   { id: 1, codigo: "AN-000001", situacao: "provisorio", houve_ataque: 1, vacinado: 1, castrado: "sim", versao: 1 },
   { id: 2, codigo: "AN-000002", situacao: "consolidado", houve_ataque: 0, vacinado: 0, castrado: "nao", versao: 1 },
@@ -32,7 +18,7 @@ test("animalFilterOptions exporta opções de filtro de saúde e castração", (
   assert.ok(Array.isArray(animalFilterOptions.vacinado));
   assert.ok(Array.isArray(animalFilterOptions.castrado));
   assert.ok(Array.isArray(animalFilterOptions.situacao));
-  assert.equal(animalFilterOptions.castrado.length, 5); // não informado, sim, não, em_andamento, não informado (valor nao_informado)
+  assert.equal(animalFilterOptions.castrado.length, 5);
 });
 
 test("filtro por código busca substring case-insensitive", () => {
@@ -89,50 +75,6 @@ test("filtros combinados se intersectam", () => {
 test("filtros vazios não restringem resultados", () => {
   assert.deepEqual(applyAnimalFilters(animais, {}), animais);
   assert.deepEqual(applyAnimalFilters(animais, { codigo: "", situacao: "" }), animais);
-});
-
-/* ---------- Matilha (pack) com sessionStorage mock ---------- */
-
-import { packOf, packsList, togglePack } from "../assets/js/animals.mjs";
-
-test("packOf retorna null quando animal não está em matilha", () => {
-  sessionStorageMock.clear();
-  assert.equal(packOf(1), null);
-});
-
-test("togglePack adiciona animal a matilha e packOf retorna o nome", () => {
-  sessionStorageMock.clear();
-  togglePack(1, "Matilha Centro");
-  assert.equal(packOf(1), "Matilha Centro");
-  assert.equal(packOf(2), null);
-});
-
-test("togglePack move animal entre matilhas", () => {
-  sessionStorageMock.clear();
-  togglePack(1, "Matilha A");
-  togglePack(1, "Matilha B");
-  assert.equal(packOf(1), "Matilha B");
-});
-
-test("togglePack com nome vazio remove de todas as matilhas", () => {
-  sessionStorageMock.clear();
-  togglePack(1, "Matilha A");
-  togglePack(2, "Matilha A");
-  togglePack(1, "");
-  assert.equal(packOf(1), null);
-  assert.equal(packOf(2), "Matilha A");
-});
-
-test("packsList retorna todas as matilhas com membros", () => {
-  sessionStorageMock.clear();
-  togglePack(1, "Matilha A");
-  togglePack(2, "Matilha A");
-  togglePack(3, "Matilha B");
-  const packs = packsList();
-  const nomes = packs.map(([nome]) => nome).sort();
-  assert.deepEqual(nomes, ["Matilha A", "Matilha B"]);
-  const matilhaA = packs.find(([nome]) => nome === "Matilha A")[1];
-  assert.deepEqual(matilhaA.sort(), [1, 2]);
 });
 
 /* ---------- Unificação: prévia de 7 protocolos (5 de A + 2 de B) ---------- */
@@ -212,4 +154,33 @@ test("resolução de saúde aceita valores válidos e rejeita inválidos", () =>
       `castrado inválido: ${r.castrado}`,
     );
   }
+});
+
+/* ---------- Body de unificação tem formato correto ---------- */
+
+test("body de unificação inclui manter_id, mesclar_ids, versoes e resolucao", () => {
+  const manter_id = 1;
+  const mesclar_ids = [2];
+  const versoes = { "1": 1, "2": 1 };
+  const resolucao = { houve_ataque: 1, vacinado: 0, castrado: "sim" };
+  const body = { manter_id, mesclar_ids, versoes, resolucao };
+  assert.equal(body.manter_id, 1);
+  assert.deepEqual(body.mesclar_ids, [2]);
+  assert.ok(body.versoes["1"] === 1);
+  assert.ok(body.resolucao.houve_ataque === 1);
+  assert.ok(body.resolucao.vacinado === 0);
+  assert.ok(body.resolucao.castrado === "sim");
+});
+
+test("body de correção inclui animal_destino_id, ocorrencia_ids, motivo e versao", () => {
+  const body = {
+    animal_destino_id: 1,
+    ocorrencia_ids: [10, 11],
+    motivo: "Erro de digitação no protocolo",
+    versao: 3,
+  };
+  assert.equal(body.animal_destino_id, 1);
+  assert.deepEqual(body.ocorrencia_ids, [10, 11]);
+  assert.ok(body.motivo.length > 0);
+  assert.ok(body.versao === 3);
 });

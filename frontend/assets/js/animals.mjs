@@ -13,81 +13,22 @@ import {
 import { animalMatchesFilters, applyAnimalFilters, animalFilterOptions } from "./server-rules.mjs";
 
 const LIMIT = 20;
-const STORAGE_KEY = "vigiraiva-packs";
 
 const healthOptions = animalFilterOptions.houve_ataque;
 const castradoOptions = animalFilterOptions.castrado;
 
-/* ---------- Matilha (grupo de animais) — persistência apenas no cliente ----------
-   O backend v2-test não expõe matilhas. A associação é mantida no sessionStorage
-   do navegador, servindo ao gerenciamento visual sem alterar a identidade do
-   animal nem vincular ocorrências automaticamente (RN08). ---------- */
-
-function loadPacks() {
-  try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-function savePacks(packs) {
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(packs));
-  } catch {}
-}
-
-/** Nome da matilha do animal, ou null. */
-export function packOf(animalId) {
-  const packs = loadPacks();
-  const id = Number(animalId);
-  for (const [name, ids] of Object.entries(packs)) {
-    if (ids.includes(id)) return name;
-  }
-  return null;
-}
-
-/** Lista de [nome, ids[]] de todas as matilhas. */
-export function packsList() {
-  return Object.entries(loadPacks());
-}
-
-/** Adiciona ou remove o animal de uma matilha. packName vazio remove de todas. */
-export function togglePack(animalId, packName) {
-  const packs = loadPacks();
-  const id = Number(animalId);
-  if (!packName) {
-    for (const [name, ids] of Object.entries(packs)) {
-      const idx = ids.indexOf(id);
-      if (idx >= 0) ids.splice(idx, 1);
-      if (ids.length === 0) delete packs[name];
-    }
-    savePacks(packs);
-    return;
-  }
-  // Remove de qualquer matilha anterior antes de adicionar à nova
-  for (const [name, ids] of Object.entries(packs)) {
-    const idx = ids.indexOf(id);
-    if (idx >= 0) {
-      ids.splice(idx, 1);
-      if (ids.length === 0) delete packs[name];
-    }
-  }
-  if (!packs[packName]) packs[packName] = [];
-  if (!packs[packName].includes(id)) packs[packName].push(id);
-  savePacks(packs);
-}
+/* ---------- Matilha (grupo de animais) — gerenciada pelo backend ----------
+   Endpoints: GET/PATCH /api/animais/{id}/matilha (requer atendimento /
+   unificacao_corrigir). O detail do animal já devolve as matilhas atuais. ---------- */
 
 /* ---------- Helpers de render ---------- */
 
 function animalCard(a, selected, onSelect) {
-  const pack = packOf(a.id);
   const checked = selected.includes(Number(a.id)) ? "checked" : "";
   const foto = a.foto_url ? `<img src="${esc(a.foto_url)}" alt="Foto de ${esc(a.codigo)}">` : '<span class="no-photo">Sem foto</span>';
   return `
     <article class="animal-card${selected.includes(Number(a.id)) ? " selected" : ""}">
-      <input type="checkbox" class="merge-choice" value="${Number(a.id)}" ${checked} aria-label="Selecionar ${esc(a.codigo)}" onchange="this.dispatchEvent(new Event('change'))">
+      <input type="checkbox" class="merge-choice" value="${Number(a.id)}" ${checked} aria-label="Selecionar ${esc(a.codigo)}">
       <a href="${base}animais.html?id=${Number(a.id)}" class="animal-link">${esc(a.codigo)}</a>
       <div class="animal-foto">${foto}</div>
       <div class="animal-info">
@@ -95,7 +36,6 @@ function animalCard(a, selected, onSelect) {
         <div><strong>Ataque:</strong> ${known(a.houve_ataque)}</div>
         <div><strong>Vacinado:</strong> ${known(a.vacinado)}</div>
         <div><strong>Castrado:</strong> ${known(a.castrado)}</div>
-        ${pack ? `<div><strong>Matilha:</strong> ${esc(pack)}</div>` : ""}
       </div>
     </article>
   `;
@@ -241,11 +181,10 @@ export async function animalsView(app, header, footer, user, page) {
       ${opts("merge_houve_ataque", "Já houve ataque", healthOptions, "")}
       ${opts("merge_vacinado", "Vacinado", healthOptions, "")}
       ${opts("merge_castrado", "Castrado", castradoOptions, "")}
-      <label>Matilha do animal mantido<input name="merge_matilha" placeholder="Nome da matilha"></label>
       <div id="merge-preview" aria-live="polite">Prévia dos protocolos ao selecionar os animais.</div>
       <button class="primary" type="submit" id="merge-submit" disabled>Unificar animais</button>
     </form>
-    <p class="muted">Ao confirmar, os vínculos das ocorrências serão transferidos para o código mantido. Os relatos originais são preservados.</p>
+    <p class="muted">Ao confirmar, os vínculos das ocorrências serão transferidos para o código mantido. Os relatos originais são preservados. A matilha pode ser ajustada na página do animal mantido.</p>
   `;
 
   const bindMergeForm = (ids, allAnimals) => {
@@ -331,8 +270,6 @@ export async function animalsView(app, header, footer, user, page) {
           method: "POST",
           body,
         });
-        if (matilha) togglePack(keep, matilha);
-        sources.forEach((sid) => togglePack(sid, ""));
         location.href = base + `animais.html?id=${keep}`;
       } catch (error) {
         alertView(error.message);
@@ -434,8 +371,9 @@ export async function animalDetailView(app, header, footer, user, id) {
   let ocorrencias;
   let versao;
 
+  let result;
   try {
-    const result = await request(`/api/animais/${encodeURIComponent(id)}`);
+    result = await request(`/api/animais/${encodeURIComponent(id)}`);
     animal = result.animal;
     ocorrencias = result.ocorrencias || [];
     versao = animal.versao;
@@ -446,7 +384,12 @@ export async function animalDetailView(app, header, footer, user, id) {
 
   const canEditHealth = hasPermission(user, "unificacao") || hasPermission(user, "atendimento");
   const canCorrect = hasPermission(user, "unificacao_corrigir");
-  const pack = packOf(animal.id);
+  const matilhas = (result.matilha || []).map((m) => ({
+    id: Number(m.id),
+    nome: m.nome,
+    situacao: m.situacao,
+    data_entrada: m.data_entrada,
+  }));
 
   detailNode.innerHTML =
     `<section class="panel">
@@ -458,7 +401,7 @@ export async function animalDetailView(app, header, footer, user, id) {
         <div><dt>Já houve ataque</dt><dd>${known(animal.houve_ataque)}</dd></div>
         <div><dt>Vacinado</dt><dd>${known(animal.vacinado)}</dd></div>
         <div><dt>Castrado</dt><dd>${known(animal.castrado)}</dd></div>
-        ${pack ? `<div><dt>Matilha</dt><dd>${esc(pack)}</dd></div>` : ""}
+        ${matilhas.length ? `<div><dt>Matilha(s)</dt><dd>${matilhas.map((m) => esc(m.nome)).join(", ")}</dd></div>` : ""}
       </dl>
     </section>
     <section class="panel">
@@ -484,14 +427,26 @@ export async function animalDetailView(app, header, footer, user, id) {
     </section>
     <section class="panel" id="matilha-section">
       <h2>Matilha</h2>
-      <div id="matilha-members">
-        ${pack
-          ? `<p>Este animal está na matilha <strong>${esc(pack)}</strong>.</p>
-             <form id="matilha-leave-form"><button class="secondary" type="submit">Sair da matilha</button></form>`
-          : `<form id="matilha-join-form"><label>Entrar em matilha<input name="matilha" required></label><button class="secondary" type="submit">Entrar</button></form>`
+      <div id="matilha-current">
+        ${matilhas.length
+          ? `<p>Este animal está nas matilhas:</p><ul id="matilha-list">${matilhas
+              .map(
+                (m) =>
+                  `<li>${esc(m.nome)} <button class="secondary" type="button" data-matilha-id="${m.id}" aria-label="Sair da matilha ${esc(m.nome)}">Sair</button></li>`,
+              )
+              .join("")}</ul>`
+          : "<p>Este animal não está em nenhuma matilha.</p>"
         }
       </div>
-      ${!canCorrect ? '<p class="muted">Gerenciamento de matilhas restrito a gestor e administrador.</p>' : ""}
+      ${canCorrect
+        ? `
+      <form id="matilha-join-form" class="filter-form" style="margin-top:1rem;">
+        <label>Entrar em matilha (ID)<input name="matilha_id" type="number" min="1" required></label>
+        <button class="secondary" type="submit">Entrar</button>
+      </form>
+      `
+        : '<p class="muted">Gerenciamento de matilhas restrito a gestor e administrador.</p>'
+      }
     </section>`;
 
   // Health form
@@ -519,24 +474,43 @@ export async function animalDetailView(app, header, footer, user, id) {
     };
   }
 
-  // Matilha forms
-  const leaveForm = document.querySelector("#matilha-leave-form");
-  if (leaveForm) {
-    leaveForm.onsubmit = (e) => {
-      e.preventDefault();
-      togglePack(animal.id, "");
-      alertView("Animal removido da matilha.", true);
-      location.reload();
-    };
+  // Matilha: sair de matilhas (botões na lista)
+  const matilhaList = document.querySelector("#matilha-list");
+  if (matilhaList && canCorrect) {
+    matilhaList.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-matilha-id]");
+      if (!btn) return;
+      const matilhaId = Number(btn.dataset.matilhaId);
+      try {
+        await request(`/api/animais/${id}/matilha`, {
+          method: "PATCH",
+          body: { remover: [matilhaId], versao },
+        });
+        alertView("Animal removido da matilha.", true);
+        location.reload();
+      } catch (error) {
+        alertView(error.message);
+      }
+    });
   }
+
+  // Matilha: entrar em uma matilha
   const joinForm = document.querySelector("#matilha-join-form");
   if (joinForm && canCorrect) {
-    joinForm.onsubmit = (e) => {
+    joinForm.onsubmit = async (e) => {
       e.preventDefault();
       const f = e.currentTarget;
-      togglePack(animal.id, f.elements.matilha.value.trim());
-      alertView("Animal adicionado à matilha.", true);
-      location.reload();
+      const matilhaId = Number(f.elements.matilha_id.value);
+      try {
+        await request(`/api/animais/${id}/matilha`, {
+          method: "PATCH",
+          body: { adicionar: [matilhaId], versao },
+        });
+        alertView("Animal adicionado à matilha.", true);
+        location.reload();
+      } catch (error) {
+        alertView(error.message);
+      }
     };
   }
 }
@@ -617,11 +591,10 @@ function mergeFormHTML(count) {
       ${opts("merge_houve_ataque", "Já houve ataque", healthOptions, "")}
       ${opts("merge_vacinado", "Vacinado", healthOptions, "")}
       ${opts("merge_castrado", "Castrado", castradoOptions, "")}
-      <label>Matilha do animal mantido<input name="merge_matilha" placeholder="Nome da matilha"></label>
       <div id="merge-preview" aria-live="polite">Prévia dos protocolos ao selecionar o código a manter.</div>
       <button class="primary" type="submit" id="merge-submit" disabled>Unificar animais</button>
     </form>
-    <p class="muted">Os vínculos das ocorrências serão transferidos para o código mantido. Os relatos originais são preservados.</p>
+    <p class="muted">Os vínculos das ocorrências serão transferidos para o código mantido. Os relatos originais são preservados. A matilha pode ser ajustada na página do animal mantido.</p>
   `;
 }
 
@@ -699,8 +672,6 @@ function bindMergeForm(ids, allAnimals, panelNode) {
     };
     try {
       await request("/api/animais/unificacoes", { method: "POST", body });
-      if (matilha) togglePack(keep, matilha);
-      sources.forEach((sid) => togglePack(sid, ""));
       location.href = base + `animais.html?id=${keep}`;
     } catch (error) {
       alertView(error.message);
