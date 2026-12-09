@@ -1,6 +1,6 @@
 # Execução rastreável
 
-## M1 · Fundação (aceite local concluído; entrega remota pendente)
+## M1 · Fundação (concluído e entregue)
 
 ### T1 · Backend: matriz de perfis e contratos
 - [x] Documentar rota, método, sessão, CSRF e permissão por ação.
@@ -30,7 +30,7 @@ Verificação: cenários de agente/gestor/admin e contrato de sessão; registrar
 - [x] SEC revisou entrega concreta; achados impeditivos corrigidos e retestados.
 - [x] PO revisou diff e confirmou critérios e regressões.
 - [x] Evidência e progresso atualizados em agents.md.
-- [ ] Commit do marco e push para origin/v2-test; verificar CI remota.
+- [x] Commit do marco e push para origin/v2-test; CI remota aprovada em 3872328 (run 48200647746).
 
 ## Próximos marcos
 - [ ] M2: A1 e regressões do relato público.
@@ -40,3 +40,136 @@ Verificação: cenários de agente/gestor/admin e contrato de sessão; registrar
 - [ ] M6: A1–A6 e candidata instalável.
 
 Detalhar cada próximo marco em tarefas pequenas antes de iniciá-lo. Não interpretar estes itens como implementados.
+
+## M2 · Relato público (software validado · aceite de campo pendente)
+
+### T5 · Backend: sessão e fotos
+- [x] Sessão pública criada somente quando necessária; controles de cotas e privacidade preservados.
+- [x] Orientação EXIF normalizada, até cinco fotos reencodadas WebP em armazenamento privado.
+- [x] Testes de uploads, sessão e integridade passam no runtime alvo.
+Dependência: M1. Responsável: Backend. Arquivos: serviços de sessão/upload e testes em fatias separadas.
+
+### T6 · Frontend: contato e conclusão acessível
+- [x] Finalidade e repasse institucional explicados antes do envio; dados pessoais opcionais.
+- [x] Mordedura sem contato e com telefone sintético concluem com protocolo.
+- [x] Sucesso anunciado e foco útil, teclado e tela estreita verificados.
+Dependência: M1 e contrato T5. Responsável: Frontend. Arquivos: formulário público, mensagens e testes.
+
+### T7 · Integração: localização e repetição
+- [x] GPS recusado permite mapa manual e busca local, respeitando município.
+- [x] Resposta perdida e reenvio da mesma chave preservam protocolo único e fotos.
+- [x] Equipe consulta o relato completo pelo protocolo; regressões passam.
+Dependência: T5/T6. Responsáveis: Backend/Frontend; validação QA/PO.
+
+### Checkpoint M2
+- [x] SEC revisa snapshot integrado, correções retestadas.
+- [x] QA entrega matriz A1 com evidência e limitações de aparelho real separadas.
+- [ ] Push da entrega de software e CI remota; aceite integral A1 continua pendente de GPS físico/leitor de tela.
+
+## Continuidade autorizada
+O solicitante determinou em 09/12/2026 continuar até esgotar os marcos. Prosseguir M2 → M3 → M4 → M5 → M6 automaticamente após cada revisão, sem pedir autorização para continuar. Não considerar critérios físicos, homologação municipal ou implantação em produção verificados sem evidência. Dependências externas permanecem explícitas enquanto todo trabalho executável continua.
+
+## M3 · Operação da fila (preparado; execução após checkpoint M2)
+
+### T8 · Contas e autorização
+- [ ] Administrador cria/desativa contas e altera perfil; usuários trocam a própria senha.
+- [ ] Visitante/agente/gestor não administram contas; alterações afetam sessões existentes.
+- [ ] Recuperação administrativa documentada e testada sem ampliar privilégios implicitamente.
+Responsável Backend + Frontend; API primeiro, UI em seguida. Verificação: matriz HTTP negativa/positiva e fluxo UI A5. Dependência M1/M2 entregue. Fatias: serviço/rotas/testes, depois controles e formulários.
+
+### T9 · Catálogo e eventos de status
+- [ ] Status configuráveis indicam categoria aberto/fechado e preservam significado histórico ao renomear/desativar.
+- [ ] Transição entre categorias registra autor e instante UTC; repetir fechamento não gera evento.
+- [ ] Reabertura preserva fechamento anterior e controle de versão recusa conflito.
+Responsável Backend + Frontend. Verificação: transições e concorrência por API, fluxo UI A2 e fonte rastreável para A4. Dependência T8. Fatias: migração/eventos/testes, depois catálogo/UI.
+
+### T10 · Leitura global e alertas individuais
+- [ ] Dois agentes abrindo o caso preservam primeiro leitor/data; fila compartilha leitura.
+- [ ] Alertas de agressão têm destinatário e ciência próprios; ler caso não lê alertas alheios nem fecha caso.
+- [ ] Contagem, marcar lido/não lido e lote respeitam destinatário e concorrência.
+Responsável Backend + Frontend. Verificação: duas sessões HTTP/browser A2. Dependência T8/T9. Fatias: persistência/serviço/testes, depois controles de fila/alertas.
+
+### T11 · Repasse e autoria de exportação
+- [ ] Repasse explícito registra instituição destinatária, finalidade, protocolo, autor/data e referência ao contato.
+- [ ] Agente consulta/encaminha, mas não exporta dados pessoais; gestor/admin optam explicitamente pela exportação.
+- [ ] Exportação pessoal registra autoria sem copiar contato para logs; exportação padrão omite dados pessoais.
+Responsável Backend + Frontend. Verificação: A5 UI/API, logs e auditoria; nenhum envio automático externo. Dependência T8. Fatias: serviço/contrato/testes, depois detalhe/relatório.
+
+### Checkpoint M3
+- [ ] SEC aprova snapshot integrado e retesta achados.
+- [ ] QA/PO validam A2/A5 com duas sessões e regressões M1/M2.
+- [ ] PO registra evidência, commit/push origin/v2-test e CI aprovada antes de M4.
+
+## M4 · Animais, saúde e galeria (preparado; depende de M2/M3)
+
+### T12 · Saúde e matilhas
+- [ ] Avaliações/lesões pertencem à ocorrência; vacinação/castração/ataque complementam o animal.
+- [ ] Três perfis usam Saúde; gerir membros de matilha não unifica animais nem ocorrências.
+- [ ] Versões, permissões e auditoria protegem atualização e desativação.
+Responsáveis Backend/Frontend. Fatias: migração/serviço/testes de saúde; serviço/testes de matilhas; UI de cada módulo. Verificação A3 e matriz de perfis.
+
+### T13 · Galeria e prévia integral
+- [ ] Galeria paginada e filtrada permite comparar fotos lado a lado.
+- [ ] Prévia mostra destino, origens e todos os protocolos, incluindo os sem foto.
+- [ ] Divergências de atributos e matilhas exigem resolução explícita.
+Responsáveis Backend/Frontend. Verificação A3 com animais de cinco e duas ocorrências; prévia resolve vínculos no servidor. Dependência T12.
+
+### T14 · Unificação e correção
+- [ ] Confirmação revalida versão/prévia e move todas as ocorrências atomicamente.
+- [ ] Protocolos, fotos, coordenadas, avaliações e histórico permanecem íntegros.
+- [ ] Cancelamento, conflito concorrente e correção posterior auditada passam.
+Responsáveis Backend/Frontend. Verificação API/UI A3, integridade SQLite/arquivos e permissões de correção. Dependência T13.
+
+### Checkpoint M4
+- [ ] SEC/QA/PO aprovam A3 e regressões; evidência identifica snapshot e ambiente.
+- [ ] Commit/push origin/v2-test e CI aprovada.
+
+## M5 · Indicadores e relatórios (preparado; depende de M3/M4)
+
+### T15 · Métricas e seleção comum
+- [ ] Registradas por registro e fechadas por transição usam mês civil America/Sao_Paulo.
+- [ ] Reaberturas preservam fechamento histórico; mesmo protocolo conta uma vez por mês de fechamento.
+- [ ] Tela/lista/PDF usam seleção autorizada reconciliável, inclusive período vazio e bairro indeterminado.
+Responsável Backend. Fatias: consulta/eventos/testes; seleção de relatórios/testes. Verificação A4 com novembro/dezembro/janeiro e virada UTC/local.
+
+### T16 · Visualizações e PDF
+- [ ] Séries, gráficos por bairro/tipo/porte/status e mapas de pontos/calor identificam métrica/período/fuso.
+- [ ] Campos, totais, paginação, filtros, mapa e fotos opcionais funcionam no PDF.
+- [ ] Dados pessoais continuam opt-in autorizado e auditado; totais reconciliam com protocolos.
+Responsáveis Backend/Frontend. Fatias: dashboard; filtros/gráficos; PDF. Verificação A4 UI/API/PDF e teclado/tela estreita. Dependência T15.
+
+### T17 · Capacidade
+- [ ] Ensaio sintético documenta 10 mil ocorrências, 10 sessões, hardware, fotos/PDF, espera e erros.
+- [ ] Medir p95 lista/indicadores versus alvo 2 s e PDF versus 10 s dentro das cotas.
+- [ ] Tratar gargalos medidos e repetir apenas cenários afetados; nenhum resultado presumido para VPS diferente.
+Responsáveis Backend e QA. Dependência T15/T16. Verificação relatório reprodutível e dados isolados.
+
+### Checkpoint M5
+- [ ] SEC/QA/PO aprovam A4, reconciliação e desempenho medido.
+- [ ] Commit/push origin/v2-test e CI aprovada.
+
+## M6 · Candidata instalável (preparado; depende de M2–M5)
+
+### T18 · Instalação e operação
+- [ ] Instalação Linux limpa reproduzível com PHP CLI/FPM verificado e HTTPS de ensaio.
+- [ ] Banco vazio, primeiro administrador, migrações e armazenamento privado verificados; reinício preserva operação.
+- [ ] Atualização/reversão, espaço em disco e monitoramento/alerta de backup documentados e exercitados.
+Responsável Backend, PO documentação raiz. Verificação A6 em ambiente de ensaio explicitamente identificado; não implantar produção por inferência.
+
+### T19 · Backup e restauração
+- [ ] Backup consistente de SQLite/fotos com acesso restrito e cópia pré-atualização.
+- [ ] Restaurar em destino vazio, verificar integridade e fotos por amostra.
+- [ ] Medir perda/tempo contra alvos 24 h/4 h e identificar dependência de destino externo.
+Responsáveis Backend/QA. Verificação A6, falha de backup e recuperação. Dependência T18.
+
+### T20 · Aceite integrado e demonstração
+- [ ] Repetir A1–A5 na candidata; executar acessibilidade, carga e restauração A6.
+- [ ] Registrar GPS físico, leitor de tela e demais critérios externos com resultado real ou pendência explícita.
+- [ ] Preparar contas sintéticas e roteiro municipal; versão, evidências e falhas impeditivas consolidadas.
+Responsáveis QA/SEC/PO. Dependência T18/T19. Não confundir aceite técnico com parecer municipal nem ambiente local com VPS de produção.
+
+### Checkpoint M6
+- [ ] Todos os recursos essenciais verificados e falhas impeditivas resolvidas.
+- [ ] SEC/QA/PO aprovam candidata e documentam qualquer dependência externa ainda aberta.
+- [ ] Commit/push origin/v2-test, CI aprovada e evidência de instalação/restauração entregue.
+- [ ] Encerrar apenas quando critérios do marco estiverem satisfeitos; se depender do usuário/Secretaria, identificar precisamente o que falta sem declarar aceite fictício.

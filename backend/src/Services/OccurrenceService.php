@@ -242,6 +242,52 @@ final class OccurrenceService
         if (!$image) {
             throw new ApiError(422, 'INVALID_IMAGE', 'Formato de foto não suportado');
         }
+        if ($info[2] === IMAGETYPE_JPEG) {
+            $exif = @exif_read_data($path, 'IFD0', true, false);
+            $orientation = $exif['IFD0']['Orientation'] ?? 1;
+            $rotate = static function (\GdImage $source, int $degrees): \GdImage {
+                $rotated = imagerotate($source, $degrees, 0);
+                if ($rotated === false) {
+                    throw new \RuntimeException('Could not normalize JPEG orientation');
+                }
+                return $rotated;
+            };
+            $flip = static function (\GdImage $source, int $mode): void {
+                if (!imageflip($source, $mode)) {
+                    throw new \RuntimeException('Could not normalize JPEG orientation');
+                }
+            };
+            if (is_int($orientation)) {
+                switch ($orientation) {
+                    case 2:
+                        $flip($image, IMG_FLIP_HORIZONTAL);
+                        break;
+                    case 3:
+                        $image = $rotate($image, 180);
+                        break;
+                    case 4:
+                        $flip($image, IMG_FLIP_VERTICAL);
+                        break;
+                    case 5:
+                        $image = $rotate($image, -90);
+                        $flip($image, IMG_FLIP_HORIZONTAL);
+                        break;
+                    case 6:
+                        $image = $rotate($image, -90);
+                        break;
+                    case 7:
+                        $image = $rotate($image, 90);
+                        $flip($image, IMG_FLIP_HORIZONTAL);
+                        break;
+                    case 8:
+                        $image = $rotate($image, 90);
+                        break;
+                }
+            }
+        }
+        if (!imageistruecolor($image) && !imagepalettetotruecolor($image)) {
+            throw new \RuntimeException('Could not prepare image for WebP conversion');
+        }
         $tempDirectory = $this->backendRoot . '/storage/tmp';
         if (!is_dir($tempDirectory)) {
             mkdir($tempDirectory, 0770, true);

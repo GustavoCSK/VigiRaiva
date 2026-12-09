@@ -36,3 +36,6 @@ Checklist operacional: [todo.md](todo.md). Critérios de produto completos perma
 - Compatibilidade entre permissões antigas e novos perfis exige teste negativo de elevação.
 - GPS em aparelho real, leitor de tela, homologação municipal e restauração no VPS exigem evidência específica; não presumir aprovação.
 - Só marcar M1 concluído após revisão SEC, testes novos de migração/autorização e regressão da base.
+
+## Continuação · 09/12/2026
+M1 entregue em 8c448c0, com correção YAML 3872328; CI hospedada aprovada (run 48200647746). Árvore limpa antes da retomada. Usuário autorizou continuar todos os marcos restantes. M2 atribuído a Backend e Frontend; SEC e QA recebem a entrega concreta. A ordem M2–M6 e as responsabilidades permanecem. A cada retorno, PO encaminha correções, valida, entrega e inicia o marco seguinte sem reconfirmação. Produção continua fora do escopo autorizado.

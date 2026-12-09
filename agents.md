@@ -155,3 +155,14 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - PO revisou os contratos, migração, permissões e diffs; repetiu em PHP 8.6.0 a suíte principal, todos os testes PHP adicionais, smoke HTTP, autorização, CLI e concorrência, além dos 16 testes Node. Todos passaram. Uma mutação isolada que concedia exportação pessoal ao agente foi detectada pelo teste de regressão.
 - M1 Fundação aceito localmente. Entrega prevista em origin/v2-test; CI hospedada será conferida após push. Não houve implantação em produção.
 - Limitações: geração de arquivo PDF pelo navegador não exercitada (inclusão/negação de contato verificada via HTTP); HTTPS/PHP-FPM e Windows não retestados. M2–M6 e homologações anteriores permanecem pendentes.
+
+## Continuidade M2–M6 · 09/12/2026
+- M1 publicado em origin/v2-test: 8c448c0 e correção YAML 3872328. CI hospedada concluída com sucesso: https://github.com/GustavoCSK/VigiRaiva/actions/runs/48200647746. Não representa implantação em produção.
+- Usuário autorizou continuar desenvolvimento até não restarem marcos. M2 iniciado com Backend/Frontend; SEC prepara revisão e QA matriz A1. PO mantém validação e entrega por marco.
+- tasks/todo.md detalha sessão/fotos, contato/conclusão acessível e localização/repetição. Critérios de aparelho real, leitor de tela e homologação dependem de evidência específica; não serão marcados por inferência.
+
+## M2 · Software validado; aceite de campo pendente · 09/12/2026
+- Snapshot SEC/QA de cinco arquivos: 437b3aedc17619d9ef56c612d821a5f9ab828875e407bfa914d35154495cc8a3. Sessão pública sob demanda, oito orientações EXIF (incluindo espelhadas), WebP sem chunks EXIF/XMP/ICCP, finalidade do contato e foco de conclusão entregues.
+- QA verificou API real isolada: mordedura sem contato/com telefone sintético, GPS indisponível e mapa manual, busca local, consulta interna, largura 375px e envio só por teclado. Wrapper de teste descartou primeira resposta após commit; retry retornou o mesmo protocolo e SQLite confirmou uma ocorrência/uma foto. Isso simula perda de resposta e não comprova falha física de rede.
+- SEC aprovou integração, privacidade, sessão/CSRF, cotas, recuperação e concorrência; teste de chunks reforçado e retestado. PO repetiu testes públicos, orientação e 16 testes Node, revisou código e confirmou fingerprint.
+- A1 não está integralmente aceito: GPS em aparelho real e anúncio em leitor de tela real continuam não testados. Entrega incremental validada não encerra estas pendências nem autoriza produção. M3 pode prosseguir sobre a base de software verificada; M6 deve preservar e resolver os critérios de campo.
