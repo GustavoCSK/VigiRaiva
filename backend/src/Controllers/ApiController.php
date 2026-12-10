@@ -249,6 +249,10 @@ final class ApiController
                 return;
             }
         }
+        if ($method === 'GET' && preg_match('~^/api/animais/(\d+)/fotos$~', $path, $match)) {
+            $this->json($this->animals->photos((int) $match[1], $_GET));
+            return;
+        }
         if (preg_match('~^/api/animais/(\d+)/matilha$~', $path, $match)) {
             if ($method === 'GET') {
                 $this->auth->requirePermission('atendimento');

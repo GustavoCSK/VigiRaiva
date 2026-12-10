@@ -48,6 +48,52 @@ final class AnimalService
         ];
     }
 
+    public function photos(int $animalId, array $query): array
+    {
+        $page = $this->galleryNumber($query['pagina'] ?? '1', 'pagina', 1000000);
+        $limit = $this->galleryNumber($query['limite'] ?? '20', 'limite', 100);
+        $exists = $this->db->prepare('SELECT 1 FROM animais WHERE id=?');
+        $exists->execute([$animalId]);
+        if (!$exists->fetchColumn()) {
+            throw new ApiError(404, 'NOT_FOUND', 'Animal não encontrado');
+        }
+
+        $from = ' FROM fotos f JOIN ocorrencias o ON o.id=f.ocorrencia_id WHERE o.animal_id=:animal_id';
+        $count = $this->db->prepare('SELECT COUNT(*)' . $from);
+        $count->execute([':animal_id' => $animalId]);
+        $total = (int) $count->fetchColumn();
+
+        $stmt = $this->db->prepare(
+            'SELECT f.id foto_id, f.sequencia, o.id ocorrencia_id, o.protocolo, o.enviada_em' . $from .
+            ' ORDER BY o.enviada_em DESC, o.id DESC, f.sequencia ASC, f.id ASC LIMIT :limite OFFSET :offset'
+        );
+        $stmt->bindValue(':animal_id', $animalId, PDO::PARAM_INT);
+        $stmt->bindValue(':limite', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', ($page - 1) * $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        $items = array_map(static fn(array $row): array => [
+            'foto_id' => (int) $row['foto_id'],
+            'url' => '/api/imagens/' . $row['foto_id'],
+            'ocorrencia_id' => (int) $row['ocorrencia_id'],
+            'protocolo' => $row['protocolo'],
+            'enviada_em' => $row['enviada_em'],
+            'sequencia' => (int) $row['sequencia'],
+        ], $stmt->fetchAll(PDO::FETCH_ASSOC));
+        return ['items' => $items, 'pagina' => $page, 'limite' => $limit, 'total' => $total];
+    }
+
+    private function galleryNumber(mixed $value, string $field, int $maximum): int
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw new ApiError(422, 'INVALID_FILTER', "$field inválido");
+        }
+        $text = (string) $value;
+        if (!preg_match('/^[1-9][0-9]*$/D', $text) || strlen($text) > 7 || (int) $text > $maximum) {
+            throw new ApiError(422, 'INVALID_FILTER', "$field inválido");
+        }
+        return (int) $text;
+    }
+
     public function matilha(int $animalId): array
     {
         $this->detail($animalId);

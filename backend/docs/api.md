@@ -37,7 +37,7 @@ As rotas públicas de território, envio e login não exigem conta; consulta de 
 | `DELETE /api/sessao` | `atendimento` | Sim |
 | `GET /api/ocorrencias`, `GET /api/ocorrencias/{id}` | `atendimento`; contato requer `contato_consultar` | Não |
 | `PATCH /api/ocorrencias/{id}`, `POST /api/ocorrencias/{id}/leitura`, `POST /api/ocorrencias/{id}/andamentos` | `atendimento`; contato nas respostas requer `contato_consultar` | Sim |
-| `GET /api/animais`, `GET /api/animais/{id}` | `atendimento` | Não |
+| `GET /api/animais`, `GET /api/animais/{id}`, `GET /api/animais/{id}/fotos` | `atendimento` | Não |
 | `PATCH /api/animais/{id}` | `atendimento` | Sim |
 | `POST /api/animais/unificacoes` | `atendimento` e `unificacao` | Sim |
 | `POST /api/animais/unificacoes/{id}/correcoes` | `atendimento` e `unificacao_corrigir` | Sim |
@@ -57,6 +57,8 @@ O login responde 415 para outro tipo de conteúdo e 403 para `Origin` diferente 
 ## Animais
 
 `GET /api/animais?pagina=1&limite=20` responde `{items,pagina,limite,total}`. `GET /api/animais/{id}` responde `{animal:{id,codigo,situacao,houve_ataque,vacinado,castrado,mesclado_em,versao},ocorrencias:[...]}`. `PATCH /api/animais/{id}` JSON `{versao,houve_ataque:0|1|null,vacinado:0|1|null,castrado:"sim"|"nao"|"em_andamento"|null}` responde `{animal:{...},divergencia_ataque:boolean}`. Valores omitidos permanecem. `POST /api/animais/unificacoes` JSON `{manter_id,mesclar_ids:[...],resolucao:{houve_ataque,vacinado,castrado},versoes:{"1":1,"2":1}}` responde `{animal:{...},unificacao_id}`; operação transacional e auditada. `POST /api/animais/unificacoes/{id}/correcoes` JSON `{ocorrencia_ids:[...],animal_destino_id,motivo,versao}` corrige vínculos com auditoria.
+
+`GET /api/animais/{id}/fotos?pagina=1&limite=20` responde `{items:[{foto_id,url,ocorrencia_id,protocolo,enviada_em,sequencia}],pagina,limite,total}`. `pagina` aceita 1..1000000 e `limite` 1..100; valores inválidos retornam 422. A ordem é `enviada_em` decrescente, ID da ocorrência decrescente, sequência crescente e ID da foto crescente. A galeria consulta a associação atual entre `fotos`, `ocorrencias` e o animal; unificação ou correção aparece sem copiar arquivos. Cada `url` aponta para `/api/imagens/{foto_id}`, que exige sessão e permissão `atendimento`.
 
 ## Painel, mapa, fotos e PDF
 
