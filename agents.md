@@ -187,3 +187,11 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - Novo teste reproduziu a falha antes da correção usando o CHECK original de 007. Agora verifica upgrade populado, fotos/eventos, índices/trigger de ocorrencias, códigos aceitos/recusados, IDs, idempotência, rollback por SQL inválido e referência órfã, FK inicialmente ON/OFF e transação externa preservada.
 - Testes PHP principais e todos os scripts *_test.php, exceto benchmark de capacidade, passaram em cópia isolada e gravável do repositório com o runtime Docker. Testes direcionados de bairros/status/upgrade também passaram. Mutação que retirou foreign_key_check foi detectada pelo novo teste.
 - Próximo marco: recuperar índices em instalações que já registraram a versão antiga de 011; não repetir migração destrutiva já aplicada. Publicação no GitHub aguardará validação integrada.
+
+
+## Recuperação de índices e validação integrada · 10/12/2026
+
+- Migração 012 aditiva recria com IF NOT EXISTS os oito índices nativos de ocorrencias perdidos pela versão antiga de 011. Instalações que já registraram 011 não precisam repetir sua reconstrução nem editar o histórico.
+- Regressão adicional falhou antes de 012 e passou depois: simula 011 já registrada e índices ausentes, verifica nomes/SQL dos índices, linhas intactas, contador de status inalterado, referências válidas e idempotência.
+- Revisão independente não encontrou bloqueadores nas duas alterações. Validação em cópia isolada com runtime Docker PHP 8.5.13: lint PHP, 30 checks principais, todos os 18 scripts PHP adicionais sem o benchmark de capacidade, smoke HTTP e todos os testes Python de HTTP/autorização/concorrência/uploads/PDF passaram. Os 46 testes Node também passaram.
+- Guia operacional registra a coordenação obrigatória pelo migrador, rollback e restauração do modo FK. Atualização do stack local e publicação no GitHub seguem esta validação; homologação municipal e ensaios em produção permanecem fora desta tarefa.

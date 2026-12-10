@@ -78,6 +78,24 @@ O roteador serve `frontend/index.html`, HTML sob `frontend/pages` e CSS, JS, MJS
 
 O arquivo SQLite e as fotos ficam em `backend/storage`, fora da raiz HTTP. O banco usa chaves estrangeiras e espera de bloqueio de 5 segundos. `migrate.php` é repetível. O procedimento de [backup e restauração](#backup-e-restauração) cobre os dois componentes.
 
+### Migrações de status e recuperação de índices
+
+Execute as migrações pelo comando `php backend/bin/migrate.php`, em uma conexão
+sem transação externa. Não execute os arquivos SQL isoladamente: o migrador
+coordena a transação e, apenas na migração 011, suspende temporariamente as
+chaves estrangeiras antes de iniciar a transação. Antes do commit, verifica
+`PRAGMA foreign_key_check`; falhas desfazem as alterações e não registram a
+migração. O modo anterior de chaves estrangeiras é restaurado tanto no sucesso
+quanto na falha, conforme as [regras transacionais do SQLite](https://www.sqlite.org/foreignkeys.html#fk_enable).
+
+A versão corrigida de 011 amplia os códigos de status sem reconstruir
+`ocorrencias`. Ela preserva os vínculos e o contador AUTOINCREMENT de status.
+A migração 012 restaura os oito índices de ocorrências perdidos pela versão
+antiga de 011, inclusive quando 011 já consta no histórico. Não apague esse
+histórico nem repita a reconstrução antiga. As migrações são repetíveis;
+faça backup conjunto de banco e fotos e suspenda gravações antes de atualizar,
+conforme o procedimento abaixo.
+
 `reconcile-images.php` lista fotos cadastradas e ausentes, arquivos órfãos e temporários. `--quarantine-orphans` move órfãos e temporários para `backend/storage/tmp/quarantine` sem apagá-los. A submissão também executa essa reconciliação automaticamente antes de converter fotos, inclusive após interrupção entre o movimento do WebP e o commit SQLite. Ambas as operações compartilham o bloqueio exclusivo `backend/storage/locks/uploads.lock`, mantido até o fim da transação e das movimentações; assim, a quarentena não concorre com uma submissão ativa. Arquivos com caminho cadastrado em `fotos` nunca são movidos pela reconciliação; se faltarem, ela apenas os reporta. Uma nova tentativa com a mesma chave continua idempotente. O bloqueio cobre processos no mesmo armazenamento local e requer `flock` funcional no sistema de arquivos usado.
 
 O limitador de requisições usa a tabela SQLite `rate_limits` e `BEGIN IMMEDIATE` para reserva atômica entre processos. Padrões provisórios: 30 tentativas de login por IP e 10 por usuário em 15 minutos; 30 novos envios públicos e 120 tentativas totais por IP em uma hora. Os seis valores são configuráveis em `.env` (`LOGIN_IP_LIMIT`, `LOGIN_USER_LIMIT`, `LOGIN_WINDOW_SECONDS`, `PUBLIC_SUBMIT_IP_LIMIT`, `PUBLIC_ATTEMPT_IP_LIMIT`, `PUBLIC_SUBMIT_WINDOW_SECONDS`). Uma janela excedida devolve HTTP 429, código `RATE_LIMITED` e `Retry-After` em segundos; a próxima janela libera automaticamente. Login conta tentativas bem e malsucedidas, sem bloqueio permanente. Repetição de `Idempotency-Key` já gravada não consome cota de novo envio, mas consome a cota de tentativas totais. Identidade de origem usa apenas `REMOTE_ADDR`; `X-Forwarded-For` é ignorado, inclusive se enviado pelo cliente. Em implantação com proxy, preservar um endereço real confiável requer configuração explícita do servidor/proxy antes de alterar essa política. O banco guarda somente hashes SHA-256 de identificadores de cota, nunca senha ou CPF. Compartilhamento de IP por NAT pode atingir a cota; município deve homologar os padrões e monitorar respostas 429.

@@ -76,6 +76,23 @@ try {
     $names = $db->query('SELECT name FROM migrations ORDER BY name')->fetchAll(PDO::FETCH_COLUMN);
     Migrator::run($db, $migrations);
     statusMigrationCheck($names === $db->query('SELECT name FROM migrations ORDER BY name')->fetchAll(PDO::FETCH_COLUMN), 'Upgrade was not idempotent');
+    // The old 011 was recorded on empty databases but dropped these indexes.
+    $db->exec("DELETE FROM migrations WHERE name='012_restore_occurrence_indexes.sql'");
+    foreach ($indexes as $index) {
+        if ($index['sql'] !== null) {
+            $db->exec('DROP INDEX "' . str_replace('"', '""', $index['name']) . '"');
+        }
+    }
+    $beforeRepair = $db->query('SELECT * FROM ocorrencias ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+    $statusSequence = $db->query("SELECT seq FROM sqlite_sequence WHERE name='status'")->fetchColumn();
+    Migrator::run($db, $migrations);
+    statusMigrationCheck($indexes === $db->query("SELECT name,sql FROM sqlite_master WHERE type='index' AND tbl_name='ocorrencias' ORDER BY name")->fetchAll(PDO::FETCH_ASSOC), 'Already-applied 011 did not recover occurrence indexes');
+    statusMigrationCheck($beforeRepair === $db->query('SELECT * FROM ocorrencias ORDER BY id')->fetchAll(PDO::FETCH_ASSOC), 'Index repair changed occurrence data');
+    statusMigrationCheck($statusSequence === $db->query("SELECT seq FROM sqlite_sequence WHERE name='status'")->fetchColumn(), 'Index repair rebuilt the status catalog');
+    statusMigrationCheck($db->query('PRAGMA foreign_key_check')->fetchAll() === [], 'Index repair broke references');
+    Migrator::run($db, $migrations);
+    statusMigrationCheck($indexes === $db->query("SELECT name,sql FROM sqlite_master WHERE type='index' AND tbl_name='ocorrencias' ORDER BY name")->fetchAll(PDO::FETCH_ASSOC), 'Index repair was not idempotent');
+
     $db->exec("DELETE FROM migrations WHERE name='011_status_codes_expand.sql'");
     $failing = $fixture . '/failing';
     mkdir($failing);
