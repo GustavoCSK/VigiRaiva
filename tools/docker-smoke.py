@@ -24,6 +24,13 @@ for path in ("/", "/pages/servidor/login.html"):
     headers, body = get(path)
     assert "text/html" in headers.get("Content-Type", ""), path
     assert b"<html" in body.lower(), path
+for path in ("/pages/ocorrencia.html?tipo=mordedura", "/pages/ocorrencia.html?tipo=avistamento"):
+    headers, body = get(path)
+    assert "text/html" in headers.get("Content-Type", ""), path
+    assert b'/assets/js/app.mjs' in body, path
+for path in ("/assets/js/app.mjs", "/assets/js/api.mjs", "/assets/js/map.mjs", "/assets/js/server.mjs"):
+    headers, _ = get(path)
+    assert headers.get_content_type() in ("text/javascript", "application/javascript"), f"{path}: browser cannot execute {headers.get_content_type()}"
 _, body = get("/health")
 assert body.strip() == b"healthy"
 headers, body = get("/api/health")
@@ -47,4 +54,4 @@ headers, _ = get("/api/sessao", 401, {"X-Forwarded-Proto": "https"})
 assert "; secure" in headers.get("Set-Cookie", "").lower()
 for path in ("/.env", "/backend/bootstrap.php", "/tests/private.html"):
     get(path, 404)
-print("Docker smoke passed: pages, FastCGI API, WebP, SQLite, readiness and access controls")
+print("Docker smoke passed: pages, JavaScript modules, FastCGI API, WebP, SQLite, readiness and access controls")

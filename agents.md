@@ -195,3 +195,11 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - Regressão adicional falhou antes de 012 e passou depois: simula 011 já registrada e índices ausentes, verifica nomes/SQL dos índices, linhas intactas, contador de status inalterado, referências válidas e idempotência.
 - Revisão independente não encontrou bloqueadores nas duas alterações. Validação em cópia isolada com runtime Docker PHP 8.5.13: lint PHP, 30 checks principais, todos os 18 scripts PHP adicionais sem o benchmark de capacidade, smoke HTTP e todos os testes Python de HTTP/autorização/concorrência/uploads/PDF passaram. Os 46 testes Node também passaram.
 - Guia operacional registra a coordenação obrigatória pelo migrador, rollback e restauração do modo FK. Atualização do stack local e publicação no GitHub seguem esta validação; homologação municipal e ensaios em produção permanecem fora desta tarefa.
+
+
+## Conteúdo das páginas secundárias · 10/12/2026
+
+- Reproduzidas páginas públicas vazias no Chrome/Playwright: Nginx servia arquivos .mjs com Content-Type application/octet-stream. O navegador recusava app.mjs por MIME incompatível; o HTML estático da página inicial continuava visível.
+- Configurado text/javascript para .mjs no Nginx e incluída a extensão na localização de assets estáticos. Mantidos nosniff e demais cabeçalhos. Sem alteração da lógica dos formulários.
+- Smoke Docker ampliado com os dois entrypoints públicos e MIME de módulos de entrada/importações. O teste falhou com o servidor anterior e passou após reconstrução/reinício do frontend. nginx -t e os 46 testes Node passaram.
+- Verificação real em Playwright: mordedura com campos de contato, avistamento sem esses campos e botão de envio presentes; as duas páginas públicas sem erros de script. Login também renderizado. Cache antigo foi confirmado em reload normal; limpeza de cache carregou o módulo corrigido. Usuários com a resposta anterior em cache devem atualizar com Ctrl+Shift+R.
