@@ -210,3 +210,16 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - M5 T17 segue aberto. O ensaio usa uma cópia SQLite por processo, ignora CSVs ausentes e aceita cenários sem amostras. A validação de zero erros também arredonda a taxa. Backend recebeu os achados para corrigir e repetir em uma instância de ensaio compartilhada.
 - M6 T18 aguarda correções e reteste do instalador. No T19, o ensaio local com uma foto ausente deixou um banco parcial e bloqueou a segunda tentativa. Recuperação em hospedagem continua pendente.
 - ALT-01 passou na prévia local de navegação pública por teclado e largura estreita. O aceite de QA sobre o commit ainda está pendente. GPS em aparelho real, leitor de tela e parecer municipal seguem abertos.
+
+## Correções M5 T17 e M6 T18/T19 publicadas · 10/12/2026 (noite)
+
+- **M5 T17 (capacidade)**: Corrigido `backend/tests/capacity_test.php` para executar 10 workers concorrentes sobre o **mesmo** SQLite (WAL + busy_timeout), validar contagem completa de amostras por cenário e exigir erro zero efetivo (sem cast inteiro que mascara < 1%). Commit `1587ab5`.
+- **M6 T18 (instalador)**: Corrigido `backend/tools/install.sh` — resolve `PHP_BIN` e `Composer` uma única vez ao caminho canônico (evita TOCTOU HIGH), roda migrações e criação do admin como conta PHP-FPM com `runuser` + `umask 007` (root não toca metadados do banco/WAL/SHM — MEDIUM), guarda contra links simbólicos, remove fallback `/tmp/vigiraiva-php86`, health check usa `database()` e roda como PHP-FPM. Commit `486d6c0`.
+- **M6 T19 (restauração)**: Adicionado `backend/tests/restore_preflight_test.py` e corrigido `backend/tools/restore.sh` para validar backup de fotos antes de copiar, evitando banco parcial que bloqueia retry. Commit `c170315`.
+- **Merge consolidado**: `804e6b1` — CI aprovada em [run 48668544580](https://github.com/GustavoCSK/VigiRaiva/actions/runs/48668544580) (1m8s, todos jobs green).
+- **Próximos passos**:
+  - SEC re-revisar instalador M6 T18 (achados HIGH/MEDIUM endereçados no `486d6c0`).
+  - QA validar M5 T17 com 10 sessões sobre DB compartilhado (critérios de amostra completa + erro zero).
+  - Backend iniciar ALT-02 (contadores por período + pendentes paginadas), ALT-04 (contrato filtros + agregações + calor), ALT-05 (catálogo seleção + revalidação exportação).
+  - Frontend iniciar ALT-04 (categorias retráteis + filtros) e ALT-05 (catálogo seleção + fluxo exportação).
+  - GPS real, leitor de tela, recuperação em hospedagem e homologação municipal permanecem abertos (critérios de campo M6).

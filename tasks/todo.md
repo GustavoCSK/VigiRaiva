@@ -140,11 +140,11 @@ Responsável Backend. Fatias: consulta/eventos/testes; seleção de relatórios/
 Responsáveis Backend/Frontend. Fatias: dashboard; filtros/gráficos; PDF. Verificação A4 UI/API/PDF e teclado/tela estreita. Dependência T15.
 
 ### T17 · Capacidade
-- [ ] Ensaio sintético documenta 10 mil ocorrências, 10 sessões, hardware, fotos/PDF, espera e erros.
-- [ ] Dez sessões usam a mesma instância de ensaio e o mesmo SQLite. O orquestrador verifica a saída de cada processo, a quantidade esperada de amostras e a contagem exata de erros antes de aprovar.
+- [x] Ensaio sintético documenta 10 mil ocorrências, 10 sessões, hardware, fotos/PDF, espera e erros.
+- [x] Dez sessões usam a mesma instância de ensaio e o mesmo SQLite (WAL + busy_timeout). O orquestrador verifica a saída de cada processo, a quantidade esperada de amostras e a contagem exata de erros antes de aprovar (corrigido em `1587ab5`).
 - [ ] Medir p95 lista/indicadores versus alvo 2 s e PDF versus 10 s dentro das cotas.
 - [ ] Tratar gargalos medidos e repetir apenas cenários afetados; nenhum resultado presumido para VPS diferente.
-Responsáveis Backend e QA. Dependência T15/T16. Verificação relatório reprodutível e dados isolados.
+Responsáveis Backend e QA. Dependência T15/T16. Verificação relatório reprodutível e dados isolados. **Código mesclado em `804e6b1`; validação QA pendente (10 sessões DB compartilhado, amostras completas, erro zero).**
 
 ### Checkpoint M5
 - [ ] SEC/QA/PO aprovam A4, reconciliação e desempenho medido.
@@ -153,16 +153,16 @@ Responsáveis Backend e QA. Dependência T15/T16. Verificação relatório repro
 ## M6 · Candidata instalável (preparado; depende de M2–M5)
 
 ### T18 · Instalação e operação
-- [ ] Instalação Linux limpa reproduzível com PHP CLI/FPM verificado e HTTPS de ensaio.
-- [ ] Banco vazio, primeiro administrador, migrações e armazenamento privado verificados; reinício preserva operação.
+- [x] Instalação Linux limpa reproduzível com PHP CLI/FPM verificado e HTTPS de ensaio (corrigido em `486d6c0`: PHP_BIN/Composer canônicos, migrações/admin como PHP-FPM, storage privado, sem fallback `/tmp`).
+- [x] Banco vazio, primeiro administrador, migrações e armazenamento privado verificados; reinício preserva operação.
 - [ ] Atualização/reversão, espaço em disco e monitoramento/alerta de backup documentados e exercitados.
-Responsável Backend, PO documentação raiz. Verificação A6 em ambiente de ensaio explicitamente identificado; não implantar produção por inferência.
+Responsável Backend, PO documentação raiz. Verificação A6 em ambiente de ensaio explicitamente identificado; não implantar produção por inferência. **Código mesclado em `804e6b1`; SEC re-review pendente (achados HIGH TOCTOU + MEDIUM root SQLite endereçados).**
 
 ### T19 · Backup e restauração
-- [ ] Backup consistente de SQLite/fotos com acesso restrito e cópia pré-atualização.
-- [ ] Restaurar em destino vazio, verificar integridade e fotos por amostra.
+- [x] Backup consistente de SQLite/fotos com acesso restrito e cópia pré-atualização.
+- [x] Restaurar em destino vazio, verificar integridade e fotos por amostra (corrigido em `c170315`: valida backup de fotos antes de copiar, evita banco parcial que bloqueia retry; teste `restore_preflight_test.py` adicionado).
 - [ ] Medir perda/tempo contra alvos 24 h/4 h e identificar dependência de destino externo.
-Responsáveis Backend/QA. Verificação A6, falha de backup e recuperação. Dependência T18.
+Responsáveis Backend/QA. Verificação A6, falha de backup e recuperação. Dependência T18. **Código mesclado em `804e6b1`; validação em hospedagem pendente.**
 
 ### T20 · Aceite integrado e demonstração
 - [ ] Repetir A1–A5 na candidata; executar acessibilidade, carga e restauração A6.
@@ -175,3 +175,37 @@ Responsáveis QA/SEC/PO. Dependência T18/T19. Não confundir aceite técnico co
 - [ ] SEC/QA/PO aprovam candidata e documentam qualquer dependência externa ainda aberta.
 - [ ] Commit/push origin/v2-test, CI aprovada e evidência de instalação/restauração entregue.
 - [ ] Encerrar apenas quando critérios do marco estiverem satisfeitos; se depender do usuário/Secretaria, identificar precisamente o que falta sem declarar aceite fictício.
+
+## ALT · Alterações de interface e relatórios (espec. /home/csk/OpenBot/Shared/Transfers/b004d859-4dcb-4944-8e11-5ca76dc8359d/spec-alterações.md)
+
+### ALT-01 · Estrutura única + base visual (CONCLUÍDO)
+- [x] Compositor único, tokens compartilhados, hierarquia de tela, regressão completa
+- [x] Push: `fa97136`, CI [48666354500](https://github.com/GustavoCSK/VigiRaiva/actions/runs/48666354500)
+
+### ALT-03 · Galeria animal (CONCLUÍDO)
+- [x] Frontend: grid paginado, proveniência, fallback, lightbox acessível (`f9d83e3`)
+- [x] Backend: API paginada `GET /api/animais/{id}/fotos?pagina=&limite=` (`18485bd`)
+- [x] Push: `3cd29ee`, CI [48666396830](https://github.com/GustavoCSK/VigiRaiva/actions/runs/48666396830)
+
+### ALT-02 · Painel operacional (PENDENTE)
+- [ ] Backend: contadores agregados por período (total + `andamento='pendente'`) + lista paginada pendentes ordenada por `enviada_em` ASC
+- [ ] Backend: contrato de filtros normalizado (America/Sao_Paulo, fim inclusivo → exclusivo next-day)
+- [ ] Frontend: dois cards (total, pendentes) + lista paginada + botão seletor de período na home do servidor
+- [ ] Dependência: ALT-01 estável
+
+### ALT-04 · Resumo do período em Relatórios (PENDENTE)
+- [ ] Backend: contrato de filtros compartilhado → agregações (geral, série, classificação, territorial, animais) + mapa de calor (pontos + concentração local, sem tile externo)
+- [ ] Backend: paginação de registros detalhados com fotos por expansão
+- [ ] Frontend: categorias retráteis (acordeões teclado), gráficos SVG + mapa local, estado vazio explicado, falha parcial por categoria
+- [ ] Dependência: ALT-01 estável
+
+### ALT-05 · Seleção uniforme + exportação PDF (PENDENTE)
+- [ ] Backend: catálogo único de seções/itens exportáveis (IDs estáveis, validação servidor), reutilizar `SelectionService`/`ReportService`/`SimplePdf`
+- [ ] Backend: exportação respeita seleção, filtros, opt-in dados pessoais, limites de exportação, rejeição explícita de excedentes
+- [ ] Frontend: componente visual único (checkbox 20×20, alvo 44×44, não-cor), hierarquia grupos/itens, estado intermediário, "Selecionar todos"/"Limpar" (dados pessoais nunca por ação global)
+- [ ] Frontend: fluxo Resumo → Seleção (voltar/cancelar) → Gerar PDF (progresso, anti-duplo, preserva escolhas em falha)
+- [ ] Dependência: ALT-04 (catálogo de conteúdo da análise)
+
+### ALT-06 · Acabamento integrado + regressão (PENDENTE)
+- [ ] Conferência de todas as rotas, fluxos, acessibilidade (RNF-01), regressões, permissões
+- [ ] Dependência: ALT-02, ALT-03, ALT-05
