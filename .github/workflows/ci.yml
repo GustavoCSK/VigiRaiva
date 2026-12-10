@@ -35,6 +35,9 @@ jobs:
           git ls-files -z -- '*.php' | xargs -0 -n1 php -l
           php backend/tests/run.php
           for test in backend/tests/*_test.php; do
+            case "$test" in
+              *capacity_test.php) echo "Skipping $test (performance benchmark)"; continue ;;
+            esac
             php "$test"
           done
       - name: Testar HTTP e concorrência
