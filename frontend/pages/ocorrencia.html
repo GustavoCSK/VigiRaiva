@@ -56,121 +56,30 @@
     <script type="application/ld+json" id="faq-schema"></script>
   </head>
   <body data-page="form">
-    <a href="#main" class="skip-link">Pular para o conteúdo principal</a>
+    <a href="#main" class="skip">Ir ao conteúdo</a>
 
     <header class="site-header" role="banner">
-      <div class="container">
-        <a href="/" class="logo" aria-label="VigiRaiva - Página inicial">
-          <svg class="logo-icon" viewBox="0 0 32 32" aria-hidden="true">
-            <circle cx="16" cy="16" r="14" fill="#4D7093"/>
-            <path d="M16 6 L16 26 M6 16 L26 16" stroke="white" stroke-width="3" stroke-linecap="round"/>
-            <circle cx="16" cy="16" r="6" fill="white"/>
-          </svg>
-          <span class="logo-text">VigiRaiva</span>
-          <span class="logo-subtitle">Canoinhas/SC</span>
+      <div class="shell header-row">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>
+            <strong>VigiRaiva</strong>
+            <small>Canoinhas · SC</small>
+          </span>
         </a>
-        <nav class="main-nav" aria-label="Navegação principal">
-          <ul>
-            <li><a href="/" class="btn-secondary">Início</a></li>
-            <li><a href="/login.html" class="btn-secondary">Acesso Servidores</a></li>
-          </ul>
-        </nav>
+        <a href="/pages/servidor/login.html">Acesso dos servidores</a>
       </div>
     </header>
 
-    <main id="main" role="main">
-      <section class="page-header">
-        <div class="container">
-          <h1>Notificar Ocorrência</h1>
-          <p class="page-subtitle">Preencha o formulário abaixo para registrar uma ocorrência de raiva animal. O processo é rápido e não requer cadastro.</p>
-        </div>
-      </section>
-
-      <section class="form-section">
-        <div class="container">
-          <div id="app"></div>
-        </div>
-      </section>
-
-      <section class="info-section" aria-labelledby="info-title">
-        <div class="container">
-          <h2 id="info-title">Informações Importantes</h2>
-          <div class="info-grid">
-            <article class="info-card">
-              <h3>O que notificar</h3>
-              <ul>
-                <li>Mordeduras de cães ou gatos</li>
-                <li>Arranhões e lambeduras</li>
-                <li>Avistamento de animais agressivos</li>
-                <li>Animais suspeitos de raiva (comportamento estranho, salivação excessiva, paralisia)</li>
-                <li>Matilhas ou grupos de cães soltos</li>
-              </ul>
-            </article>
-            <article class="info-card">
-              <h3>Após a notificação</h3>
-              <ul>
-                <li>Você receberá um número de protocolo</li>
-                <li>A Vigilância Epidemiológica fará o acompanhamento</li>
-                <li>Medidas de controle serão adotadas conforme necessário</li>
-                <li>Você pode acompanhar pelo protocolo</li>
-              </ul>
-            </article>
-            <article class="info-card">
-              <h3>Emergência</h3>
-              <p>Em caso de mordedura grave ou emergência médica, procure imediatamente o serviço de saúde mais próximo (UPA, Hospital, UBS).</p>
-              <p><strong>SAMU: 192</strong></p>
-            </article>
-          </div>
-        </div>
-      </section>
+    <main id="main" class="shell form-layout" role="main">
+      <div id="app"></div>
     </main>
 
-    <footer class="site-footer" role="contentinfo">
-      <div class="container">
-        <div class="footer-grid">
-          <div class="footer-brand">
-            <a href="/" class="logo" aria-label="VigiRaiva - Página inicial">
-              <svg class="logo-icon" viewBox="0 0 32 32" aria-hidden="true">
-                <circle cx="16" cy="16" r="14" fill="#4D7093"/>
-                <path d="M16 6 L16 26 M6 16 L26 16" stroke="white" stroke-width="3" stroke-linecap="round"/>
-                <circle cx="16" cy="16" r="6" fill="white"/>
-              </svg>
-              <span class="logo-text">VigiRaiva</span>
-            </a>
-            <p>Sistema de Vigilância de Raiva Animal<br>Canoinhas - Santa Catarina</p>
-          </div>
-          <nav class="footer-nav" aria-label="Links úteis">
-            <h3>Links Úteis</h3>
-            <ul>
-              <li><a href="/">Início</a></li>
-              <li><a href="/login.html">Acesso Servidores</a></li>
-              <li><a href="https://www.canoinhas.sc.gov.br" target="_blank" rel="noopener">Prefeitura de Canoinhas</a></li>
-              <li><a href="https://www.saude.sc.gov.br" target="_blank" rel="noopener">Secretaria de Saúde SC</a></li>
-            </ul>
-          </nav>
-          <div class="footer-contact">
-            <h3>Contato</h3>
-            <address>
-              <p>Vigilância Epidemiológica de Canoinhas</p>
-              <p>Secretaria Municipal de Saúde</p>
-              <p><a href="tel:+55473622XXXX">(47) 3622-XXXX</a></p>
-              <p><a href="mailto:vigilancia@canoinhas.sc.gov.br">vigilancia@canoinhas.sc.gov.br</a></p>
-            </address>
-          </div>
-        </div>
-        <div class="footer-bottom">
-          <p>&copy; 2026 Prefeitura Municipal de Canoinhas. Todos os direitos reservados.</p>
-          <nav aria-label="Links legais">
-            <a href="/privacidade.html">Política de Privacidade</a>
-            <a href="/termos.html">Termos de Uso</a>
-            <a href="/acessibilidade.html">Declaração de Acessibilidade</a>
-          </nav>
-        </div>
+    <footer class="site-footer">
+      <div class="shell">
+        VigiRaiva · Relatos e acompanhamento de cães em Canoinhas
       </div>
     </footer>
-
-    <!-- Structured Data Module -->
-    <script type="module" src="/structured-data.js"></script>
 
     <!-- Main App -->
     <script type="module" src="/assets/js/app.mjs"></script>

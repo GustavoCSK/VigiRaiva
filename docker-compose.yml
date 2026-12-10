@@ -1,8 +1,6 @@
 # Docker Compose for VigiRaiva
-# Usage: docker-compose up -d
-# For production: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-
-version: '3.8'
+# Usage: docker compose up -d
+# For production: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 
 services:
   # Nginx Frontend & Reverse Proxy
@@ -33,7 +31,7 @@ services:
       start_period: 10s
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.vigiraiva.rule=Host(\`vigiraiva.local\`)"
+      - "traefik.http.routers.vigiraiva.rule=Host(\"vigiraiva.local\")"
       - "traefik.http.routers.vigiraiva.entrypoints=websecure"
       - "traefik.http.routers.vigiraiva.tls=true"
 

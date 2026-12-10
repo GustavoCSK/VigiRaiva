@@ -1,8 +1,8 @@
-@import url("../vendor/leaflet/leaflet.css");
+@import url("/assets/vendor/leaflet/leaflet.css");
 
 @font-face {
   font-family: Rubik;
-  src: url("../fonts/rubik.ttf") format("truetype");
+  src: url("/assets/fonts/rubik.ttf") format("truetype");
   font-weight: 300 500;
   font-display: swap;
 }

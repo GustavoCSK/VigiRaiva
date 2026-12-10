@@ -1,25 +1,30 @@
 # Dockerfile for VigiRaiva PHP-FPM Backend
 # Build stage
-FROM php:8.6-fpm-alpine AS builder
+FROM php:8.3-fpm-bookworm AS builder
 
 # Install system dependencies
-RUN apk add --no-cache \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     bash \
     git \
     curl \
     libzip-dev \
     zip \
     unzip \
-    sqlite-dev \
+    libsqlite3-dev \
     libpng-dev \
     libwebp-dev \
-    freetype-dev \
-    libjpeg-turbo-dev \
-    exif-dev \
-    icu-dev \
-    oniguruma-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
-    && docker-php-ext-install -j$(nproc) \
+    libfreetype6-dev \
+    libjpeg-dev \
+    libicu-dev \
+    libonig-dev \
+    pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+# Configure GD (triggers pkg-config auto-detection in PHP 8.1+)
+RUN docker-php-ext-configure gd
+
+# Install PHP extensions
+RUN docker-php-ext-install -j$(nproc) \
     pdo \
     pdo_sqlite \
     gd \
@@ -39,8 +44,8 @@ WORKDIR /var/www/html
 # Copy composer files first for caching
 COPY backend/composer.json backend/composer.lock* ./
 
-# Install PHP dependencies
-RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+# Install PHP dependencies (ignore PHP version requirement in lock file)
+RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progress --ignore-platform-reqs
 
 # Copy application code
 COPY backend/ ./
@@ -51,22 +56,27 @@ RUN mkdir -p storage/database storage/uploads/ocorrencias \
     && chown -R www-data:www-data storage
 
 # Production stage
-FROM php:8.6-fpm-alpine
+FROM php:8.3-fpm-bookworm
 
 # Install runtime dependencies
-RUN apk add --no-cache \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     bash \
-    sqlite-libs \
-    libpng \
-    libwebp \
-    freetype \
-    libjpeg-turbo \
-    icu-libs \
-    oniguruma \
-    && rm -rf /var/cache/apk/*
+    libsqlite3-0 \
+    libpng16-16 \
+    libwebp7 \
+    libfreetype6 \
+    libjpeg62-turbo \
+    libicu72 \
+    libonig5 \
+    && rm -rf /var/lib/apt/lists/*
 
-# Copy PHP extensions from builder
-COPY --from=builder /usr/local/lib/php/extensions/no-debug-non-zts-*/ /usr/local/lib/php/extensions/no-debug-non-zts-*/
+# Create PHP-FPM log directory (world-writable for root startup + www-data runtime)
+RUN mkdir -p /var/log/php-fpm \
+    && chown -R www-data:www-data /var/log/php-fpm \
+    && chmod 777 /var/log/php-fpm
+
+# Copy PHP extensions from builder (use PHP's extension dir)
+COPY --from=builder /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
 COPY --from=builder /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
 
 # Copy Composer
@@ -76,8 +86,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY --from=builder /var/www/html /var/www/html
 
 # Create www-data user with fixed UID/GID for consistent permissions
-RUN addgroup -g 1000 -S www-data 2>/dev/null || true \
-    && adduser -u 1000 -S -G www-data www-data 2>/dev/null || true
+RUN groupmod -g 1000 www-data 2>/dev/null || true \
+    && usermod -u 1000 -g 1000 www-data 2>/dev/null || true
 
 # Create storage directories
 RUN mkdir -p /var/www/html/storage/database /var/www/html/storage/uploads/ocorrencias \

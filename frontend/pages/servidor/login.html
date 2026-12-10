@@ -3,139 +3,35 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-
-    <!-- Primary Meta Tags -->
-    <title>Acesso dos Servidores · VigiRaiva Canoinhas</title>
-    <meta name="title" content="Acesso dos Servidores · VigiRaiva Canoinhas" />
-    <meta name="description" content="Área restrita para servidores da Vigilância Epidemiológica de Canoinhas acessarem o painel administrativo do VigiRaiva." />
-    <meta name="robots" content="noindex, nofollow" />
-    <meta name="googlebot" content="noindex, nofollow" />
-    <meta name="theme-color" content="#4D7093" />
-
-    <!-- Open Graph -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://vigiraiva.canoinhas.sc.gov.br/login.html" />
-    <meta property="og:title" content="Acesso dos Servidores · VigiRaiva Canoinhas" />
-    <meta property="og:description" content="Área restrita para servidores da Vigilância Epidemiológica." />
-    <meta property="og:site_name" content="VigiRaiva" />
-    <meta property="og:locale" content="pt_BR" />
-
-    <!-- Canonical -->
-    <link rel="canonical" href="https://vigiraiva.canoinhas.sc.gov.br/login.html" />
-
-    <!-- Favicon & Icons -->
-    <link rel="icon" type="image/svg+xml" href="/assets/images/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.json" />
-
-    <!-- Styles -->
+    <title>Login · VigiRaiva</title>
     <link rel="stylesheet" href="/assets/css/app.css" />
-
-    <!-- Structured Data for login page -->
-    <script type="application/ld+json" id="org-schema"></script>
-    <script type="application/ld+json" id="website-schema"></script>
-    <script type="application/ld+json" id="page-schema"></script>
   </head>
   <body data-page="login">
-    <a href="#main" class="skip-link">Pular para o conteúdo principal</a>
+    <a href="#main" class="skip">Ir ao conteúdo</a>
 
     <header class="site-header" role="banner">
-      <div class="container">
-        <a href="/" class="logo" aria-label="VigiRaiva - Página inicial">
-          <svg class="logo-icon" viewBox="0 0 32 32" aria-hidden="true">
-            <circle cx="16" cy="16" r="14" fill="#4D7093"/>
-            <path d="M16 6 L16 26 M6 16 L26 16" stroke="white" stroke-width="3" stroke-linecap="round"/>
-            <circle cx="16" cy="16" r="6" fill="white"/>
-          </svg>
-          <span class="logo-text">VigiRaiva</span>
-          <span class="logo-subtitle">Canoinhas/SC</span>
+      <div class="shell header-row">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>
+            <strong>VigiRaiva</strong>
+            <small>Canoinhas · SC</small>
+          </span>
         </a>
-        <nav class="main-nav" aria-label="Navegação principal">
-          <ul>
-            <li><a href="/" class="btn-secondary">Início</a></li>
-            <li><a href="/ocorrencia.html" class="btn-primary">Notificar Ocorrência</a></li>
-          </ul>
-        </nav>
+        <a href="/pages/servidor/painel.html">Painel</a>
       </div>
     </header>
 
-    <main id="main" role="main">
-      <section class="page-header">
-        <div class="container">
-          <h1>Acesso dos Servidores</h1>
-          <p class="page-subtitle">Área restrita para servidores autorizados da Vigilância Epidemiológica.</p>
-        </div>
-      </section>
-
-      <section class="form-section">
-        <div class="container">
-          <div id="app"></div>
-        </div>
-      </section>
-
-      <section class="info-section" aria-labelledby="info-title">
-        <div class="container">
-          <h2 id="info-title">Informações de Acesso</h2>
-          <div class="info-grid">
-            <article class="info-card">
-              <h3>Quem pode acessar</h3>
-              <p>Servidores da Vigilância Epidemiológica de Canoinhas devidamente autorizados pela Secretaria Municipal de Saúde.</p>
-            </article>
-            <article class="info-card">
-              <h3>Primeiro acesso</h3>
-              <p>Entre em contato com a coordenação da Vigilância Epidemiológica para obter suas credenciais de acesso.</p>
-            </article>
-            <article class="info-card">
-              <h3>Problemas de acesso</h3>
-              <p>Caso tenha esquecido sua senha ou esteja com dificuldades, contate o suporte técnico pelo e-mail <a href="mailto:suporte@canoinhas.sc.gov.br">suporte@canoinhas.sc.gov.br</a>.</p>
-            </article>
-          </div>
-        </div>
-      </section>
+    <main id="main" class="shell" role="main">
+      <div id="app"></div>
     </main>
 
-    <footer class="site-footer" role="contentinfo">
-      <div class="container">
-        <div class="footer-grid">
-          <div class="footer-brand">
-            <a href="/" class="logo" aria-label="VigiRaiva - Página inicial">
-              <svg class="logo-icon" viewBox="0 0 32 32" aria-hidden="true">
-                <circle cx="16" cy="16" r="14" fill="#4D7093"/>
-                <path d="M16 6 L16 26 M6 16 L26 16" stroke="white" stroke-width="3" stroke-linecap="round"/>
-                <circle cx="16" cy="16" r="6" fill="white"/>
-              </svg>
-              <span class="logo-text">VigiRaiva</span>
-            </a>
-            <p>Sistema de Vigilância de Raiva Animal<br>Canoinhas - Santa Catarina</p>
-          </div>
-          <nav class="footer-nav" aria-label="Links úteis">
-            <h3>Links Úteis</h3>
-            <ul>
-              <li><a href="/">Início</a></li>
-              <li><a href="/ocorrencia.html">Notificar Ocorrência</a></li>
-              <li><a href="https://www.canoinhas.sc.gov.br" target="_blank" rel="noopener">Prefeitura de Canoinhas</a></li>
-            </ul>
-          </nav>
-          <div class="footer-contact">
-            <h3>Suporte</h3>
-            <address>
-              <p>Secretaria Municipal de Saúde</p>
-              <p><a href="mailto:suporte@canoinhas.sc.gov.br">suporte@canoinhas.sc.gov.br</a></p>
-            </address>
-          </div>
-        </div>
-        <div class="footer-bottom">
-          <p>&copy; 2026 Prefeitura Municipal de Canoinhas. Todos os direitos reservados.</p>
-        </div>
+    <footer class="site-footer">
+      <div class="shell">
+        VigiRaiva · Relatos e acompanhamento de cães em Canoinhas
       </div>
     </footer>
 
-    <!-- Structured Data Module -->
-    <script type="module" src="/structured-data.js"></script>
-
-    <!-- Main App -->
     <script type="module" src="/assets/js/app.mjs"></script>
   </body>
 </html>

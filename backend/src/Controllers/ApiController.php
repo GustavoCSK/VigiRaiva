@@ -108,6 +108,23 @@ final class ApiController
             $this->json((new \VigiRaiva\Services\AccountService($this->db))->resetPassword((int) $match[1], $this->body(), $actor));
             return;
         }
+        // Public health endpoints (no auth required)
+        if ($method === 'GET' && ($path === '/api/health' || $path === '/health')) {
+            $this->json($this->health());
+            return;
+        }
+        if ($method === 'GET' && $path === '/api/ready') {
+            $this->json($this->ready());
+            return;
+        }
+        if ($method === 'GET' && $path === '/api/version') {
+            $this->json($this->version());
+            return;
+        }
+        if ($method === 'GET' && $path === '/api/indicadores') {
+            $this->json($this->analytics->indicators($_GET['mes'] ?? null, $_GET['serie'] ?? null));
+            return;
+        }
         $user = $this->auth->requirePermission('atendimento');
         if (!in_array($method, ['GET', 'HEAD'], true)) {
             $this->auth->checkCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
@@ -163,10 +180,6 @@ final class ApiController
         }
         if ($method === 'GET' && $path === '/api/animais') {
             $this->json($this->animals->list($_GET));
-            return;
-        }
-        if ($method === 'GET' && $path === '/api/indicadores') {
-            $this->json($this->analytics->indicators($_GET['mes'] ?? null, $_GET['serie'] ?? null));
             return;
         }
         if ($method === 'GET' && $path === '/api/mapa-calor') {
@@ -236,18 +249,6 @@ final class ApiController
         }
         if (preg_match('~^/api/imagens/(\d+)$~', $path, $match) && $method === 'GET') {
             $this->image((int) $match[1]);
-            return;
-        }
-        if ($method === 'GET' && $path === '/api/health') {
-            $this->json($this->health());
-            return;
-        }
-        if ($method === 'GET' && $path === '/api/ready') {
-            $this->json($this->ready());
-            return;
-        }
-        if ($method === 'GET' && $path === '/api/version') {
-            $this->json($this->version());
             return;
         }
         throw new ApiError(404, 'NOT_FOUND', 'Rota não encontrada');

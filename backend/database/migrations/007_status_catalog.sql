@@ -2,7 +2,7 @@ CREATE TABLE status (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nome TEXT NOT NULL COLLATE NOCASE UNIQUE,
     categoria TEXT NOT NULL CHECK(categoria IN ('aberto', 'fechado')),
-    codigo TEXT UNIQUE CHECK(codigo IN ('pendente', 'concluido') OR codigo IS NULL),
+    codigo TEXT UNIQUE CHECK(codigo IN ('pendente', 'em_atendimento', 'aguardando_amostra', 'concluido', 'cancelado') OR codigo IS NULL),
     ativo INTEGER NOT NULL DEFAULT 1 CHECK(ativo IN (0, 1)),
     criado_em TEXT NOT NULL,
     atualizado_em TEXT NOT NULL
