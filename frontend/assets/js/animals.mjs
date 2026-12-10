@@ -390,7 +390,6 @@ export async function animalDetailView(app, header, footer, user, id) {
     situacao: m.situacao,
     data_entrada: m.data_entrada,
   }));
-
   detailNode.innerHTML =
     `<section class="panel">
       <h2>${esc(animal.codigo)}</h2>
@@ -404,6 +403,12 @@ export async function animalDetailView(app, header, footer, user, id) {
         ${matilhas.length ? `<div><dt>Matilha(s)</dt><dd>${matilhas.map((m) => esc(m.nome)).join(", ")}</dd></div>` : ""}
       </dl>
     </section>
+    <section class="panel">
+      <h2>Fotos</h2>
+      <div id="animal-photos" role="status">Carregando fotos…</div>
+      <nav id="animal-photo-pages" class="pagination" aria-label="Páginas de fotos"></nav>
+    </section>
+    <dialog id="animal-photo-dialog" aria-label="Foto ampliada"><button type="button" class="secondary" id="close-animal-photo">Fechar foto</button><img alt=""><p id="animal-photo-caption"></p></dialog>
     <section class="panel">
       <h2>Ocorrências vinculadas</h2>
       <ul>
@@ -448,6 +453,72 @@ export async function animalDetailView(app, header, footer, user, id) {
         : '<p class="muted">Gerenciamento de matilhas restrito a gestor e administrador.</p>'
       }
     </section>`;
+
+  const photosNode = detailNode.querySelector("#animal-photos");
+  const photoPages = detailNode.querySelector("#animal-photo-pages");
+  const photoDialog = detailNode.querySelector("#animal-photo-dialog");
+  const dialogImage = photoDialog.querySelector("img");
+  let photoPage = 1;
+  let photoRequest;
+  let photoTrigger;
+  photoDialog.querySelector("#close-animal-photo").onclick = () => photoDialog.close();
+  photoDialog.addEventListener("close", () => photoTrigger?.focus());
+  photosNode.addEventListener("error", (event) => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.matches(".animal-photo-grid img")) return;
+    const fallback = document.createElement("span");
+    fallback.className = "animal-photo-missing";
+    fallback.setAttribute("role", "img");
+    fallback.setAttribute("aria-label", `Imagem indisponível: ${image.alt}`);
+    fallback.textContent = "Imagem indisponível";
+    image.replaceWith(fallback);
+  }, true);
+  dialogImage.addEventListener("error", () => {
+    dialogImage.hidden = true;
+    photoDialog.querySelector("#animal-photo-caption").textContent += " · Imagem indisponível";
+  });
+  photosNode.onclick = (event) => {
+    const button = event.target.closest("button[data-photo-id]");
+    if (!button) return;
+    photoTrigger = button;
+    dialogImage.hidden = false;
+    dialogImage.src = `/api/imagens/${button.dataset.photoId}`;
+    dialogImage.alt = button.querySelector("img")?.alt || "Foto da ocorrência";
+    photoDialog.querySelector("#animal-photo-caption").textContent = button.dataset.caption;
+    photoDialog.showModal();
+  };
+  async function loadPhotos() {
+    photoRequest?.abort();
+    const controller = new AbortController();
+    photoRequest = controller;
+    photosNode.textContent = "Carregando fotos…";
+    photoPages.textContent = "";
+    try {
+      const data = await request(`/api/animais/${encodeURIComponent(id)}/fotos?pagina=${photoPage}&limite=20`, { signal: controller.signal });
+      if (controller.signal.aborted || !detailNode.isConnected) return;
+      photosNode.innerHTML = data.items?.length ? `<ul class="animal-photo-grid" aria-label="Fotos das ocorrências vinculadas">${data.items.map((item) => {
+        const photoId = Number(item.foto_id);
+        const occurrenceId = Number(item.ocorrencia_id);
+        const caption = `${item.protocolo} · ${date(item.enviada_em)}`;
+        return `<li><button type="button" class="animal-photo-open" data-photo-id="${photoId}" data-caption="${esc(caption)}" aria-label="Ampliar foto ${Number(item.sequencia) || 1} da ocorrência ${esc(item.protocolo)}"><img src="/api/imagens/${photoId}" alt="Foto ${Number(item.sequencia) || 1} da ocorrência ${esc(item.protocolo)}" width="320" height="240" loading="lazy" decoding="async"></button><span class="animal-photo-provenance"><strong>${esc(item.protocolo)}</strong><time datetime="${esc(item.enviada_em || "")}">${esc(date(item.enviada_em))}</time><a href="${base}detalhe.html?id=${occurrenceId}">Ver ocorrência ${esc(item.protocolo)}</a></span></li>`;
+      }).join("")}</ul>` : '<p class="empty">Nenhuma foto vinculada a este animal.</p>';
+      const pages = Math.ceil((Number(data.total) || 0) / 20);
+      photoPages.innerHTML = pages > 1 ? `<button type="button" class="secondary" data-photo-page="${photoPage - 1}" ${photoPage === 1 ? "disabled" : ""}>Anterior</button><span>Página ${photoPage} de ${pages}</span><button type="button" class="secondary" data-photo-page="${photoPage + 1}" ${photoPage >= pages ? "disabled" : ""}>Próxima</button>` : "";
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      photosNode.innerHTML = `<p class="alert" role="alert">Não foi possível carregar as fotos: ${esc(error.message)}</p>`;
+      photoPages.innerHTML = '<button type="button" class="secondary" data-retry-photos>Tentar novamente</button>';
+    }
+  }
+  photoPages.onclick = async (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.dataset.photoPage) photoPage = Number(button.dataset.photoPage);
+    await loadPhotos();
+    detailNode.querySelector("#animal-photos").focus();
+  };
+  photosNode.tabIndex = -1;
+  loadPhotos();
 
   // Health form
   const healthForm = document.querySelector("#animal-health-form");

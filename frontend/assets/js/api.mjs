@@ -13,7 +13,7 @@ export class ApiError extends Error {
 /** Same-origin session cookies and CSRF are applied to every protected mutation. */
 export async function request(
   path,
-  { method = "GET", body, headers = {} } = {},
+  { method = "GET", body, headers = {}, signal } = {},
 ) {
   const isForm = body instanceof FormData;
   const allHeaders = { ...headers };
@@ -28,8 +28,10 @@ export async function request(
       body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
       headers: allHeaders,
       credentials: "same-origin",
+      signal,
     });
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error;
     throw new ApiError(
       "Não foi possível conectar. Tente novamente sem perder os dados preenchidos.",
       0,

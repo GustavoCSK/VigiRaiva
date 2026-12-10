@@ -1,0 +1,16 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/app.css"><body><div id="app"></div><script type="module">
+window.calls = [];
+window.fetch = async (path) => {
+  const url = new URL(path, location.href);
+  window.calls.push(url.pathname + url.search);
+  if (url.pathname === "/api/sessao") return new Response(JSON.stringify({usuario:{permissoes:["atendimento"]},csrf_token:"synthetic"}),{headers:{"content-type":"application/json"}});
+  if (url.pathname === "/api/ocorrencias") {
+    const pending = url.searchParams.get("andamento") === "pendente";
+    const page = Number(url.searchParams.get("pagina") || 1);
+    return new Response(JSON.stringify(pending ? {items:[{id:page,protocolo:`OC-${page}`,tipo:"avistamento",enviada_em:"2026-12-10T12:00:00Z",bairro_id:"bairro.1"}],pagina:page,limite:10,total:12} : {items:[],pagina:1,limite:1,total:31}),{headers:{"content-type":"application/json"}});
+  }
+  return new Response("{}",{status:404,headers:{"content-type":"application/json"}});
+};
+const {initServer}=await import("/assets/js/server.mjs");
+await initServer(document.querySelector("#app"),()=>'<header class="site-header"><div class="shell">VigiRaiva</div></header>','<footer class="site-footer">Rodapé</footer>',"painel");
+</script></body></html>
