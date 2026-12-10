@@ -64,7 +64,8 @@ Dependência: T5/T6. Responsáveis: Backend/Frontend; validação QA/PO.
 ### Checkpoint M2
 - [x] SEC revisa snapshot integrado, correções retestadas.
 - [x] QA entrega matriz A1 com evidência e limitações de aparelho real separadas.
-- [ ] Push da entrega de software e CI remota; aceite integral A1 continua pendente de GPS físico/leitor de tela.
+- [x] Entrega de software publicada em `origin/v2-test` no commit `7a4cb46`, com [CI aprovada](https://github.com/GustavoCSK/VigiRaiva/actions/runs/48278516283).
+- [ ] Aceite integral A1 pendente de GPS em aparelho real e verificação com leitor de tela.
 
 ## Continuidade autorizada
 O solicitante determinou em 09/12/2026 continuar até esgotar os marcos. Prosseguir M2 → M3 → M4 → M5 → M6 automaticamente após cada revisão, sem pedir autorização para continuar. Não considerar critérios físicos, homologação municipal ou implantação em produção verificados sem evidência. Dependências externas permanecem explícitas enquanto todo trabalho executável continua.
