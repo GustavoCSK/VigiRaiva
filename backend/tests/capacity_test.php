@@ -4,14 +4,13 @@ declare(strict_types=1);
 /**
  * capacity_test.php — Orquestrador do teste de capacidade M5 T17.
  *
- * Uso: php capacity_test.php [backend_root]
+ * Uso: php capacity_test.php [backend_root] [PHP_BIN]
  *
  * Fluxo:
  * 1. Setup: DB temporário, migrações, seed fixo (42), 10k ocorrências
- * 2. Warm-up: 100 requisições sequenciais por cenário (worker single)
- * 3. Concorrência: 10 processos via proc_open, cada um 200 reqs (20 por cenário)
- * 4. Agregação: ler CSVs, calcular p50/p95/p99, taxa de erro por cenário
- * 5. Limpeza: apagar DB temporário e CSVs
+ * 2. Concorrência: 10 processos via proc_open sobre o MESMO DB SQLite (WAL + busy_timeout)
+ * 3. Agregação: valida saída de cada worker, contagem completa de amostras, p50/p95/p99, erro zero
+ * 4. Limpeza: remove DB temporário e CSVs
  *
  * Critérios de aceite QA:
  *   p95 lista/indicadores ≤ 2 s
@@ -20,11 +19,11 @@ declare(strict_types=1);
  *   Reprodutível: rodar 3x dá p95 dentro de ±10%
  */
 
-$TESTS_DIR = '/home/csk/OpenBot/Agents/agent-1fa75aae-6c0d-4ca0-b920-7539c885cd54/vigiraiva-repo/backend/tests';
-$backendRoot = '/home/csk/OpenBot/Agents/agent-1fa75aae-6c0d-4ca0-b920-7539c885cd54/vigiraiva-repo/backend';
+$TESTS_DIR = __DIR__;
+$backendRoot = $argv[1] ?? dirname(__DIR__);
+$PHP = $argv[2] ?? getenv('PHP_BIN') ?: PHP_BINARY;
 require $backendRoot . '/bootstrap.php';
 
-$PHP = '/home/csk/OpenBot/Agents/agent-d0a1ee23-b5af-4ec5-b83f-d7db0ccad467/runtime-php86/install/bin/php';
 $tmpDir = sys_get_temp_dir() . '/vigi-cap-' . bin2hex(random_bytes(4));
 mkdir($tmpDir, 0770, true);
 
@@ -34,7 +33,8 @@ mkdir($csvDir, 0770, true);
 
 echo "=== M5 T17 — Teste de Capacidade ===\n";
 echo "DB: {$dbPath}\n";
-echo "Backend: {$backendRoot}\n\n";
+echo "Backend: {$backendRoot}\n";
+echo "PHP: {$PHP}\n\n";
 
 // --- 1. Setup + Seed ---
 $repoRoot = $backendRoot . '/..';
@@ -60,30 +60,19 @@ echo "Total fotos: {$totalFotos}\n";
 $db->exec('PRAGMA wal_checkpoint(TRUNCATE)');
 $db = null;
 
-// --- 2. Warm-up pulado: cada worker inicia com o DB isolado do seed (reprodutível)
-echo "\n[2/5] Warm-up pulado (DBs isolados por worker).\n";
-
-// --- 3. Concorrência: 10 workers ---
-echo "\n[3/5] Lançando 10 workers concorrentes (200 reqs cada = 2000 total)...\n";
+// --- 2. Concorrência: 10 workers sobre o MESMO DB SQLite ---
+echo "\n[2/5] Lançando 10 workers concorrentes sobre o mesmo DB SQLite (WAL + busy_timeout)...\n";
 $workers = [];
 $workerCsvs = [];
 $workersCount = 10;
-$reqsPerWorker = 200;
+$reqsPerWorker = 20;
+$expectedPerScenario = $workersCount * $reqsPerWorker;
 
 for ($w = 0; $w < $workersCount; $w++) {
     $csv = $csvDir . "/worker_{$w}.csv";
     $workerCsvs[] = $csv;
-    // Cada worker opera sobre uma cópia isolada do DB: elimina contenção de lock SQLite
-    $workerDb = $csvDir . "/worker_{$w}.sqlite";
-    copy($dbPath, $workerDb);
-    // Copia arquivos auxiliares do WAL para manter o DB consistente
-    foreach (['-shm', '-wal'] as $sufixo) {
-        $orig = $dbPath . $sufixo;
-        if (is_file($orig)) {
-            copy($orig, $workerDb . $sufixo);
-        }
-    }
-    $cmd = "{$PHP} {$TESTS_DIR}/capacity_worker.php {$workerDb} {$backendRoot} {$reqsPerWorker} {$csv}";
+    // Todos os workers compartilham o mesmo DB: exercita contenção de lock SQLite real.
+    $cmd = "{$PHP} {$TESTS_DIR}/capacity_worker.php {$dbPath} {$backendRoot} {$reqsPerWorker} {$csv}";
     $descriptors = [
         0 => ['pipe', 'r'],
         1 => ['pipe', 'w'],
@@ -99,11 +88,13 @@ for ($w = 0; $w < $workersCount; $w++) {
         'process' => $process,
         'pipes' => $pipes,
         'csv' => $csv,
+        'exitCode' => null,
     ];
     echo "Worker {$w} lançado (PID " . proc_get_status($process)['pid'] . ")\n";
 }
 
-// Aguarda todos os workers
+// Aguarda todos os workers e valida saída de cada um
+$allWorkersOk = true;
 foreach ($workers as &$worker) {
     $status = proc_get_status($worker['process']);
     while ($status['running']) {
@@ -115,29 +106,40 @@ foreach ($workers as &$worker) {
     fclose($worker['pipes'][0]);
     fclose($worker['pipes'][1]);
     fclose($worker['pipes'][2]);
-    proc_close($worker['process']);
-    echo "Worker {$worker['id']} finalizado.\n" . trim($stdout) . "\n";
+    $worker['exitCode'] = proc_close($worker['process']);
+    echo "Worker {$worker['id']} finalizado (código={$worker['exitCode']}).\n" . trim($stdout) . "\n";
     if (trim($stderr) !== '') {
         fwrite(STDERR, "Worker {$worker['id']} stderr:\n" . trim($stderr) . "\n");
+    }
+    if ($worker['exitCode'] !== 0) {
+        $allWorkersOk = false;
+        fwrite(STDERR, "ERRO: worker {$worker['id']} saiu com código {$worker['exitCode']}\n");
     }
 }
 unset($worker);
 
-// --- 4. Agregação ---
-echo "\n[4/5] Agregando resultados e calculando p50/p95/p99...\n";
+if (!$allWorkersOk) {
+    fwrite(STDERR, "Um ou mais workers falharam. Abortando agregação.\n");
+    exit(1);
+}
+
+// --- 3. Agregação ---
+echo "\n[3/5] Agregando resultados e calculando p50/p95/p99...\n";
 $todosTempos = [];
 $todosErros = [];
 
 foreach ($workerCsvs as $csv) {
     if (!is_file($csv)) {
-        continue;
+        fwrite(STDERR, "ERRO: CSV do worker não encontrado: {$csv}\n");
+        exit(1);
     }
     $rows = array_map(static fn(string $line): array => str_getcsv($line, ',', '"', '\\'), file($csv, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES));
     // Remove header
     array_shift($rows);
     foreach ($rows as $row) {
         if (count($row) < 5) {
-            continue;
+            fwrite(STDERR, "ERRO: linha malformada no CSV {$csv}: " . implode(',', $row) . "\n");
+            exit(1);
         }
         [$cenario, $reqIndex, $tempoMs, $sucesso, $erro] = $row;
         if ((int) $sucesso === 1) {
@@ -176,26 +178,36 @@ $cenariosOrdem = [
 
 $resumo = [];
 $todasOk = true;
+$amostrasCompletas = true;
 
 foreach ($cenariosOrdem as $cenario) {
     $tempos = $todosTempos[$cenario] ?? [];
     $erros = $todosErros[$cenario] ?? [];
     $totalReqs = count($tempos) + count($erros);
     $erroCount = count($erros);
-    $taxaErro = $totalReqs > 0 ? round(100.0 * $erroCount / $totalReqs, 2) : 0;
+    // Contagem completa de amostras: cada cenário deve ter workersCount × reqsPerWorker
+    $amostraCompleta = $totalReqs === $expectedPerScenario;
+    if (!$amostraCompleta) {
+        $amostrasCompletas = false;
+        fwrite(STDERR, "ERRO: cenário {$cenario} tem {$totalReqs} amostras, esperado {$expectedPerScenario}\n");
+    }
+    // Erro zero efetivo (não cast inteiro que mascara < 1%)
+    $erroZero = $erroCount === 0;
+    $taxaErro = $totalReqs > 0 ? round(100.0 * $erroCount / $totalReqs, 2) : 100.0;
     $p50 = count($tempos) > 0 ? round(percentile($tempos, 50) / 1000, 3) : 0;
     $p95 = count($tempos) > 0 ? round(percentile($tempos, 95) / 1000, 3) : 0;
     $p99 = count($tempos) > 0 ? round(percentile($tempos, 99) / 1000, 3) : 0;
     $max = count($tempos) > 0 ? round(max($tempos) / 1000, 3) : 0;
 
     $limite = in_array($cenario, ['E_pdf_base', 'F_pdf_completo', 'G_pdf_pessoais'], true) ? 10 : 2;
-    $ok = (int) $taxaErro === 0 && $p95 <= $limite;
+    $ok = $amostraCompleta && $erroZero && $p95 <= $limite;
     if (!$ok) {
         $todasOk = false;
     }
 
     $resumo[$cenario] = [
         'requisicoes' => $totalReqs,
+        'esperadas' => $expectedPerScenario,
         'erros' => $erroCount,
         'taxa_erro_pct' => $taxaErro,
         'p50_s' => $p50,
@@ -203,13 +215,16 @@ foreach ($cenariosOrdem as $cenario) {
         'p99_s' => $p99,
         'max_s' => $max,
         'limite_s' => $limite,
+        'amostra_completa' => $amostraCompleta,
+        'erro_zero' => $erroZero,
         'ok' => $ok,
     ];
 
     echo sprintf(
-        "  %-28s reqs=%d erros=%d (%.2f%%) p50=%.3fs p95=%.3fs p99=%.3fs max=%.3fs (limite %.1fs) %s\n",
+        "  %-28s reqs=%d/%d erros=%d (%.2f%%) p50=%.3fs p95=%.3fs p99=%.3fs max=%.3fs (limite %.1fs) %s\n",
         $cenario,
         $totalReqs,
+        $expectedPerScenario,
         $erroCount,
         $taxaErro,
         $p50,
@@ -231,17 +246,21 @@ echo "Critério p95 PDF ≤ 10s: " . (
     ? 'OK' : 'FALHA'
 ) . "\n";
 echo "Critério taxa de erro = 0%: " . ($todasOk ? 'OK' : 'FALHA') . "\n";
+echo "Critério amostras completas (10 workers × 20 reqs = 200/cenário): " . ($amostrasCompletas ? 'OK' : 'FALHA') . "\n";
 echo "Resultado geral: " . ($todasOk ? 'APROVADO' : 'REPROVADO') . "\n";
 
-// Salva resumo JSON
+// Salva resumo JSON com ambiente e contagens reais para QA/PO
 $resumoJson = json_encode([
     'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
     'db_path' => $dbPath,
+    'backend_root' => $backendRoot,
+    'php_bin' => $PHP,
     'total_ocorrencias' => $totalOcc,
     'total_animais' => $totalAnimais,
     'total_fotos' => $totalFotos,
     'workers' => $workersCount,
     'reqs_por_worker' => $reqsPerWorker,
+    'esperado_por_cenario' => $expectedPerScenario,
     'cenarios' => $resumo,
     'geral_ok' => $todasOk,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
@@ -250,15 +269,17 @@ file_put_contents($resumoPath, $resumoJson);
 echo "\nResumo salvo em: {$resumoPath}\n";
 echo "CSVs brutos em: {$csvDir}\n";
 
-// --- 5. Limpeza ---
-echo "\n[5/5] Limpando arquivos temporários...\n";
+// --- 4. Limpeza ---
+echo "\n[4/4] Limpando arquivos temporários...\n";
 foreach ($workerCsvs as $csv) {
-    # @unlink($csv);
+    @unlink($csv);
 }
-# @unlink($warmupCsv);
-# @rmdir($csvDir);
-# @unlink($dbPath);
-# @rmdir($tmpDir);
+@rmdir($csvDir);
+@unlink($dbPath);
+foreach (['-wal', '-shm'] as $sufixo) {
+    @unlink($dbPath . $sufixo);
+}
+@rmdir($tmpDir);
 echo "Limpeza concluída.\n";
 
 echo "\n=== Fim do teste de capacidade ===\n";
