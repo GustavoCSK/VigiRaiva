@@ -1,5 +1,5 @@
 import { request, session, login } from "./api.mjs";
-import { canForwardContact, filtersFromForm, reportRequest } from "./server-rules.mjs";
+import { canForwardContact, filtersFromForm } from "./server-rules.mjs";
 import { makeMap } from "./map.mjs";
 import {
   alertView,
@@ -536,22 +536,7 @@ async function reports(app, header, footer, user, page) {
     title("Relatórios") +
       filters(territory) +
       `<section aria-label="Prévia dos relatórios"><h2>Análises do período</h2><div id="report-preview" role="status">Carregando análises…</div></section>` +
-      `<section class="panel"><h2>Conteúdo do PDF</h2><p>Escolha o que incluir. Todos os itens começam desmarcados.</p><form id="report-form"><div class="report-selection-actions"><button type="button" class="secondary" id="select-report-all">Selecionar tudo, exceto dados pessoais</button><button type="button" class="secondary" id="clear-report">Limpar seleção</button></div><fieldset class="report-group"><legend>Mapa</legend><label class="report-choice"><input type="checkbox" name="incluir_mapa"> Incluir mapa</label></fieldset><fieldset class="report-group"><legend><label class="report-choice"><input type="checkbox" class="report-group-toggle" aria-label="Selecionar campos dos registros detalhados"> Registros detalhados e campos</label></legend><div class="report-items">${[
-        ["protocolo", "Protocolo"],
-        ["tipo", "Tipo"],
-        ["data", "Data"],
-        ["local", "Local"],
-        ["andamento", "Andamento"],
-        ["caracteristicas", "Características"],
-        ["animal", "Animal"],
-      ]
-        .map(
-          ([value, label]) =>
-            `<label class="report-choice"><input type="checkbox" name="campos" value="${value}"> ${label}</label>`,
-        )
-        .join(
-          "",
-        )}</div></fieldset><fieldset class="report-group"><legend>Complementar</legend><label class="report-choice"><input type="checkbox" name="incluir_fotos"> Incluir fotos</label>${Array.isArray(user.permissoes) && user.permissoes.includes("dados_pessoais_exportar") ? '<label class="report-choice"><input type="checkbox" name="incluir_dados_pessoais"> Incluir dados pessoais</label>' : ""}</fieldset><p class="muted">Dados pessoais exigem seleção individual. O PDF abrange todos os registros filtrados.</p><p id="report-progress" role="status"></p><button class="primary" type="submit">Gerar PDF</button></form></section>`,
+      `<section class="panel"><h2>Conteúdo do PDF</h2><p>Escolha o que incluir. Todos os itens começam desmarcados.</p><form id="report-form"><div class="report-selection-actions"><button type="button" class="secondary" id="select-report-all">Selecionar tudo, exceto dados pessoais</button><button type="button" class="secondary" id="clear-report">Limpar seleção</button></div><fieldset class="report-group" id="export-catalog"><legend>Conteúdo do relatório</legend><p role="status">Carregando opções de exportação…</p></fieldset><p class="muted">Dados pessoais exigem permissão de exportação. O PDF abrange todos os registros filtrados.</p><p id="report-progress" role="status"></p><button class="primary" type="submit">Gerar PDF</button></form></section>`,
     user,
   );
   const filterForm = document.querySelector("#filters");
@@ -577,23 +562,57 @@ async function reports(app, header, footer, user, page) {
   };
   updatePreview();
   const reportForm = document.querySelector("#report-form");
-  const detailedFields = [...reportForm.querySelectorAll('[name="campos"]')];
-  const groupToggle = reportForm.querySelector(".report-group-toggle");
+  const catalogNode = reportForm.querySelector("#export-catalog");
+  const DETAIL_FIELDS = [
+    ["protocolo", "Protocolo"],
+    ["tipo", "Tipo"],
+    ["data", "Data"],
+    ["local", "Local"],
+    ["andamento", "Andamento"],
+    ["caracteristicas", "Características"],
+    ["animal", "Animal"],
+  ];
+  let catalog = [];
+  const mayPersonal =
+    Array.isArray(user.permissoes) && user.permissoes.includes("dados_pessoais_exportar");
+  async function loadCatalog() {
+    try {
+      catalog = await request("/api/exportacao/catalogo");
+      renderCatalog();
+    } catch (error) {
+      catalogNode.innerHTML = `<p class="alert" role="alert">Não foi possível carregar as opções de exportação: ${esc(error.message)}</p>`;
+    }
+  }
+  function allowed(item) {
+    return !item.permission || (item.permission === "dados_pessoais_exportar" && mayPersonal);
+  }
+  function renderCatalog() {
+    const may = catalog.filter(allowed);
+    const saved = JSON.parse(sessionStorage.getItem("vigiraiva.report-selection") || "[]");
+    catalogNode.innerHTML = may
+      .map(
+        (item) =>
+          `<label class="report-choice"><input type="checkbox" name="selecao" value="${esc(item.id)}" ${saved.includes(item.id) ? "checked" : ""}> ${esc(item.label)}</label>` +
+          (item.id === "campos_basicos"
+            ? `<div class="report-items" style="margin-top:var(--space-xs);">${DETAIL_FIELDS.map(
+                ([value, label]) =>
+                  `<label class="report-choice"><input type="checkbox" name="campo" value="${esc(value)}" ${saved.includes(value) ? "checked" : ""}> ${esc(label)}</label>`,
+              ).join("")}</div>`
+            : ""),
+      )
+      .join("");
+  }
+  loadCatalog();
   const savedSelection = JSON.parse(sessionStorage.getItem("vigiraiva.report-selection") || "[]");
-  for (const input of reportForm.querySelectorAll('input[type="checkbox"]'))
-    if (input.name && input.name !== "incluir_dados_pessoais") input.checked = savedSelection.includes(input.value || input.name);
-  const updateGroup = () => {
-    groupToggle.checked = detailedFields.every((input) => input.checked);
-    groupToggle.indeterminate = detailedFields.some((input) => input.checked) && !groupToggle.checked;
-  };
-  updateGroup();
   reportForm.onchange = (event) => {
-    if (event.target === groupToggle) for (const input of detailedFields) input.checked = groupToggle.checked;
-    updateGroup();
-    sessionStorage.setItem("vigiraiva.report-selection", JSON.stringify([...reportForm.querySelectorAll('input[type="checkbox"]:checked')].filter((input) => input.name && input.name !== "incluir_dados_pessoais").map((input) => input.value || input.name)));
+    const checked = [...reportForm.querySelectorAll('input[type="checkbox"]:checked')]
+      .map((input) => input.value)
+      .filter((v) => v);
+    sessionStorage.setItem("vigiraiva.report-selection", JSON.stringify(checked));
   };
   reportForm.querySelector("#select-report-all").onclick = () => {
-    for (const input of reportForm.querySelectorAll('input[type="checkbox"]')) if (input.name && input.name !== "incluir_dados_pessoais") input.checked = true;
+    for (const input of reportForm.querySelectorAll('input[type="checkbox"]'))
+      if (input.name === "selecao" && input.value !== "dados_pessoais") input.checked = true;
     reportForm.dispatchEvent(new Event("change"));
   };
   reportForm.querySelector("#clear-report").onclick = () => {
@@ -602,20 +621,17 @@ async function reports(app, header, footer, user, page) {
   };
   document.querySelector("#report-form").onsubmit = async (e) => {
     e.preventDefault();
-    const f = e.currentTarget,
-      campos = [...f.querySelectorAll("[name=campos]:checked")].map(
-        (x) => x.value,
-      );
-    const options = Object.fromEntries(new FormData(f));
-    if (!campos.length && !options.incluir_fotos && !options.incluir_mapa) {
+    const f = e.currentTarget;
+    const selecao = [...f.querySelectorAll('[name="selecao"]:checked')].map((x) => x.value);
+    const campos =
+      selecao.includes("campos_basicos")
+        ? [...f.querySelectorAll('[name="campo"]:checked')].map((x) => x.value)
+        : undefined;
+    if (!selecao.length) {
       alertView("Escolha pelo menos um item para o PDF.");
       return;
     }
-    const body = reportRequest(
-      Object.fromEntries(new FormData(filterForm)),
-      campos,
-      options,
-    );
+    const body = { selecao, filtros: Object.fromEntries(new FormData(filterForm)), ...(campos ? { campos } : {}) };
     const button = f.querySelector('button[type="submit"]');
     const progress = f.querySelector("#report-progress");
     button.disabled = true;
