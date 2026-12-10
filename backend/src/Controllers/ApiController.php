@@ -15,9 +15,11 @@ final class ApiController
     private AnalyticsService $analytics;
     private Territory $territory;
     private RateLimiter $rateLimiter;
+    private string $root;
 
     public function __construct(private PDO $db, string $root)
     {
+        $this->root = $root;
         $this->auth = new AuthService($db);
         $this->territory = new Territory($root . '/database/boundaries');
         $this->rateLimiter = new RateLimiter($db);
@@ -236,7 +238,43 @@ final class ApiController
             $this->image((int) $match[1]);
             return;
         }
+        if ($method === 'GET' && $path === '/api/health') {
+            $this->json($this->health());
+            return;
+        }
         throw new ApiError(404, 'NOT_FOUND', 'Rota não encontrada');
+    }
+
+    private function health(): array
+    {
+        $root = $this->root;
+        $extensions = ['pdo_sqlite', 'sqlite3', 'gd', 'fileinfo', 'exif', 'iconv'];
+        $loaded = [];
+        foreach ($extensions as $ext) {
+            $loaded[$ext] = extension_loaded($ext);
+        }
+        $gd = gd_info() ?? [];
+        $webp = !empty($gd['WebP Support']);
+
+        $dbOk = false;
+        try {
+            $this->db->query('SELECT 1')->fetchColumn();
+            $dbOk = true;
+        } catch (\Throwable) {
+            $dbOk = false;
+        }
+
+        $storageOk = is_dir($root . '/storage') && is_writable($root . '/storage');
+
+        return [
+            'status' => ($dbOk && $storageOk) ? 'ok' : 'degraded',
+            'php' => PHP_VERSION,
+            'extensions' => $loaded,
+            'webp' => $webp,
+            'database' => $dbOk ? 'ok' : 'error',
+            'storage' => $storageOk ? 'ok' : 'error',
+            'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+        ];
     }
 
     private function mayPersonal(): bool

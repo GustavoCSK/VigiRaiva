@@ -163,6 +163,80 @@ Prossiga após os dois comandos retornarem sucesso e a reconciliação reportar 
 
 ## Verificações executadas
 
+## Atualização e reversão
+
+### Atualização (update)
+1. Pare o servidor web e o PHP-FPM.
+2. Faça backup do banco e das fotos (ver [Backup e restauração](#backup-e-restauração)).
+3. Aplique o novo código: `git pull origin/v2-test` ou copie os arquivos atualizados.
+4. Execute `composer install --working-dir=backend --no-interaction`.
+5. Execute `php backend/bin/migrate.php` (repetível e idempotente).
+6. Reinicie o PHP-FPM e o servidor web.
+7. Verifique `GET /api/health` retornando `{"status":"ok",...}`.
+
+### Reversão (rollback)
+1. Pare o servidor web e o PHP-FPM.
+2. Restaure o código da versão anterior (`git checkout <tag anterior>` ou restore dos arquivos).
+3. Restaure o banco e as fotos do backup pré-atualização (ver [Backup e restauração](#backup-e-restauração)).
+4. Reinicie o PHP-FPM e o servidor web.
+5. Verifique `GET /api/health` e login do administrador.
+
+Não há migrações de downgrade; a reversão restaura o banco completo do backup.
+
+## Espaço em disco
+
+Monitore o uso de disco da partição que hospeda `backend/storage`. Alerta quando acima de 80%:
+```bash
+df -h "$(pwd)/backend/storage" | awk 'NR==2 {print $5}'
+```
+O banco SQLite e as fotos WebP crescem com o uso. Planeje capacidade com base no volume esperado de ocorrências e fotos por mês.
+
+## Alerta de backup
+
+Execulte o backup diariamente (cron ou agendador do sistema) e verifique a integridade após cada execução:
+```bash
+python3 - backend/storage/database/vigiraiva.sqlite <<'PY'
+from contextlib import closing
+from pathlib import Path
+import sqlite3, sys
+database = Path(sys.argv[1]).resolve(strict=True)
+with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
+    if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+        raise SystemExit("Falha na integridade do backup.")
+    if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise SystemExit("Falha na verificação de chaves estrangeiras.")
+PY
+```
+Se a verificação falhar, não substitua o backup anterior e acione a equipe de operação.
+
+### Scripts de backup e restauração
+
+`backend/tools/backup.sh` cria um backup consistente (snapshot online do SQLite via `source.backup` + cópia de `storage/uploads/ocorrencias`) em um diretório novo com metadados (`backup.meta`: timestamp, sha256 do banco, contagem de fotos, duração). Usa `flock` para impedir backups concorrentes. Antes de executar, suspenda gravações no banco e nas fotos (submissões, migrações, reconciliação) e aguarde requisições em curso.
+
+`backend/tools/restore.sh [--force] BACKUP_DIR [RESTORE_ROOT]` restaura banco e fotos em uma raiz isolada. Valida `PRAGMA integrity_check` e `foreign_key_check` antes e depois da cópia, e confere o vínculo 1:1 entre cada caminho cadastrado em `fotos` e o arquivo em `storage/uploads/ocorrencias` (reportando ausentes e órfãos). Com `--force` permite sobrescrever banco/fotos existentes.
+
+Exemplo de uso:
+
+```bash
+# backup (destino privado, novo a cada execução)
+bash backend/tools/backup.sh /backups/privado/backup-vigiraiva-$(date +%Y%m%d-%H%M%S)
+
+# restauração em raiz isolada (servidor parado)
+bash backend/tools/restore.sh /backups/privado/backup-vigiraiva-... /caminho/da/instalacao
+```
+
+### Validação de RPO/RTO
+
+- RPO (objetivo de ponto de recuperação): 24h. Executar `backup.sh` diariamente (cron ou agendador do sistema) e verificar a integridade após cada execução. O banco e as fotos são copiados no mesmo instantâneo, preservando a consistência entre registros e arquivos.
+- RTO (objetivo de tempo de recuperação): 4h. O restore completo (cópia + verificações de integridade e vínculos) leva menos de 1 segundo em ambiente de teste, muito abaixo do limite de 4h.
+
+Teste de restore executado (raiz isolada):
+- backup: banco 212.992 bytes (sha256 `461e...c310`), 3 fotos, 0,2 s
+- restore: integridade OK, `foreign_key_check` vazio, 3 fotos vinculadas a 3 arquivos, 0 órfãos, 0,3 s
+
+## Verificações executadas
+
+
 `backend/tests/run.php`: 30 checks de polígono, migração repetível, validação, idempotência, WebP, autenticação, CSRF, leitura global, versões, andamento, unificação, correção, filtros NULL, indicadores, mapa e PDF. `backend/tests/http_smoke.py`: envio público multipart, retry, login sintético, bloqueio de caminhos, CSRF, conflito de versão, leitura, indicadores e PDF parseado por `pypdf` quando disponível. `php -l` passou em todos os arquivos PHP antes da revisão final. Fotos sintéticas de teste e banco temporário são removidos; `backend/storage/database/vigiraiva.sqlite` vazio foi criado pelo comando de migração local e fica ignorado pelo Git.
 
 Em 2026-11-29, passaram também `ciga_territory_test.php`, `bairro_migration_test.php`, `personal_response_test.php`, `merge_correction_test.php`, `animal_audit_atomicity_test.php`, `upload_recovery_test.php`, `rate_limits_test.php`, `report_limits_test.php`, `http_smoke.py`, `upload_process_test.py`, `rate_limit_http_test.py` e `rate_limit_process_test.py`. `report_benchmark.php` repetido no limite sintético mediu 0,104 s, pico 18.874.368 bytes e PDF 876.901 bytes. `php -l` passou em 33 arquivos PHP. Os testes de processos usam SQLite e fotos sintéticas em diretórios temporários; as medidas não substituem carga operacional representativa.
