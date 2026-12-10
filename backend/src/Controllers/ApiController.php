@@ -122,7 +122,9 @@ final class ApiController
             return;
         }
         if ($method === 'GET' && $path === '/api/indicadores') {
-            $this->json($this->analytics->indicators($_GET['mes'] ?? null, $_GET['serie'] ?? null));
+            // ALT-02 — contadores period-scoped: total e pendentes no período
+            // (America/Sao_Paulo; fim inclusivo vira exclusivo no dia seguinte).
+            $this->json($this->staff->home($_GET));
             return;
         }
         $user = $this->auth->requirePermission('atendimento');
@@ -186,6 +188,22 @@ final class ApiController
             $this->json($this->analytics->map($_GET));
             return;
         }
+        // ALT-02 — cartões da home operacional: totais e pendentes no período.
+        if ($method === 'GET' && $path === '/api/home') {
+            $this->json($this->staff->home($_GET));
+            return;
+        }
+        // ALT-04 — resumo do período com categorias colapsíveis (geral, temporal,
+        // classificação, território/mapa de calor, animais).
+        if ($method === 'GET' && $path === '/api/resumo') {
+            $this->json($this->analytics->summary($_GET));
+            return;
+        }
+        // ALT-05 — catálogo de seleção de exportação (5 IDs estáveis, opt-in).
+        if ($method === 'GET' && $path === '/api/exportacao/catalogo') {
+            $this->json(ReportService::catalogo());
+            return;
+        }
         if ($method === 'POST' && $path === '/api/animais/unificacoes') {
             $this->auth->requirePermission('unificacao');
             $this->json($this->animals->merge($this->body(), $user), 201);
@@ -194,10 +212,11 @@ final class ApiController
         if ($method === 'POST' && $path === '/api/relatorios') {
             $user = $this->auth->requirePermission('exportacao');
             $body = $this->body();
-            if (!empty($body['incluir_dados_pessoais'])) {
+            if (!empty($body['selecao']) && is_array($body['selecao']) && in_array('dados_pessoais', $body['selecao'], true)) {
                 $this->auth->requirePermission('dados_pessoais_exportar');
             }
-            (new ReportService($this->db, $this->staff))->send($body, $user);
+            $request = ReportService::selecao($body);
+            (new ReportService($this->db, $this->staff))->send($request, $user);
             return;
         }
         if (preg_match('~^/api/ocorrencias/(\d+)$~', $path, $match)) {

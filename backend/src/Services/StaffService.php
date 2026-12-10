@@ -18,6 +18,10 @@ final class StaffService
         $conditions = [];
         $params = [];
         $equals = ['tipo' => 'o.tipo', 'categoria' => 'o.categoria', 'contato' => 'o.contato', 'protocolo' => 'o.protocolo', 'andamento' => 'o.andamento', 'porte' => 'o.porte', 'agressivo' => 'o.agressivo', 'saude' => 'o.saude', 'em_grupo' => 'o.em_grupo', 'animal' => 'a.codigo', 'vacinado' => 'a.vacinado', 'castrado' => 'a.castrado', 'houve_ataque' => 'a.houve_ataque', 'bairro' => 'o.bairro_id', 'bairro_estado' => 'o.bairro_estado', 'status_id' => 'o.status_id'];
+        // `status` é aceito como alias de `andamento` no contrato de filtro normalizado (ALT-02/04).
+        if (isset($query['status']) && $query['status'] !== '') {
+            $query['andamento'] = $query['status'];
+        }
         foreach ($equals as $key => $column) {
             if (!isset($query[$key]) || $query[$key] === '') {
                 continue;
@@ -87,6 +91,57 @@ final class StaffService
             unset($item['foto_id'], $item['status_nome'], $item['status_categoria'], $item['status_ativo']);
         }
         return ['items' => $items, 'pagina' => $page, 'limite' => $limit, 'total' => (int) $count->fetchColumn()];
+    }
+
+    /**
+     * Cartões da home operacional (ALT-02).
+     *
+     * Ambos os contadores usam o mesmo contrato de filtro normalizado:
+     * `inicio` e `fim` em YYYY-MM-DD no fuso America/Sao_Paulo; quando ausentes,
+     * vigora o mês corrente (primeiro a último dia). `fim` é inclusivo e vira
+     * exclusivo no dia seguinte na consulta.
+     *
+     * @return array{periodo:array{inicio:string,fim:string},total:int,pendentes:int}
+     */
+    public function home(array $query): array
+    {
+        $query = $this->defaultPeriod($query);
+        $filter = $this->filters($query);
+        $from = ' FROM ocorrencias o';
+
+        $stmt = $this->db->prepare('SELECT COUNT(*)' . $from . $filter['sql']);
+        $stmt->execute($filter['params']);
+        $total = (int) $stmt->fetchColumn();
+
+        $queryPendentes = $query;
+        $queryPendentes['andamento'] = 'pendente';
+        $pendFilter = $this->filters($queryPendentes);
+        $stmt = $this->db->prepare('SELECT COUNT(*)' . $from . $pendFilter['sql']);
+        $stmt->execute($pendFilter['params']);
+        $pendentes = (int) $stmt->fetchColumn();
+
+        return [
+            'periodo' => ['inicio' => $query['inicio'], 'fim' => $query['fim']],
+            'total' => $total,
+            'pendentes' => $pendentes,
+        ];
+    }
+
+    /**
+     * Período padrão da home: mês corrente em America/Sao_Paulo, só quando
+     * `inicio`/`fim` não foram informados.
+     */
+    private function defaultPeriod(array $query): array
+    {
+        $zone = new \DateTimeZone('America/Sao_Paulo');
+        $hoje = new \DateTimeImmutable('now', $zone);
+        if (empty($query['inicio'])) {
+            $query['inicio'] = $hoje->modify('first day of this month')->format('Y-m-d');
+        }
+        if (empty($query['fim'])) {
+            $query['fim'] = $hoje->modify('last day of this month')->format('Y-m-d');
+        }
+        return $query;
     }
 
     public function detail(int $id, bool $personal = false): array

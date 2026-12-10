@@ -1,0 +1,198 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/bootstrap.php';
+
+use VigiRaiva\Services\AnalyticsService;
+use VigiRaiva\Services\ReportService;
+use VigiRaiva\Services\StaffService;
+use VigiRaiva\Support\ApiError;
+
+$checks = 0;
+function check(bool $condition, string $name): void
+{
+    global $checks;
+    if (!$condition) {
+        throw new RuntimeException('FAILED: ' . $name);
+    }
+    $checks++;
+    echo "ok - $name\n";
+}
+
+$db = new PDO('sqlite::memory:');
+$db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$db->exec('PRAGMA foreign_keys = ON');
+VigiRaiva\Support\Migrator::run($db, dirname(__DIR__) . '/database/migrations');
+
+$db->prepare('INSERT INTO usuarios (usuario,senha_hash) VALUES (?,?)')
+    ->execute(['alt-synthetic', password_hash('synthetic-password-123', PASSWORD_DEFAULT)]);
+
+$statusPendente = (int) $db->query("SELECT id FROM status WHERE codigo='pendente'")->fetchColumn();
+$statusConcluido = (int) $db->query("SELECT id FROM status WHERE codigo='concluido'")->fetchColumn();
+
+function animal($db, string $codigo): int
+{
+    $db->prepare("INSERT INTO animais (codigo,situacao,versao) VALUES (?, 'provisorio', 1)")
+        ->execute([$codigo]);
+    return (int) $db->lastInsertId();
+}
+
+function ocorrencia($db, int $animalId, string $protocolo, string $categoria, string $enviadaEm, string $andamento = 'pendente', ?string $contato = null, ?string $bairroEstado = 'manual'): int
+{
+    $db->prepare(
+        "INSERT INTO ocorrencias (protocolo,animal_id,tipo,categoria,contato,enviada_em,latitude,longitude,origem_localizacao,porte,agressivo,saude,em_grupo,andamento,versao,bairro_estado)
+         VALUES (?,?, 'avistamento', ?, ?, ?, -26.177, -50.393, 'manual', 'medio', 0, 'saudavel', 0, ?, 1, ?)"
+    )->execute([$protocolo, $animalId, $categoria, $contato, $enviadaEm, $andamento, $bairroEstado]);
+    return (int) $db->lastInsertId();
+}
+
+function fechamento($db, int $ocorrenciaId, string $data): void
+{
+    global $statusPendente, $statusConcluido;
+    $db->prepare(
+        "INSERT INTO status_eventos (ocorrencia_id,andamento_id,autor_id,data,status_anterior_id,status_novo_id,status_anterior_nome,status_novo_nome,categoria_anterior,categoria_nova,descricao)
+         VALUES (?, NULL, 1, ?, ?, ?, 'Pendente', 'Concluído', 'aberto', 'fechado', NULL)"
+    )->execute([$ocorrenciaId, $data, $statusPendente, $statusConcluido]);
+}
+
+// --- Dados: dezembro de 2026 (America/Sao_Paulo) ---
+$a1 = animal($db, 'AN-ALT-01');
+$a2 = animal($db, 'AN-ALT-02');
+$a3 = animal($db, 'AN-ALT-03');
+
+// o1: ataque, pendente, dezembro (registro)
+$o1 = ocorrencia($db, $a1, 'OC-ALT-01', 'ataque', '2026-12-10 12:00:00', 'pendente', 'arranhao', 'determinado');
+// o2: avistamento, concluido, dezembro (registro + fechamento)
+$o2 = ocorrencia($db, $a2, 'OC-ALT-02', 'avistamento', '2026-12-12 09:00:00', 'concluido', 'mordedura', 'determinado');
+// o3: ataque, pendente, novembro (fora do período pedido)
+$o3 = ocorrencia($db, $a3, 'OC-ALT-03', 'ataque', '2026-11-20 14:00:00', 'pendente', 'lambedura', 'determinado');
+fechamento($db, $o2, '2026-12-18 10:00:00');
+
+$staff = new StaffService($db);
+$analytics = new AnalyticsService($db, $staff);
+
+// ============ ALT-02 : home (contadores period-scoped) ============
+$home = $staff->home(['inicio' => '2026-12-01', 'fim' => '2026-12-31']);
+check($home['periodo']['inicio'] === '2026-12-01', 'home: periodo.inicio');
+check($home['periodo']['fim'] === '2026-12-31', 'home: periodo.fim');
+check($home['total'] === 2, 'home: total no período (o1, o2; o3 de Nov está fora)');
+check($home['pendentes'] === 1, 'home: pendentes no período (o1; o2 está concluido)');
+
+// Período ausente = mês corrente não se aplica a dados fixos; testa default preenchido
+$homeDefault = $staff->home([]);
+check(is_array($homeDefault['periodo']) && isset($homeDefault['periodo']['inicio']), 'home: periodo preenchido quando ausente');
+
+// /api/ocorrencias?status=pendente (status é alias de andamento via filters)
+$pend = $staff->list(['status' => 'pendente']);
+check($pend['total'] === 2, 'list: status=pendente é alias de andamento (o1, o3)');
+
+// ============ ALT-04 : resumo do período ============
+$resumo = $analytics->summary(['inicio' => '2026-12-01', 'fim' => '2026-12-31']);
+check($resumo['periodo']['inicio'] === '2026-12-01', 'resumo: periodo.inicio');
+check($resumo['periodo']['fim'] === '2026-12-31', 'resumo: periodo.fim');
+check($resumo['geral']['total'] === 2, 'resumo: geral.total');
+check($resumo['geral']['pendentes'] === 1, 'resumo: geral.pendentes');
+check($resumo['geral']['concluidos'] === 1, 'resumo: geral.concluidos');
+
+// Temporal: dezembro deve ter 2 registradas (o1 ataque, o2 avistamento)
+$dez = null;
+foreach ($resumo['temporal'] as $m) {
+    if ($m['mes'] === '2026-12') {
+        $dez = $m;
+    }
+}
+check($dez !== null, 'resumo: temporal tem dezembro');
+check($dez['registradas'] === 2, 'resumo: dezembro 2 registradas');
+check($dez['ataques'] === 1, 'resumo: dezembro 1 ataque');
+check($dez['avistamentos'] === 1, 'resumo: dezembro 1 avistamento');
+check($dez['fechadas'] === 1, 'resumo: dezembro 1 fechada (o2)');
+
+// Classificação: por categoria
+$porCat = [];
+foreach ($resumo['classificacao']['por_categoria'] as $c) {
+    $porCat[$c['categoria']] = $c['total'];
+}
+check($porCat['ataque'] === 1, 'resumo: classificacao ataque=1');
+check($porCat['avistamento'] === 1, 'resumo: classificacao avistamento=1');
+// o1 é ataque de dezembro com contato 'arranhao' -> contatos_ataque deve ter arranhao=1
+check(count($resumo['classificacao']['contatos_ataque']) === 1 && $resumo['classificacao']['contatos_ataque'][0]['contato'] === 'arranhao', 'resumo: contatos_ataque arranhao=1');
+
+// Territorial: pontos peso 1
+check($resumo['territorial']['total'] === 2, 'resumo: territorial total=2');
+foreach ($resumo['territorial']['pontos'] as $p) {
+    check($p['peso'] === 1, 'resumo: territorial ponto peso=1');
+}
+
+// Animais: top 10
+$codigos = array_column($resumo['animais'], 'codigo');
+check(in_array('AN-ALT-01', $codigos, true), 'resumo: animais inclui AN-ALT-01');
+check(in_array('AN-ALT-02', $codigos, true), 'resumo: animais inclui AN-ALT-02');
+
+// Data invalida -> 422
+try {
+    $analytics->summary(['inicio' => 'not-a-date']);
+    throw new RuntimeException('Esperava 422 para data invalida');
+} catch (ApiError $e) {
+    check($e->status === 422, 'resumo: data invalida retorna 422');
+}
+
+// ============ ALT-05 : catalogo de selecao ============
+$cat = ReportService::catalogo();
+check(count($cat) === 5, 'catalogo: exatamente 5 IDs');
+$ids = array_column($cat, 'id');
+check($ids === ['resumo', 'campos_basicos', 'mapa', 'fotos', 'dados_pessoais'], 'catalogo: IDs na ordem esperada');
+foreach ($cat as $item) {
+    check($item['default'] === false, 'catalogo: ' . $item['id'] . ' default=false');
+}
+$dp = $cat[4];
+check($dp['id'] === 'dados_pessoais' && $dp['permission'] === 'dados_pessoais_exportar', 'catalogo: dados_pessoais tem permission');
+
+// selecao: valida
+$norm = ReportService::selecao(['selecao' => ['resumo', 'mapa'], 'filtros' => ['inicio' => '2026-12-01', 'fim' => '2026-12-31']]);
+check($norm['selecao'] === ['resumo', 'mapa'], 'selecao: selecao preservada');
+check(isset($norm['incluir_mapa']) && $norm['incluir_mapa'] === true, 'selecao: mapa -> incluir_mapa');
+check(!isset($norm['incluir_fotos']), 'selecao: sem fotos');
+check(!isset($norm['incluir_dados_pessoais']), 'selecao: sem dados_pessoais');
+
+// selecao: fotos/mapa/dados_pessoais mapeiam flags
+$norm2 = ReportService::selecao(['selecao' => ['fotos', 'dados_pessoais'], 'filtros' => []]);
+check($norm2['incluir_fotos'] === true, 'selecao: fotos -> incluir_fotos');
+check($norm2['incluir_dados_pessoais'] === true, 'selecao: dados_pessoais -> incluir_dados_pessoais');
+
+// selecao: campos so com campos_basicos
+try {
+    ReportService::selecao(['selecao' => ['resumo'], 'filtros' => [], 'campos' => ['protocolo']]);
+    throw new RuntimeException('Esperava 422 para campos sem campos_basicos');
+} catch (ApiError $e) {
+    check($e->status === 422, 'selecao: campos sem campos_basicos retorna 422');
+}
+
+// selecao: campos valido com campos_basicos
+$norm3 = ReportService::selecao(['selecao' => ['campos_basicos'], 'filtros' => [], 'campos' => ['protocolo', 'data']]);
+check($norm3['campos'] === ['protocolo', 'data'], 'selecao: campos valido com campos_basicos');
+
+// selecao: ID invalido -> 422
+try {
+    ReportService::selecao(['selecao' => ['inexistente'], 'filtros' => []]);
+    throw new RuntimeException('Esperava 422 para ID invalido');
+} catch (ApiError $e) {
+    check($e->status === 422, 'selecao: ID invalido retorna 422');
+}
+
+// selecao: selecao nao e array -> 422
+try {
+    ReportService::selecao(['selecao' => 'resumo', 'filtros' => []]);
+    throw new RuntimeException('Esperava 422 para selecao nao-array');
+} catch (ApiError $e) {
+    check($e->status === 422, 'selecao: selecao nao-array retorna 422');
+}
+
+// generate com selecao: dados_pessoais sem selecionar nao entra
+$pdf = (new ReportService($db, $staff))->generate(ReportService::selecao(['selecao' => ['resumo'], 'filtros' => ['inicio' => '2026-12-01', 'fim' => '2026-12-31']]));
+check(str_starts_with($pdf, '%PDF-1.4'), 'generate: PDF valido com selecao resumo');
+
+// generate: campos_basicos + campos restringe os campos exibidos
+$pdfCampos = (new ReportService($db, $staff))->generate(ReportService::selecao(['selecao' => ['campos_basicos'], 'filtros' => ['inicio' => '2026-12-01', 'fim' => '2026-12-31'], 'campos' => ['protocolo']]));
+check(str_contains($pdfCampos, 'OC-ALT-01'), 'generate: PDF com campos_basicos inclui protocolo');
+
+echo "OK $checks checks\n";

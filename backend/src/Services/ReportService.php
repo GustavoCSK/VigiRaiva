@@ -12,6 +12,66 @@ final class ReportService
         $this->backendRoot ??= dirname(__DIR__, 2);
     }
 
+    /**
+     * Catálogo de seleção de exportação (ALT-05). IDs estáveis; toda seleção
+     * é opt-in (P-04: nenhum item marcado por padrão).
+     *
+     * @return list<array{id:string,label:string,default:bool,permission?:string}>
+     */
+    public static function catalogo(): array
+    {
+        return [
+            ['id' => 'resumo', 'label' => 'Resumo do período', 'default' => false],
+            ['id' => 'campos_basicos', 'label' => 'Campos básicos', 'default' => false],
+            ['id' => 'mapa', 'label' => 'Mapa de ocorrências', 'default' => false],
+            ['id' => 'fotos', 'label' => 'Fotos', 'default' => false],
+            ['id' => 'dados_pessoais', 'label' => 'Dados pessoais (contato)', 'default' => false, 'permission' => 'dados_pessoais_exportar'],
+        ];
+    }
+
+    /**
+     * Valida e normaliza o corpo da requisição de exportação (ALT-05).
+     *
+     * - `selecao` deve conter apenas IDs do catálogo (caso contrário 422).
+     * - `campos` só é aceito quando `campos_basicos` está selecionado (422 caso contrário).
+     * - Mapeia IDs para as flags de geração usadas por `generate()`.
+     *
+     * @return array{selecao:list<string>,filtros:array,campos?:array,incluir_fotos?:bool,incluir_mapa?:bool,incluir_dados_pessoais?:bool}
+     */
+    public static function selecao(array $request): array
+    {
+        $selecao = $request['selecao'] ?? [];
+        if (!is_array($selecao)) {
+            throw new ApiError(422, 'VALIDATION_ERROR', 'Seleção inválida', ['selecao' => 'Informe uma lista de IDs']);
+        }
+        $known = array_column(self::catalogo(), 'id');
+        $invalidos = array_values(array_diff($selecao, $known));
+        if ($invalidos) {
+            throw new ApiError(422, 'VALIDATION_ERROR', 'Seleção contém IDs não reconhecidos', ['selecao' => 'Use apenas IDs do catálogo: ' . implode(', ', $known)]);
+        }
+
+        $normalized = $request;
+        $normalized['selecao'] = array_values($selecao);
+
+        // `campos` só faz sentido quando `campos_basicos` está selecionado.
+        if (isset($request['campos']) && !in_array('campos_basicos', $selecao, true)) {
+            throw new ApiError(422, 'VALIDATION_ERROR', 'campos só é permitido quando campos_basicos está selecionado', ['campos' => 'Remova campos ou selecione campos_basicos']);
+        }
+
+        $flags = [];
+        foreach ($selecao as $id) {
+            match ($id) {
+                'fotos' => $flags['incluir_fotos'] = true,
+                'mapa' => $flags['incluir_mapa'] = true,
+                'dados_pessoais' => $flags['incluir_dados_pessoais'] = true,
+                'campos_basicos' => $flags['campos_basicos'] = true,
+                default => null,
+            };
+        }
+        $normalized = array_merge($normalized, $flags);
+        return $normalized;
+    }
+
     public function generate(array $request, ?int $user = null): string
     {
         $filters = $request['filtros'] ?? [];
@@ -19,7 +79,7 @@ final class ReportService
             throw new ApiError(422, 'VALIDATION_ERROR', 'Filtros inválidos');
         }
         $allowed = ['protocolo', 'tipo', 'data', 'local', 'andamento', 'caracteristicas', 'animal'];
-        $fields = $request['campos'] ?? $allowed;
+        $fields = $request['campos'] ?? (($request['campos_basicos'] ?? false) === true ? $allowed : ['protocolo', 'tipo', 'data', 'andamento', 'animal']);
         if (!is_array($fields) || array_diff($fields, $allowed)) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Campos inválidos');
         }
