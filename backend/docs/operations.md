@@ -1,5 +1,17 @@
 # Backend: execução e limites
 
+## Instalação Linux (M6 T18)
+
+A instalação deve ser executada como root (`sudo`). Com privilégios de root, o instalador executa o PHP do repositório, o Composer e o `PHP_BIN` informado, portanto todos precisam estar em caminhos controlados por root: a árvore da aplicação, o executável Composer e o `PHP_BIN`. `PHP_BIN` deve ser PHP CLI 8.6.0 com PDO SQLite, SQLite3, GD/WebP, fileinfo, EXIF e iconv, sem permissão de escrita para grupo ou outros em qualquer diretório pai. O instalador recusa executáveis em `/tmp` e em caminhos não controlados por root. Informe a conta usada pelo serviço PHP-FPM em `PHP_FPM_USER` (padrão: `www-data`); o grupo é detectado pela conta, ou pode ser definido em `PHP_FPM_GROUP`.
+
+```bash
+sudo PHP_BIN=/caminho/controlado-por-root/php PHP_FPM_USER=www-data bash backend/tools/install.sh
+```
+
+O script cria `backend/storage` e subdiretórios com permissões privadas (`root:$PHP_FPM_GROUP`, `0770`), aplica as migrações ao `DB_PATH` configurado e só conclui se o health check de linha de comando retornar `ok`. Antes da aceitação em produção, verifique também `/api/health` pelo PHP-FPM e HTTPS configurados para o servidor.
+
+Para `DB_PATH` fora de `backend/storage`, prepare previamente um diretório dedicado, pertencente a `root` e ao grupo PHP-FPM, com acesso `0770`. O instalador apenas verifica esse diretório existente (dono, grupo e modo) e **não altera** suas permissões; se a verificação falhar, encerra com erro claro exigindo que o diretório seja adequado ou que se use o diretório próprio da aplicação (`backend/storage`).
+
 ## Registro histórico e ensaio M1
 
 O registro anterior, datado de 2026-11-29, relata um runtime Windows instalado fora do repositório, com `pdo_sqlite`, `gd`, `fileinfo` e `openssl`, e um `composer install` sem dependências externas. A versão exata desse runtime histórico não foi verificada nesta etapa. O M1 não foi retestado no Windows; os requisitos atuais são os descritos abaixo.
@@ -8,7 +20,7 @@ Para M1, a CI seleciona a série PHP 8.6 e exige exatamente 8.6.0, com PDO SQLit
 
 Ensaio local Linux de M1: PHP CLI 8.6.0 foi compilado isoladamente em `/tmp/vigiraiva-php86/install/bin/php`, sem substituir o PHP do sistema. O arquivo oficial `php-8.6.0.tar.xz` teve SHA-256 `5f84beaa3d763aee1e4feed99bf54ec692c383b322e25626807b589238c3a087`, conferido com a página oficial de releases. Foram usados cabeçalhos SQLite, PNG, WebP e JPEG extraídos de pacotes Ubuntu em diretório temporário. A configuração foi `--disable-all --enable-cli --enable-session --enable-filter --enable-exif --enable-fileinfo --enable-pdo --with-pdo-sqlite --with-sqlite3 --enable-gd --with-webp --with-jpeg --with-zlib --enable-ctype --enable-tokenizer --with-iconv`. Esse ensaio não valida PHP-FPM ou a hospedagem.
 
-Para repetir as verificações enquanto o runtime temporário existir:
+Esse runtime temporário serve somente para testes sem privilégios e não é aceito pelo instalador com sudo. Para repetir as verificações enquanto o runtime temporário existir:
 
 ```bash
 export PHP_BIN=/tmp/vigiraiva-php86/install/bin/php
