@@ -1,0 +1,10 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/app.css"><body><div id="app"></div><script type="module">
+window.calls=[];
+window.fetch=async path=>{const url=new URL(path,location.href);calls.push(url.pathname+url.search);const page=Number(url.searchParams.get('pagina')||1);let data;
+if(url.pathname==='/api/animais/1')data={animal:{id:1,codigo:'AN-000001',situacao:'provisorio',versao:1},ocorrencias:[{id:2,protocolo:'OC-000002',tipo:'avistamento',enviada_em:'2026-12-10T12:00:00Z'}]};
+else if(url.pathname==='/api/animais/1/fotos')data={items:[{foto_id:page,ocorrencia_id:2,protocolo:'OC-000002',enviada_em:'2026-12-10T12:00:00Z',sequencia:1,url:'/api/imagens/1'}],pagina:page,limite:20,total:21};
+else return new Response('{}',{status:404,headers:{'content-type':'application/json'}});
+return new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}})};
+const {animalDetailView}=await import('/assets/js/animals.mjs');
+await animalDetailView(document.querySelector('#app'),()=>'<header class="site-header">VigiRaiva</header>','<footer class="site-footer">Rodapé</footer>',{permissoes:['atendimento']},1);
+</script></body></html>
