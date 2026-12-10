@@ -101,10 +101,13 @@ def submit_occurrence(client, kind, personal=False):
 
 
 def expect_pdf(client, csrf, include_personal, should_include_contact):
+    selecao = ["resumo", "campos_basicos"]
+    if include_personal:
+        selecao.append("dados_pessoais")
     status, headers, body = client.request(
         "/api/relatorios",
         "POST",
-        {"campos": ["protocolo"], "incluir_dados_pessoais": include_personal},
+        {"selecao": selecao, "filtros": {}, "campos": ["protocolo"]},
         {"X-CSRF-Token": csrf},
     )
     assert status == 200 and headers.get_content_type() == "application/pdf", (status, body[:200])
@@ -206,7 +209,7 @@ def main():
             status, _, body = agent.request(
                 "/api/relatorios",
                 "POST",
-                {"campos": ["protocolo"], "incluir_dados_pessoais": True},
+                {"selecao": ["resumo", "campos_basicos", "dados_pessoais"], "filtros": {}, "campos": ["protocolo"]},
                 {"X-CSRF-Token": agent_csrf},
             )
             assert status == 403, (status, body[:200])
@@ -270,7 +273,7 @@ def main():
             status, _, body = manager.request(
                 "/api/relatorios",
                 "POST",
-                {"campos": ["protocolo"], "incluir_dados_pessoais": True},
+                {"selecao": ["resumo", "campos_basicos", "dados_pessoais"], "filtros": {}, "campos": ["protocolo"]},
                 {"X-CSRF-Token": manager_csrf},
             )
             assert status == 403, (status, body[:200])

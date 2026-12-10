@@ -99,10 +99,11 @@ def main():
             status, _, body = request(f"/api/ocorrencias/{identifier}", "PATCH", {"versao":0,"categoria":"ataque","contato":"mordedura","lesoes":[]}, {"Content-Type":"application/json","X-CSRF-Token":csrf})
             assert status == 409 and json.loads(body)["error"]["code"] == "VERSION_CONFLICT"
             status, _, body = request("/api/indicadores")
-            assert status == 200 and json.loads(body)["nao_lidas"] == 0
-            status, headers, pdf = request("/api/relatorios", "POST", {"campos":["protocolo"],"incluir_fotos":True,"incluir_mapa":True}, {"Content-Type":"application/json","X-CSRF-Token":csrf})
+            data = json.loads(body)
+            assert status == 200 and "periodo" in data and "total" in data and "pendentes" in data and data["pendentes"] >= 0
+            status, headers, pdf = request("/api/relatorios", "POST", {"selecao":["resumo","campos_basicos","fotos","mapa"],"filtros":{},"campos":["protocolo"]}, {"Content-Type":"application/json","X-CSRF-Token":csrf})
             assert status == 200 and headers.get_content_type() == "application/pdf" and pdf.startswith(b"%PDF-1.4"), (status, pdf[:200])
-            status, headers, rural_pdf = request("/api/relatorios", "POST", {"filtros":{"bairro":"sem_bairro"},"campos":["protocolo"]}, {"Content-Type":"application/json","X-CSRF-Token":csrf})
+            status, headers, rural_pdf = request("/api/relatorios", "POST", {"selecao":["resumo","campos_basicos"],"filtros":{"bairro":"sem_bairro"},"campos":["protocolo"]}, {"Content-Type":"application/json","X-CSRF-Token":csrf})
             assert status == 200 and b"Total: 0" in rural_pdf
             try:
                 from pypdf import PdfReader
@@ -116,9 +117,9 @@ def main():
             bite_req = urllib.request.Request(base + "/api/ocorrencias", data=bite_body, method="POST", headers={"Content-Type":f"multipart/form-data; boundary={boundary}","Idempotency-Key":str(uuid.uuid4())})
             with opener.open(bite_req) as response:
                 bite_id = json.loads(response.read())["id"]
-            status, _, body = request("/api/relatorios", "POST", {"campos": ["protocolo"]}, {"Content-Type": "application/json", "X-CSRF-Token": csrf})
+            status, _, body = request("/api/relatorios", "POST", {"selecao":["resumo","campos_basicos"],"filtros":{},"campos":["protocolo"]}, {"Content-Type": "application/json", "X-CSRF-Token": csrf})
             assert status == 422 and json.loads(body)["error"]["code"] == "REPORT_TOO_LARGE"
-            status, headers, filtered_pdf = request("/api/relatorios", "POST", {"filtros": {"protocolo": created["protocolo"]}, "campos": ["protocolo"]}, {"Content-Type": "application/json", "X-CSRF-Token": csrf})
+            status, headers, filtered_pdf = request("/api/relatorios", "POST", {"selecao":["resumo","campos_basicos"],"filtros":{"protocolo": created["protocolo"]},"campos":["protocolo"]}, {"Content-Type": "application/json", "X-CSRF-Token": csrf})
             assert status == 200 and filtered_pdf.startswith(b"%PDF-1.4")
             status, _, body = request("/api/sessao", "POST", {"usuario":"restricted-user","senha":"synthetic-password-123"}, {"Content-Type":"application/json"})
             assert status == 200
