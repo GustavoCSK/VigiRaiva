@@ -566,8 +566,9 @@ textarea {
   flex-wrap: wrap;
 }
 .gallery img {
-  width: 140px;
-  height: 140px;
+  width: 100%;
+  max-width: 140px;
+  height: auto;
   object-fit: cover;
 }
 .check-list {

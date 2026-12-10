@@ -21,3 +21,21 @@ test("every staff navigation target is a served HTML entry with the matching vie
     }
   }
 });
+
+test("dynamic pages leave their landmarks to the rendered app", () => {
+  const pages = [
+    new URL("../pages/ocorrencia.html", import.meta.url),
+    ...["login", ...new Set(roles.flatMap(navigationItemsForTest))].map(
+      (page) => new URL(`${page}.html`, root),
+    ),
+  ];
+  for (const page of pages) {
+    const html = readFileSync(page, "utf8");
+    assert.match(html, /<body[^>]*>\s*<div id="app"><\/div>/);
+    assert.doesNotMatch(html, /<main\b|<header\b|<footer\b/);
+  }
+});
+
+function navigationItemsForTest(user) {
+  return navigationItems(user).map(([page]) => page);
+}
