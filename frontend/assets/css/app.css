@@ -604,6 +604,8 @@ textarea {
 .animal-photo-grid li { border: 1px solid var(--line); min-width: 0; }
 .animal-photo-open { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
 .animal-photo-open:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.animal-photo-link { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--blue); text-decoration: underline; font-size: var(--font-scale-sm); }
+.animal-photo-link:hover { text-decoration: none; }
 .animal-photo-provenance { display: grid; gap: var(--space-xs); padding: var(--space-sm); font-size: var(--font-scale-sm); }
 .animal-photo-provenance time { color: #646464; }
 .animal-photo-provenance a { min-height: var(--touch-target); display: inline-flex; align-items: center; }
