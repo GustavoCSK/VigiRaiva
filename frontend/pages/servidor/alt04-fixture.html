@@ -1,0 +1,11 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/app.css"><body><div id="app"></div><script type="module">
+window.calls=[];
+window.fetch=async path=>{const url=new URL(path,location.href);calls.push(url.pathname+url.search);let data;
+if(url.pathname==='/api/sessao')data={usuario:{permissoes:['atendimento']},csrf_token:'synthetic'};
+else if(url.pathname==='/api/territorio')data={limite:{geometry:{type:'Polygon',coordinates:[[[-51,-27],[-50,-27],[-50,-26],[-51,-26],[-51,-27]]]}},bairros:[{properties:{id:'bairro.1',nome:'Centro'}}]};
+else if(url.pathname==='/api/ocorrencias')data={items:[{id:1,protocolo:'OC-1',tipo:'avistamento',categoria:'avistamento',enviada_em:'2026-12-01T03:00:00Z',bairro_id:'bairro.1',animal_codigo:'AN-1',andamento:'pendente',latitude:-26.5,longitude:-50.5}],total:1,pagina:1,limite:100};
+else return new Response('{}',{status:404,headers:{'content-type':'application/json'}});
+return new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}})};
+const {initServer}=await import('/assets/js/server.mjs');
+await initServer(document.querySelector('#app'),()=>'<header class="site-header">VigiRaiva</header>','<footer class="site-footer">Rodapé</footer>','relatorios');
+</script></body></html>

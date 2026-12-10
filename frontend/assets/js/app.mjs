@@ -12,12 +12,12 @@ const app = document.querySelector("#app");
 const page = document.body.dataset.page;
 const header = (internal = false) =>
   `<a class="skip" href="#main">Ir ao conteúdo</a><header class="site-header"><div class="shell header-row"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">V</span><span><strong>VigiRaiva</strong><small>Canoinhas · SC</small></span></a>${internal ? '<a href="/pages/servidor/painel.html">Área dos servidores</a>' : '<a href="/pages/servidor/login.html">Acesso dos servidores</a>'}</div></header>`;
-const footer = `<footer class="site-footer"><div class="shell">VigiRaiva · Relatos e acompanhamento de cães em Canoinhas</div></footer>`;
+const footer = `<footer class="site-footer"><div class="shell"><span>VigiRaiva · Relatos e acompanhamento de cães em Canoinhas</span><nav aria-label="Informações públicas"><a href="/pages/privacidade.html">Privacidade</a><a href="/pages/termos.html">Termos de uso</a><a href="/pages/acessibilidade.html">Acessibilidade</a></nav></div></footer>`;
 
 if (page === "home") {
   app.innerHTML = `${header()}<main id="main" class="shell home"><div class="home-intro"><p class="kicker">Vigilância e cuidado no território</p><h1>Encontrou um cão ou sofreu uma mordedura?</h1><p>Registre o que aconteceu e marque o local. A equipe municipal receberá o relato.</p></div><div class="choice-grid"><a class="choice" href="/pages/ocorrencia.html?tipo=mordedura"><span class="choice-icon" aria-hidden="true">!</span><h2>Fui mordido(a)</h2><p>Informe a mordedura e, se desejar, um contato para a equipe.</p><strong>Registrar mordedura</strong></a><a class="choice" href="/pages/ocorrencia.html?tipo=avistamento"><span class="choice-icon" aria-hidden="true">◎</span><h2>Avistei um cão</h2><p>Compartilhe onde o cão foi visto e suas características.</p><strong>Registrar avistamento</strong></a></div><p class="quiet">O registro pode ser feito sem nome. Ao final, você receberá um número de protocolo.</p></main>${footer}`;
 } else if (page === "form") initForm();
-else initServer(app, header, footer, page);
+else if (["login", "painel", "ocorrencias", "detalhe", "animais", "mapas", "relatorios", "alertas", "status", "conta", "usuarios"].includes(page)) initServer(app, header, footer, page);
 
 function initForm() {
   const tipo =

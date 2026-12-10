@@ -16,7 +16,7 @@ import { alertsView } from "./alerts.mjs";
 import { statusView } from "./status.mjs";
 import { accountView, usersView } from "./accounts.mjs";
 import { animalsView } from "./animals.mjs";
-import { barChart, monthLabel, clearChart } from "./charts.mjs";
+import { loadReportPreview } from "./report-preview.mjs";
 
 let territoryPromise;
 const getTerritory = () => (territoryPromise ||= request('/api/territorio'));
@@ -179,181 +179,68 @@ function loginView(app, header, footer) {
 async function dashboard(app, header, footer, user, page) {
   const now = new Date();
   const tz = "America/Sao_Paulo";
-  const monthNow = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: tz, year: "numeric", month: "2-digit",
-  }).format(now);
+  const fmt = (d) => new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const mesInicio = `${fmt(now).slice(0, 7)}-01`;
+  const mesFim = `${fmt(now).slice(0, 7)}-${new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()}`;
   shell(
     app,
     header,
     footer,
     page,
-    title("Painel mensal") +
-      `<form class="panel" id="month-form"><label>Mês <input type="month" name="mes" value="${monthNow}"></label><button class="secondary">Atualizar</button></form>
-      <div id="metrics" aria-live="polite">Carregando indicadores…</div>
-      <section class="panel"><h2>Evolução mensal (últimos 6 meses)</h2><div id="chart-monthly" class="chart-wrap">Carregando gráfico…</div></section>
-      <section class="panel"><h2>Ocorrências por tipo (mês selecionado)</h2><div id="chart-tipo" class="chart-wrap">Carregando gráfico…</div></section>
-      <section class="panel"><h2>Ocorrências por porte (mês selecionado)</h2><div id="chart-porte" class="chart-wrap">Carregando gráfico…</div></section>
-      <section class="panel"><h2>Ocorrências por status (mês selecionado)</h2><div id="chart-status" class="chart-wrap">Carregando gráfico…</div></section>
-      <p class="chart-meta" id="chart-meta"></p>`,
+    title("Painel do servidor") +
+      `<form class="panel filter-form" id="period-form"><label>Início<input type="date" name="inicio" value="${mesInicio}" required></label><label>Fim<input type="date" name="fim" value="${mesFim}" required></label><button class="secondary">Selecionar período</button></form>
+      <div id="metrics" aria-live="polite">Carregando resumo…</div>
+      <section class="panel"><h2 id="pending-heading" tabindex="-1">Ocorrências pendentes</h2><div id="pending-list" aria-live="polite">Carregando ocorrências…</div><nav id="pending-pages" class="pagination" aria-label="Páginas de ocorrências pendentes"></nav></section>`,
     user,
   );
-
-  const monthInput = document.querySelector("[name=mes]");
+  const form = document.querySelector("#period-form");
   const metricsNode = document.querySelector("#metrics");
-  const chartMeta = document.querySelector("#chart-meta");
-
+  const listNode = document.querySelector("#pending-list");
+  const pagesNode = document.querySelector("#pending-pages");
+  let currentPage = 1;
   async function load() {
-    const mes = monthInput.value;
+    const { inicio, fim } = form.elements;
+    if (inicio.value > fim.value) {
+      metricsNode.innerHTML = '<p class="alert" role="alert">A data inicial deve ser anterior ou igual à final.</p>';
+      listNode.textContent = "";
+      pagesNode.textContent = "";
+      return;
+    }
+    const filters = new URLSearchParams({ inicio: inicio.value, fim: fim.value, limite: "10" });
+    const pendingFilters = new URLSearchParams(filters);
+    pendingFilters.set("andamento", "pendente");
+    pendingFilters.set("pagina", String(currentPage));
+    metricsNode.textContent = "Carregando resumo…";
+    listNode.textContent = "Carregando ocorrências…";
     try {
-      const [data, occurrences] = await Promise.all([
-        request(`/api/indicadores?mes=${encodeURIComponent(mes)}`),
-        fetchAllOccurrences({ mes }),
+      const [all, pending] = await Promise.all([
+        request(`/api/ocorrencias?${new URLSearchParams({ inicio: inicio.value, fim: fim.value, limite: "1" })}`),
+        request(`/api/ocorrencias?${pendingFilters}`),
       ]);
-      const pendentes = occurrences.filter((o) => o.andamento === "pendente").length;
-      metricsNode.innerHTML = `<div class="stats">${[
-        ["total", "Total"],
-        ["pendentes", "Pendentes"],
-        ["ataques", "Ataques"],
-        ["mordeduras", "Mordeduras"],
-        ["outros_contatos", "Outros contatos"],
-        ["avistamentos", "Avistamentos"],
-        ["nao_lidas", "Não lidas (todos os meses)"],
-      ]
-        .map(
-          ([key, label]) =>
-            `<div class="stat"><span>${label}</span><strong>${
-              key === "pendentes" ? pendentes : Number(data[key]) || 0
-            }</strong>${key === "nao_lidas" ? `<a href="${base}ocorrencias.html?lida=0">Ver registros</a>` : ""}</div>`,
-        )
-        .join("")}</div>`;
-
-      const response = await request(`/api/indicadores?serie=6`);
-      const series = response.serie || [];
-      // O backend retorna do mais recente para o mais antigo; inverte para exibir cronologicamente.
-      const monthlyData = series.slice().reverse().map((s) => ({
-        label: monthLabel(s.mes),
-        value: Number(s.registradas) || 0,
-        color: CHART_COLORS.total,
-      }));
-      const monthlyWrap = document.querySelector("#chart-monthly");
-      clearChart(monthlyWrap);
-      barChart(monthlyWrap, {
-        width: monthlyWrap.clientWidth || 560,
-        height: 240,
-        data: monthlyData,
-        title: "Total de ocorrências por mês",
-        yLabel: "Ocorrências",
-      });
-
-      const tipoData = [
-        { label: "Mordeduras", value: data.mordeduras, color: "#a52e31" },
-        { label: "Avistamentos", value: data.avistamentos, color: "#4F4F50" },
-        { label: "Outros ataques", value: data.outros_contatos, color: "#4D7093" },
-      ].filter((d) => d.value > 0);
-      const tipoWrap = document.querySelector("#chart-tipo");
-      clearChart(tipoWrap);
-      if (tipoData.length) {
-        barChart(tipoWrap, {
-          width: tipoWrap.clientWidth || 560,
-          height: 240,
-          data: tipoData,
-          title: "Ocorrências por tipo de contato",
-          yLabel: "Ocorrências",
-        });
-      } else {
-        tipoWrap.insertAdjacentHTML("beforeend", '<p class="empty">Sem ocorrências neste mês.</p>');
-      }
-
-      const porteData = breakdownBy(occurrences, "porte", [
-        ["pequeno", "Pequeno"],
-        ["medio", "Médio"],
-        ["grande", "Grande"],
-      ]);
-      const porteWrap = document.querySelector("#chart-porte");
-      clearChart(porteWrap);
-      if (porteData.length) {
-        barChart(porteWrap, {
-          width: porteWrap.clientWidth || 560,
-          height: 240,
-          data: porteData,
-          title: "Ocorrências por porte do cão",
-          yLabel: "Ocorrências",
-        });
-      } else {
-        porteWrap.insertAdjacentHTML("beforeend", '<p class="empty">Sem dados de porte neste mês.</p>');
-      }
-
-      const statusData = breakdownBy(occurrences, "status_nome", []);
-      const statusWrap = document.querySelector("#chart-status");
-      clearChart(statusWrap);
-      if (statusData.length) {
-        barChart(statusWrap, {
-          width: statusWrap.clientWidth || 560,
-          height: 240,
-          data: statusData,
-          title: "Ocorrências por status",
-          yLabel: "Ocorrências",
-        });
-      } else {
-        statusWrap.insertAdjacentHTML("beforeend", '<p class="empty">Sem dados de status neste mês.</p>');
-      }
-
-      chartMeta.textContent = `Período: ${monthLabel(mes)} · Fuso: ${tz} · Dados: ${occurrences.length} ocorrência(s) do mês.`;
+      metricsNode.innerHTML = `<div class="stats home-stats"><div class="stat"><span>Total no período</span><strong>${Number(all.total) || 0}</strong></div><div class="stat"><span>Pendentes no período</span><strong>${Number(pending.total) || 0}</strong></div></div>`;
+      listNode.innerHTML = pending.items?.length
+        ? `<ul class="pending-list">${pending.items.map((o) => `<li><div><strong>${esc(o.protocolo)}</strong><span>${esc(o.tipo || "Tipo não informado")} · ${date(o.enviada_em)} · ${esc(o.bairro_id ? `Bairro ${o.bairro_id.replace(/^bairro\./, "")}` : "Sem bairro atribuído")}</span></div><a href="${base}detalhe.html?id=${Number(o.id)}">Ver detalhes de ${esc(o.protocolo)}</a></li>`).join("")}</ul>`
+        : '<p class="empty">Nenhuma ocorrência pendente</p>';
+      const pageCount = Math.ceil((Number(pending.total) || 0) / 10);
+      pagesNode.innerHTML = pageCount > 1 ? `<button class="secondary" type="button" data-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""}>Anterior</button><span>Página ${currentPage} de ${pageCount}</span><button class="secondary" type="button" data-page="${currentPage + 1}" ${currentPage >= pageCount ? "disabled" : ""}>Próxima</button>` : "";
     } catch (error) {
-      metricsNode.textContent = error.message;
-      document.querySelector("#chart-monthly").textContent = error.message;
+      metricsNode.innerHTML = `<p class="alert" role="alert">Não foi possível carregar o resumo: ${esc(error.message)}</p>`;
+      listNode.innerHTML = `<p class="alert" role="alert">Não foi possível carregar as ocorrências pendentes.</p>`;
+      pagesNode.textContent = "";
     }
   }
-
-  document.querySelector("#month-form").onsubmit = (e) => {
+  form.onsubmit = (e) => {
     e.preventDefault();
+    currentPage = 1;
     load();
+  };
+  pagesNode.onclick = async (e) => {
+    const page = Number(e.target.closest("button[data-page]")?.dataset.page);
+    if (page > 0) { currentPage = page; await load(); document.querySelector("#pending-heading").focus(); }
   };
   await load();
 }
 
-const CHART_COLORS = {
-  total: "#4D7093",
-  ataques: "#a52e31",
-  avistamentos: "#4F4F50",
-  pequeno: "#4D7093",
-  medio: "#7FA3C2",
-  grande: "#a52e31",
-};
-
-async function fetchAllOccurrences({ mes }) {
-  const params = new URLSearchParams({ inicio: `${mes}-01`, fim: `${mes}-31`, limite: "100" });
-  let all = [];
-  let page = 1;
-  while (true) {
-    params.set("pagina", String(page));
-    const data = await request("/api/ocorrencias?" + params);
-    all.push(...(data.items || []));
-    if (!data.items || data.items.length < Number(data.limite || 100)) break;
-    page++;
-    if (page > 50) break;
-  }
-  return all;
-}
-
-function breakdownBy(items, field, presets) {
-  const counts = {};
-  for (const it of items) {
-    const v = it[field] || "Não informado";
-    counts[v] = (counts[v] || 0) + 1;
-  }
-  const data = [];
-  if (presets.length) {
-    for (const [key, label] of presets) {
-      if (counts[key] > 0) data.push({ label, value: counts[key], color: CHART_COLORS[key] });
-    }
-  } else {
-    for (const [label, value] of Object.entries(counts)) {
-      data.push({ label, value });
-    }
-  }
-  return data.sort((a, b) => b.value - a.value);
-}
 async function occurrences(app, header, footer, user, page) {
   const territory = await getTerritory().catch(() => null);
   shell(
@@ -648,7 +535,8 @@ async function reports(app, header, footer, user, page) {
     page,
     title("Relatórios") +
       filters(territory) +
-      `<section class="panel"><h2>Conteúdo do PDF</h2><form id="report-form"><fieldset><legend>Campos</legend><div class="check-list">${[
+      `<section aria-label="Prévia dos relatórios"><h2>Análises do período</h2><div id="report-preview" role="status">Carregando análises…</div></section>` +
+      `<section class="panel"><h2>Conteúdo do PDF</h2><p>Escolha o que incluir. Todos os itens começam desmarcados.</p><form id="report-form"><div class="report-selection-actions"><button type="button" class="secondary" id="select-report-all">Selecionar tudo, exceto dados pessoais</button><button type="button" class="secondary" id="clear-report">Limpar seleção</button></div><fieldset class="report-group"><legend>Mapa</legend><label class="report-choice"><input type="checkbox" name="incluir_mapa"> Incluir mapa</label></fieldset><fieldset class="report-group"><legend><label class="report-choice"><input type="checkbox" class="report-group-toggle" aria-label="Selecionar campos dos registros detalhados"> Registros detalhados e campos</label></legend><div class="report-items">${[
         ["protocolo", "Protocolo"],
         ["tipo", "Tipo"],
         ["data", "Data"],
@@ -659,17 +547,58 @@ async function reports(app, header, footer, user, page) {
       ]
         .map(
           ([value, label]) =>
-            `<label><input type="checkbox" name="campos" value="${value}"> ${label}</label>`,
+            `<label class="report-choice"><input type="checkbox" name="campos" value="${value}"> ${label}</label>`,
         )
         .join(
           "",
-        )}</div></fieldset><div class="report-options"><label><input type="checkbox" name="incluir_fotos"> Incluir fotos</label><label><input type="checkbox" name="incluir_mapa"> Incluir mapa</label>${Array.isArray(user.permissoes) && user.permissoes.includes("dados_pessoais_exportar") ? '<label><input type="checkbox" name="incluir_dados_pessoais"> Incluir dados pessoais</label>' : ""}</div><p class="muted">Dados pessoais começam desmarcados. O PDF abrange todos os registros filtrados.</p><button class="primary">Gerar PDF</button></form></section>`,
+        )}</div></fieldset><fieldset class="report-group"><legend>Complementar</legend><label class="report-choice"><input type="checkbox" name="incluir_fotos"> Incluir fotos</label>${Array.isArray(user.permissoes) && user.permissoes.includes("dados_pessoais_exportar") ? '<label class="report-choice"><input type="checkbox" name="incluir_dados_pessoais"> Incluir dados pessoais</label>' : ""}</fieldset><p class="muted">Dados pessoais exigem seleção individual. O PDF abrange todos os registros filtrados.</p><p id="report-progress" role="status"></p><button class="primary" type="submit">Gerar PDF</button></form></section>`,
     user,
   );
   const filterForm = document.querySelector("#filters");
+  let previewRequest;
+  const updatePreview = async () => {
+    previewRequest?.abort();
+    previewRequest = new AbortController();
+    const values = Object.fromEntries(new FormData(filterForm));
+    const target = document.querySelector("#report-preview");
+    if (values.inicio && values.fim && values.inicio > values.fim) {
+      target.innerHTML = '<p class="alert" role="alert">A data inicial deve ser anterior ou igual à final.</p>';
+      return;
+    }
+    try {
+      await loadReportPreview(values, territory, target, previewRequest.signal);
+    } catch (error) {
+      if (!previewRequest.signal.aborted) target.innerHTML = `<p class="alert" role="alert">Não foi possível carregar as análises: ${esc(error.message)}</p>`;
+    }
+  };
   filterForm.onsubmit = (e) => {
     e.preventDefault();
-    alertView("Filtros definidos. Gere o PDF para aplicar.");
+    updatePreview();
+  };
+  updatePreview();
+  const reportForm = document.querySelector("#report-form");
+  const detailedFields = [...reportForm.querySelectorAll('[name="campos"]')];
+  const groupToggle = reportForm.querySelector(".report-group-toggle");
+  const savedSelection = JSON.parse(sessionStorage.getItem("vigiraiva.report-selection") || "[]");
+  for (const input of reportForm.querySelectorAll('input[type="checkbox"]'))
+    if (input.name && input.name !== "incluir_dados_pessoais") input.checked = savedSelection.includes(input.value || input.name);
+  const updateGroup = () => {
+    groupToggle.checked = detailedFields.every((input) => input.checked);
+    groupToggle.indeterminate = detailedFields.some((input) => input.checked) && !groupToggle.checked;
+  };
+  updateGroup();
+  reportForm.onchange = (event) => {
+    if (event.target === groupToggle) for (const input of detailedFields) input.checked = groupToggle.checked;
+    updateGroup();
+    sessionStorage.setItem("vigiraiva.report-selection", JSON.stringify([...reportForm.querySelectorAll('input[type="checkbox"]:checked')].filter((input) => input.name && input.name !== "incluir_dados_pessoais").map((input) => input.value || input.name)));
+  };
+  reportForm.querySelector("#select-report-all").onclick = () => {
+    for (const input of reportForm.querySelectorAll('input[type="checkbox"]')) if (input.name && input.name !== "incluir_dados_pessoais") input.checked = true;
+    reportForm.dispatchEvent(new Event("change"));
+  };
+  reportForm.querySelector("#clear-report").onclick = () => {
+    for (const input of reportForm.querySelectorAll('input[type="checkbox"]')) input.checked = false;
+    reportForm.dispatchEvent(new Event("change"));
   };
   document.querySelector("#report-form").onsubmit = async (e) => {
     e.preventDefault();
@@ -677,18 +606,20 @@ async function reports(app, header, footer, user, page) {
       campos = [...f.querySelectorAll("[name=campos]:checked")].map(
         (x) => x.value,
       );
-    if (!campos.length) {
-      alertView("Escolha pelo menos um campo para o PDF.");
+    const options = Object.fromEntries(new FormData(f));
+    if (!campos.length && !options.incluir_fotos && !options.incluir_mapa) {
+      alertView("Escolha pelo menos um item para o PDF.");
       return;
     }
-    const options = Object.fromEntries(new FormData(f));
     const body = reportRequest(
       Object.fromEntries(new FormData(filterForm)),
       campos,
       options,
     );
-    const button = f.querySelector("button");
+    const button = f.querySelector('button[type="submit"]');
+    const progress = f.querySelector("#report-progress");
     button.disabled = true;
+    progress.textContent = "Gerando PDF…";
     try {
       const blob = await request("/api/relatorios", { method: "POST", body });
       const url = URL.createObjectURL(blob),
@@ -697,7 +628,9 @@ async function reports(app, header, footer, user, page) {
       link.download = "vigiraiva-relatorio.pdf";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
+      progress.textContent = "PDF pronto para baixar.";
     } catch (error) {
+      progress.textContent = "Falha ao gerar o PDF. Revise as escolhas e tente novamente.";
       alertView(error.message);
     } finally {
       button.disabled = false;
