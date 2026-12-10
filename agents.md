@@ -203,3 +203,10 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - Configurado text/javascript para .mjs no Nginx e incluída a extensão na localização de assets estáticos. Mantidos nosniff e demais cabeçalhos. Sem alteração da lógica dos formulários.
 - Smoke Docker ampliado com os dois entrypoints públicos e MIME de módulos de entrada/importações. O teste falhou com o servidor anterior e passou após reconstrução/reinício do frontend. nginx -t e os 46 testes Node passaram.
 - Verificação real em Playwright: mordedura com campos de contato, avistamento sem esses campos e botão de envio presentes; as duas páginas públicas sem erros de script. Login também renderizado. Cache antigo foi confirmado em reload normal; limpeza de cache carregou o módulo corrigido. Usuários com a resposta anterior em cache devem atualizar com Ctrl+Shift+R.
+
+## Acompanhamento de marcos · 10/12/2026
+
+- PO conferiu a ponta remota de `v2-test` em `b1c467768534cecd2bcd12458a4a156d32c0b4f6` e a [CI aprovada para esse commit](https://github.com/GustavoCSK/VigiRaiva/actions/runs/48652325818).
+- M5 T17 segue aberto. O ensaio usa uma cópia SQLite por processo, ignora CSVs ausentes e aceita cenários sem amostras. A validação de zero erros também arredonda a taxa. Backend recebeu os achados para corrigir e repetir em uma instância de ensaio compartilhada.
+- M6 T18 aguarda correções e reteste do instalador. No T19, o ensaio local com uma foto ausente deixou um banco parcial e bloqueou a segunda tentativa. Recuperação em hospedagem continua pendente.
+- ALT-01 passou na prévia local de navegação pública por teclado e largura estreita. O aceite de QA sobre o commit ainda está pendente. GPS em aparelho real, leitor de tela e parecer municipal seguem abertos.

@@ -86,3 +86,8 @@ Cada linha liga um resultado para o usuário às regras, aos requisitos, ao marc
 | M6 · Candidata à validação | Integrar M2–M5. Operação prepara instalação reproduzível, configuração do servidor web, monitoramento, atualização e retorno à versão anterior. QA executa A1–A6 em Linux equivalente ao VPS e prepara contas e roteiro para a Secretaria. | Versão identificada, todos os recursos essenciais utilizáveis, evidências dos seis objetivos, falhas impeditivas resolvidas e restauração demonstrada. Entregar acesso de demonstração e registrar parecer posterior da Secretaria. |
 
 **Pronta para apresentar** significa que a equipe técnica já realizou os fluxos completos com dados sintéticos e consegue repetir a instalação. A escolha de provedor, domínio e tamanho do VPS pode ocorrer durante o desenvolvimento. **Entrada em produção** exige repetir instalação, HTTPS, medição de carga e restauração no VPS escolhido, além de obter o aceite da Secretaria sobre fluxos, perfis, contato, identidade visual e uso da malha territorial. Registrar o resultado de campo dos critérios CA03, CA16 e CA20 no ambiente correspondente.
+
+### Evidência de aceite em 10/12/2026
+
+- M5 T17 aguarda ensaio completo de 10 sessões sobre a mesma aplicação e base de ensaio. A medição com cópias individuais do SQLite caracteriza o desempenho isolado dos processos.
+- M6 aguarda instalação limpa após a revisão do instalador e restauração que permita nova tentativa após uma falha. GPS em aparelho real, leitor de tela, recuperação em hospedagem e aceite municipal seguem pendentes.

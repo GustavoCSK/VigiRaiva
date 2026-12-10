@@ -141,6 +141,7 @@ Responsáveis Backend/Frontend. Fatias: dashboard; filtros/gráficos; PDF. Verif
 
 ### T17 · Capacidade
 - [ ] Ensaio sintético documenta 10 mil ocorrências, 10 sessões, hardware, fotos/PDF, espera e erros.
+- [ ] Dez sessões usam a mesma instância de ensaio e o mesmo SQLite. O orquestrador verifica a saída de cada processo, a quantidade esperada de amostras e a contagem exata de erros antes de aprovar.
 - [ ] Medir p95 lista/indicadores versus alvo 2 s e PDF versus 10 s dentro das cotas.
 - [ ] Tratar gargalos medidos e repetir apenas cenários afetados; nenhum resultado presumido para VPS diferente.
 Responsáveis Backend e QA. Dependência T15/T16. Verificação relatório reprodutível e dados isolados.
