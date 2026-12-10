@@ -55,7 +55,7 @@ textarea {
   outline-offset: 3px;
 }
 :focus-visible {
-  outline: 2px solid #4D7093;
+  outline: 2px solid var(--blue);
 }
 .skip {
   position: absolute;
