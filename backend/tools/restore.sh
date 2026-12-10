@@ -13,7 +13,7 @@
 #   - Servidor web e PHP-FPM parados antes de restaurar.
 #   - Banco e fotos do destino ainda vazios (primeira restauração) ou --force.
 #
-# Validações após a cópia:
+# Validações antes da cópia:
 #   - PRAGMA integrity_check e foreign_key_check no SQLite restaurado.
 #   - Conferência de vínculos: cada caminho em fotos tem arquivo correspondente
 #    em storage/uploads/ocorrencias (e vice-versa, órfãos reportados).
@@ -83,6 +83,27 @@ with closing(sqlite3.connect(f"file:{db}?mode=ro", uri=True)) as con:
         raise SystemExit("chaves estrangeiras inválidas no backup do SQLite.")
 PY
 
+# Nenhum arquivo do destino é alterado quando o backup contém fotos ausentes.
+log "verificando vínculos foto <-> arquivo no backup..."
+python3 - "$BACKUP_DIR/vigiraiva.sqlite" "$BACKUP_DIR/ocorrencias" <<'PY'
+from contextlib import closing
+from pathlib import Path, PurePosixPath
+import sqlite3, sys
+
+db = Path(sys.argv[1]).resolve(strict=True)
+photos_dir = Path(sys.argv[2]).resolve(strict=True)
+with closing(sqlite3.connect(f"file:{db}?mode=ro", uri=True)) as con:
+    paths = [row[0] for row in con.execute("SELECT caminho FROM fotos")]
+prefix = PurePosixPath("storage/uploads/ocorrencias")
+for value in paths:
+    path = PurePosixPath(value)
+    if path.is_absolute() or ".." in path.parts or path.parent != prefix:
+        raise SystemExit(f"caminho de foto inválido no backup: {value}")
+    if not (photos_dir / path.name).is_file():
+        raise SystemExit(f"foto cadastrada ausente no backup: {value}")
+print(f"fotos cadastradas e presentes: {len(paths)}")
+PY
+
 # --- 3. Cópia do banco ------------------------------------------------------
 mkdir -p "$RESTORE_BACKEND/storage/database"
 cp "$BACKUP_DIR/vigiraiva.sqlite" "$DB_DEST"
@@ -93,6 +114,9 @@ rm -f "$DB_DEST-wal" "$DB_DEST-shm" "$DB_DEST-journal"
 
 # --- 4. Cópia das fotos -----------------------------------------------------
 mkdir -p "$RESTORE_BACKEND/storage/uploads"
+if test "$FORCE" = yes && test -e "$PHOTOS_DEST"; then
+    rm -rf -- "$PHOTOS_DEST"
+fi
 cp -a "$BACKUP_DIR/ocorrencias" "$PHOTOS_DEST"
 chmod -R u+rwX,go-rwx "$PHOTOS_DEST" 2>/dev/null || true
 photo_count=$(find "$PHOTOS_DEST" -type f 2>/dev/null | wc -l)
