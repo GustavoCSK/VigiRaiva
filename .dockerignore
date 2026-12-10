@@ -14,6 +14,10 @@ docker/ssl/*.csr
 docker/ssl/*.pem
 *.tar
 
+# Environment files
+.env
+.env.*
+
 # Backend
 backend/vendor/
 backend/.env
@@ -67,3 +71,4 @@ coverage/
 # Misc
 *.pid
 *.lock
+!backend/composer.lock

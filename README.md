@@ -12,6 +12,18 @@ Os limites e 15 bairros vêm das camadas públicas do [CigaGEO Canoinhas](https:
 
 A entrega de código e as verificações automatizadas locais estão concluídas para o escopo implementado. O aceite final permanece pendente dos critérios externos abaixo e da validação visual final da nova interface. Não houve publicação.
 
+## Executar com Docker
+
+```bash
+docker compose up -d --build --wait
+```
+
+Abra http://localhost:8080. Banco e fotos persistem no volume do Compose;
+as migrações são executadas automaticamente antes do backend. O runtime da
+imagem usa PHP 8.5, compatível com o requisito Composer `^8.5`.
+Consulte [DOCKER.md](DOCKER.md) para criar a conta administrativa,
+verificar a execução e configurar o ambiente.
+
 ## Executar localmente
 
 Pré-requisitos em Linux e Windows: PHP `^8.6` (alvo validado: 8.6.0) com PDO SQLite, GD/WebP, fileinfo, EXIF e iconv; Composer; Node.js; Python 3; navegador com JavaScript. Geolocalização exige contexto seguro (HTTPS ou `localhost`). Não há credenciais padrão.

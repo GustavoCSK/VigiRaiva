@@ -1,6 +1,8 @@
 # Docker Compose for VigiRaiva
 # Usage: docker compose up -d
-# For production: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Local testing on http://localhost:8080; see DOCKER.md for deployment limits.
+
+name: vigiraiva
 
 services:
   # Nginx Frontend & Reverse Proxy
@@ -11,30 +13,19 @@ services:
     container_name: vigiraiva-frontend
     restart: unless-stopped
     ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./docker/ssl:/etc/nginx/ssl:ro
-      - ./frontend:/usr/share/nginx/html:ro
-      - ./docker/vigiraiva.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
-      - vigiraiva-logs:/var/log/nginx
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+        restart: true
     networks:
       - vigiraiva-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/health"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 10s
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.vigiraiva.rule=Host(\"vigiraiva.local\")"
-      - "traefik.http.routers.vigiraiva.entrypoints=websecure"
-      - "traefik.http.routers.vigiraiva.tls=true"
-
   # PHP-FPM Backend
   backend:
     build:
@@ -45,27 +36,27 @@ services:
     expose:
       - "9000"
     volumes:
-      - ./backend:/var/www/html:ro
       - vigiraiva-storage:/var/www/html/storage
-      - ./docker/php.ini:/usr/local/etc/php/php.ini:ro
-      - ./docker/php-fpm.conf:/usr/local/etc/php-fpm.d/www.conf:ro
     environment:
-      - APP_ENV=production
-      - APP_TIMEZONE=America/Sao_Paulo
+      - APP_ENV=${APP_ENV:-production}
+      - APP_TIMEZONE=${APP_TIMEZONE:-America/Sao_Paulo}
       - DB_PATH=/var/www/html/storage/database/vigiraiva.sqlite
-      - MAX_IMAGES_PER_OCCURRENCE=5
-      - MAX_IMAGE_BYTES=8388608
-      - MAX_IMAGE_PIXELS=20000000
-      - LOGIN_IP_LIMIT=30
-      - LOGIN_USER_LIMIT=10
-      - LOGIN_WINDOW_SECONDS=900
-      - PUBLIC_SUBMIT_IP_LIMIT=30
-      - PUBLIC_ATTEMPT_IP_LIMIT=120
-      - PUBLIC_SUBMIT_WINDOW_SECONDS=3600
-      - REPORT_MAX_OCCURRENCES=500
-      - REPORT_MAX_PHOTOS=50
-      - REPORT_MAX_PHOTO_BYTES=16777216
-      - REPORT_MAX_PHOTO_PIXELS=8000000
+      - MAX_IMAGES_PER_OCCURRENCE=${MAX_IMAGES_PER_OCCURRENCE:-5}
+      - MAX_IMAGE_BYTES=${MAX_IMAGE_BYTES:-8388608}
+      - MAX_IMAGE_PIXELS=${MAX_IMAGE_PIXELS:-20000000}
+      - LOGIN_IP_LIMIT=${LOGIN_IP_LIMIT:-30}
+      - LOGIN_USER_LIMIT=${LOGIN_USER_LIMIT:-10}
+      - LOGIN_WINDOW_SECONDS=${LOGIN_WINDOW_SECONDS:-900}
+      - PUBLIC_SUBMIT_IP_LIMIT=${PUBLIC_SUBMIT_IP_LIMIT:-30}
+      - PUBLIC_ATTEMPT_IP_LIMIT=${PUBLIC_ATTEMPT_IP_LIMIT:-120}
+      - PUBLIC_SUBMIT_WINDOW_SECONDS=${PUBLIC_SUBMIT_WINDOW_SECONDS:-3600}
+      - REPORT_MAX_OCCURRENCES=${REPORT_MAX_OCCURRENCES:-500}
+      - REPORT_MAX_PHOTOS=${REPORT_MAX_PHOTOS:-50}
+      - REPORT_MAX_PHOTO_BYTES=${REPORT_MAX_PHOTO_BYTES:-16777216}
+      - REPORT_MAX_PHOTO_PIXELS=${REPORT_MAX_PHOTO_PIXELS:-8000000}
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
     networks:
       - vigiraiva-network
     healthcheck:
@@ -88,80 +79,20 @@ services:
         echo 'Database initialized successfully'
       "
     volumes:
-      - ./backend:/var/www/html:ro
       - vigiraiva-storage:/var/www/html/storage
     environment:
-      - APP_ENV=production
-      - APP_TIMEZONE=America/Sao_Paulo
+      - APP_ENV=${APP_ENV:-production}
+      - APP_TIMEZONE=${APP_TIMEZONE:-America/Sao_Paulo}
       - DB_PATH=/var/www/html/storage/database/vigiraiva.sqlite
     networks:
       - vigiraiva-network
-    depends_on:
-      - backend
-    profiles:
-      - init
-
-  # Backup service (runs daily via cron)
-  backup:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
-    container_name: vigiraiva-backup
-    command: >
-      sh -c "
-        apk add --no-cache dcron &&
-        echo '0 2 * * * /var/www/html/tools/backup.sh >> /var/log/backup.log 2>&1' > /etc/crontabs/root &&
-        crond -f -l 8
-      "
-    volumes:
-      - ./backend:/var/www/html:ro
-      - vigiraiva-storage:/var/www/html/storage
-      - vigiraiva-backups:/backups
-    environment:
-      - APP_ENV=production
-      - APP_TIMEZONE=America/Sao_Paulo
-      - DB_PATH=/var/www/html/storage/database/vigiraiva.sqlite
-    networks:
-      - vigiraiva-network
-    depends_on:
-      - backend
-    profiles:
-      - backup
-
-  # Scheduled tasks (cron)
-  scheduler:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
-    container_name: vigiraiva-scheduler
-    command: >
-      sh -c "
-        apk add --no-cache dcron &&
-        echo '* * * * * php /var/www/html/bin/cleanup-expired-sessions.php >> /var/log/scheduler.log 2>&1' > /etc/crontabs/root &&
-        echo '0 * * * * php /var/www/html/bin/check-disk-space.php >> /var/log/scheduler.log 2>&1' >> /etc/crontabs/root &&
-        crond -f -l 8
-      "
-    volumes:
-      - ./backend:/var/www/html:ro
-      - vigiraiva-storage:/var/www/html/storage
-    environment:
-      - APP_ENV=production
-      - APP_TIMEZONE=America/Sao_Paulo
-      - DB_PATH=/var/www/html/storage/database/vigiraiva.sqlite
-    networks:
-      - vigiraiva-network
-    depends_on:
-      - backend
-    profiles:
-      - scheduler
+    restart: "no"
+    healthcheck:
+      disable: true
 
 # Volumes for persistent data
 volumes:
   vigiraiva-storage:
-    driver: local
-  vigiraiva-backups:
-    driver: local
-  vigiraiva-logs:
     driver: local
 
 # Networks
