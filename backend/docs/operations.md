@@ -243,7 +243,7 @@ Se a verificação falhar, não substitua o backup anterior e acione a equipe de
 
 `backend/tools/backup.sh` cria um backup consistente (snapshot online do SQLite via `source.backup` + cópia de `storage/uploads/ocorrencias`) em um diretório novo com metadados (`backup.meta`: timestamp, sha256 do banco, contagem de fotos, duração). Usa `flock` para impedir backups concorrentes. Antes de executar, suspenda gravações no banco e nas fotos (submissões, migrações, reconciliação) e aguarde requisições em curso.
 
-`backend/tools/restore.sh [--force] BACKUP_DIR [RESTORE_ROOT]` restaura banco e fotos em uma raiz isolada. Valida `PRAGMA integrity_check` e `foreign_key_check` antes e depois da cópia, e confere o vínculo 1:1 entre cada caminho cadastrado em `fotos` e o arquivo em `storage/uploads/ocorrencias` (reportando ausentes e órfãos). Com `--force` permite sobrescrever banco/fotos existentes.
+`backend/tools/restore.sh BACKUP_DIR [RESTORE_ROOT] [--force]` restaura banco e fotos em uma raiz isolada. Valida `PRAGMA integrity_check`, `foreign_key_check` e a presença das fotos cadastradas antes de alterar o destino; repete a conferência após a cópia e reporta arquivos órfãos. Com `--force` permite substituir banco/fotos existentes depois da pré-verificação.
 
 Exemplo de uso:
 
