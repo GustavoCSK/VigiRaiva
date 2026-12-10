@@ -1,20 +1,6 @@
--- Expandir códigos de status permitidos
--- SQLite não suporta ALTER TABLE para CHECK constraints, precisa recrear tabelas com FK
-
-PRAGMA foreign_keys = OFF;
-
--- 1. Backup status
-CREATE TEMP TABLE status_backup AS SELECT * FROM status;
-
--- 2. Backup ocorrencias (remove FK temporariamente)
-CREATE TEMP TABLE ocorrencias_backup AS SELECT * FROM ocorrencias;
-
--- 3. Dropar tabelas
-DROP TABLE ocorrencias;
-DROP TABLE status;
-
--- 4. Recriar status com CHECK expandido
-CREATE TABLE status (
+-- Rebuild only the status catalog; occurrence rows, indexes and triggers stay intact.
+-- Migrator disables FK enforcement before the transaction and validates it before commit.
+CREATE TABLE status_new (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nome TEXT NOT NULL COLLATE NOCASE UNIQUE,
     categoria TEXT NOT NULL CHECK(categoria IN ('aberto', 'fechado')),
@@ -23,48 +9,15 @@ CREATE TABLE status (
     criado_em TEXT NOT NULL,
     atualizado_em TEXT NOT NULL
 );
+INSERT INTO status_new (id, nome, categoria, codigo, ativo, criado_em, atualizado_em)
+SELECT id, nome, categoria, codigo, ativo, criado_em, atualizado_em FROM status;
 
--- 5. Restaurar status
-INSERT INTO status (id, nome, categoria, codigo, ativo, criado_em, atualizado_em)
-SELECT id, nome, categoria, codigo, ativo, criado_em, atualizado_em FROM status_backup;
+-- Preserve AUTOINCREMENT even when the highest allocated ID has been deleted.
+INSERT INTO sqlite_sequence (name, seq)
+SELECT 'status_new', seq FROM sqlite_sequence
+WHERE name='status' AND NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name='status_new');
+UPDATE sqlite_sequence SET seq=MAX(seq, (SELECT seq FROM sqlite_sequence WHERE name='status'))
+WHERE name='status_new';
 
--- 6. Recriar ocorrencias (schema original + FK)
-CREATE TABLE ocorrencias (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    protocolo TEXT UNIQUE,
-    animal_id INTEGER NOT NULL REFERENCES animais(id),
-    tipo TEXT NOT NULL CHECK(tipo IN ('mordedura','avistamento')),
-    categoria TEXT NOT NULL CHECK(categoria IN ('ataque','avistamento')),
-    contato TEXT CHECK(contato IN ('mordedura','arranhao','lambedura') OR contato IS NULL),
-    enviada_em TEXT NOT NULL,
-    latitude REAL NOT NULL,
-    longitude REAL NOT NULL,
-    origem_localizacao TEXT NOT NULL,
-    precisao_m REAL,
-    porte TEXT NOT NULL,
-    agressivo INTEGER NOT NULL,
-    saude TEXT NOT NULL,
-    em_grupo INTEGER NOT NULL,
-    quantidade_grupo INTEGER,
-    nome TEXT,
-    telefone TEXT,
-    cpf TEXT,
-    andamento TEXT NOT NULL DEFAULT 'pendente',
-    descricao_andamento TEXT,
-    primeira_leitura_em TEXT,
-    primeira_leitura_por INTEGER REFERENCES usuarios(id),
-    versao INTEGER NOT NULL DEFAULT 1,
-    bairro_id TEXT,
-    bairro_estado TEXT NOT NULL DEFAULT 'sem_cobertura'
-        CHECK(bairro_estado IN ('determinado','ambiguo','sem_cobertura','manual')),
-    status_id INTEGER REFERENCES status(id)
-);
-
--- 7. Restaurar ocorrencias
-INSERT INTO ocorrencias SELECT * FROM ocorrencias_backup;
-
--- 8. Limpar
-DROP TABLE status_backup;
-DROP TABLE ocorrencias_backup;
-
-PRAGMA foreign_keys = ON;
+DROP TABLE status;
+ALTER TABLE status_new RENAME TO status;

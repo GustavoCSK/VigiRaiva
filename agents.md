@@ -178,3 +178,12 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - Verificado: builds das imagens; Compose local e sobreposição de produção; migração/backfill concluídos; backend e frontend saudáveis; `nginx -t`; Composer platform checks em PHP 8.5.13; 30 checks principais PHP; 46 testes Node; provisionamento em SQLite temporário; smoke HTTP Docker para páginas/API/WebP/SQLite, cookies HTTP/proxy HTTPS, readiness e bloqueio de arquivos privados.
 - Suíte PHP ampliada: 17 scripts aprovados e 1 falha em `bairro_migration_test.php`, com violação de chave estrangeira ao migrar uma fixture antiga populada. Código de aplicação, migrações e teste permanecem idênticos à base; instalação limpa e `migration_upgrade_test.php` passaram. A falha preexistente exige investigação própria e impede declarar a suíte completa aprovada. Benchmark de capacidade e homologações de campo não executados.
 - DOCKER.md e README alinhados à execução real. Alterações limitadas à configuração, imagens, documentação e smoke Docker; sem publicação ou push.
+
+
+## Correção da migração de status · 10/12/2026
+
+- Reproduzida a falha do teste de bairros: migração 011 desativava foreign_keys dentro de uma transação (sem efeito em SQLite) e removia tabelas referenciadas. A mesma reconstrução desnecessária de ocorrencias eliminava seus índices.
+- Primeiro marco: 011 reconstrói somente status, preservando IDs e o maior valor AUTOINCREMENT mesmo após exclusões. Migrator suspende FK antes da transação apenas para 011, verifica foreign_key_check antes de registrar/confirmar e restaura o modo anterior em finally. Transações do chamador são recusadas sem rollback implícito.
+- Novo teste reproduziu a falha antes da correção usando o CHECK original de 007. Agora verifica upgrade populado, fotos/eventos, índices/trigger de ocorrencias, códigos aceitos/recusados, IDs, idempotência, rollback por SQL inválido e referência órfã, FK inicialmente ON/OFF e transação externa preservada.
+- Testes PHP principais e todos os scripts *_test.php, exceto benchmark de capacidade, passaram em cópia isolada e gravável do repositório com o runtime Docker. Testes direcionados de bairros/status/upgrade também passaram. Mutação que retirou foreign_key_check foi detectada pelo novo teste.
+- Próximo marco: recuperar índices em instalações que já registraram a versão antiga de 011; não repetir migração destrutiva já aplicada. Publicação no GitHub aguardará validação integrada.
