@@ -19,6 +19,18 @@
   --line: #E5E5E5;
   --red: #a52e31;
   --paper: #fff;
+  /* Tokens visuais compartilhados (ALT-01) — um só conjunto para todos os componentes. */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --reading-width: min(900px, calc(100% - 32px));
+  --touch-target: 44px;
+  --radius: 0;
+  --font-scale-sm: 0.85rem;
+  --font-scale-md: 1rem;
+  --font-scale-lg: 1.33rem;
 }
 * {
   box-sizing: border-box;

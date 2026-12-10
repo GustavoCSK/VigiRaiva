@@ -20,6 +20,20 @@ import { barChart, monthLabel, clearChart } from "./charts.mjs";
 
 let territoryPromise;
 const getTerritory = () => (territoryPromise ||= request('/api/territorio'));
+
+/* Período padrão: início ao fim do mês corrente em America/Sao_Paulo (GMT-3) — P-03. */
+const tz = "America/Sao_Paulo";
+const now = new Date();
+const monthYear = Number(
+  new Intl.DateTimeFormat("sv-SE", { timeZone: tz, month: "2-digit" }).format(now),
+);
+const monthYearY = Number(
+  new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric" }).format(now),
+);
+const mesInicio = `${monthYearY}-${String(monthYear).padStart(2, "0")}-01`;
+const mesFim = `${monthYearY}-${String(monthYear).padStart(2, "0")}-${new Date(
+  Date.UTC(monthYearY, monthYear, 0),
+).getUTCDate()}`;
 const bairroOptions = (territory) => [
   ['', 'Todos'],
   ...(territory?.bairros || []).map((feature) => [feature.properties.id, feature.properties.nome]),
@@ -39,7 +53,7 @@ const bairroName = (territory, id, state = '') => {
   return state ? bairroStateName(state) : 'Sem bairro atribuído';
 };
 const baseFilters = () =>
-  `<form id="filters" class="panel filter-form"><label>Data inicial<input type="date" name="inicio"></label><label>Data final<input type="date" name="fim"></label>${opts(
+  `<form id="filters" class="panel filter-form"><label>Data inicial<input type="date" name="inicio" value="${mesInicio}"></label><label>Data final<input type="date" name="fim" value="${mesFim}"></label>${opts(
     "tipo",
     "Tipo",
     [
@@ -195,8 +209,10 @@ async function dashboard(app, header, footer, user, page) {
         request(`/api/indicadores?mes=${encodeURIComponent(mes)}`),
         fetchAllOccurrences({ mes }),
       ]);
+      const pendentes = occurrences.filter((o) => o.andamento === "pendente").length;
       metricsNode.innerHTML = `<div class="stats">${[
         ["total", "Total"],
+        ["pendentes", "Pendentes"],
         ["ataques", "Ataques"],
         ["mordeduras", "Mordeduras"],
         ["outros_contatos", "Outros contatos"],
@@ -205,7 +221,9 @@ async function dashboard(app, header, footer, user, page) {
       ]
         .map(
           ([key, label]) =>
-            `<div class="stat"><span>${label}</span><strong>${Number(data[key]) || 0}</strong>${key === "nao_lidas" ? `<a href="${base}ocorrencias.html?lida=0">Ver registros</a>` : ""}</div>`,
+            `<div class="stat"><span>${label}</span><strong>${
+              key === "pendentes" ? pendentes : Number(data[key]) || 0
+            }</strong>${key === "nao_lidas" ? `<a href="${base}ocorrencias.html?lida=0">Ver registros</a>` : ""}</div>`,
         )
         .join("")}</div>`;
 
@@ -641,7 +659,7 @@ async function reports(app, header, footer, user, page) {
       ]
         .map(
           ([value, label]) =>
-            `<label><input type="checkbox" name="campos" value="${value}" checked> ${label}</label>`,
+            `<label><input type="checkbox" name="campos" value="${value}"> ${label}</label>`,
         )
         .join(
           "",
