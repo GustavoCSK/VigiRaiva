@@ -3,11 +3,246 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>VigiRaiva · Canoinhas</title>
+
+    <!-- Primary Meta Tags -->
+    <title>VigiRaiva · Vigilância de Raiva Animal - Canoinhas/SC</title>
+    <meta name="title" content="VigiRaiva · Vigilância de Raiva Animal - Canoinhas/SC" />
+    <meta name="description" content="Sistema oficial de vigilância e notificação de raiva animal no município de Canoinhas, Santa Catarina. Notifique ocorrências, acompanhe casos e acesse relatórios oficiais." />
+    <meta name="keywords" content="raiva animal, vigilância epidemiológica, Canoinhas, Santa Catarina, notificação mordedura, avistamento animal, saúde pública, zoonoses" />
+    <meta name="author" content="Prefeitura Municipal de Canoinhas - Secretaria de Saúde" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow" />
+    <meta name="theme-color" content="#4D7093" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://vigiraiva.canoinhas.sc.gov.br/" />
+    <meta property="og:title" content="VigiRaiva · Vigilância de Raiva Animal - Canoinhas/SC" />
+    <meta property="og:description" content="Sistema oficial de vigilância e notificação de raiva animal no município de Canoinhas, Santa Catarina." />
+    <meta property="og:image" content="https://vigiraiva.canoinhas.sc.gov.br/assets/images/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="VigiRaiva - Vigilância de Raiva Animal Canoinhas" />
+    <meta property="og:site_name" content="VigiRaiva" />
+    <meta property="og:locale" content="pt_BR" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://vigiraiva.canoinhas.sc.gov.br/" />
+    <meta name="twitter:title" content="VigiRaiva · Vigilância de Raiva Animal - Canoinhas/SC" />
+    <meta name="twitter:description" content="Sistema oficial de vigilância e notificação de raiva animal no município de Canoinhas, Santa Catarina." />
+    <meta name="twitter:image" content="https://vigiraiva.canoinhas.sc.gov.br/assets/images/twitter-image.png" />
+    <meta name="twitter:image:alt" content="VigiRaiva - Vigilância de Raiva Animal Canoinhas" />
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://vigiraiva.canoinhas.sc.gov.br/" />
+
+    <!-- Alternate languages -->
+    <link rel="alternate" hreflang="pt-BR" href="https://vigiraiva.canoinhas.sc.gov.br/" />
+    <link rel="alternate" hreflang="x-default" href="https://vigiraiva.canoinhas.sc.gov.br/" />
+
+    <!-- DNS Prefetch & Preconnect -->
+    <link rel="dns-prefetch" href="//vigiraiva.canoinhas.sc.gov.br" />
+    <link rel="preconnect" href="https://vigiraiva.canoinhas.sc.gov.br" crossorigin />
+
+    <!-- Favicon & Icons -->
+    <link rel="icon" type="image/svg+xml" href="/assets/images/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- Sitemap & Robots -->
+    <link rel="sitemap" href="/sitemap.xml" />
+    <link rel="robots" href="/robots.txt" />
+
+    <!-- Styles -->
     <link rel="stylesheet" href="/assets/css/app.css" />
+
+    <!-- Structured Data (JSON-LD) - injected by structured-data.js -->
+    <script type="application/ld+json" id="org-schema"></script>
+    <script type="application/ld+json" id="website-schema"></script>
+    <script type="application/ld+json" id="webapp-schema"></script>
+    <script type="application/ld+json" id="service-schema"></script>
+    <script type="application/ld+json" id="faq-schema"></script>
   </head>
   <body data-page="home">
-    <div id="app"></div>
+    <!-- Skip to main content for accessibility -->
+    <a href="#main" class="skip-link">Pular para o conteúdo principal</a>
+
+    <header class="site-header" role="banner">
+      <div class="container">
+        <a href="/" class="logo" aria-label="VigiRaiva - Página inicial">
+          <svg class="logo-icon" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="14" fill="#4D7093"/>
+            <path d="M16 6 L16 26 M6 16 L26 16" stroke="white" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="16" cy="16" r="6" fill="white"/>
+          </svg>
+          <span class="logo-text">VigiRaiva</span>
+          <span class="logo-subtitle">Canoinhas/SC</span>
+        </a>
+        <nav class="main-nav" aria-label="Navegação principal">
+          <ul>
+            <li><a href="/ocorrencia.html" class="btn-primary">Notificar Ocorrência</a></li>
+            <li><a href="/login.html" class="btn-secondary">Acesso Servidores</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" role="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="container">
+          <h1 id="hero-title">Vigilância de Raiva Animal</h1>
+          <p class="hero-subtitle">Sistema oficial de notificação e acompanhamento de ocorrências no município de Canoinhas, Santa Catarina.</p>
+          <div class="hero-actions">
+            <a href="/ocorrencia.html" class="btn btn-large btn-primary" role="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+              Notificar Ocorrência
+            </a>
+            <a href="/login.html" class="btn btn-large btn-secondary">Acesso Servidores</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="features" aria-labelledby="features-title">
+        <div class="container">
+          <h2 id="features-title" class="section-title">Como funciona</h2>
+          <div class="features-grid">
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></polyline></svg>
+              </div>
+              <h3>Notificação Simples</h3>
+              <p>Cidadãos podem notificar ocorrências de mordeduras, avistamentos e animais suspeitos sem necessidade de cadastro.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </div>
+              <h3>Geolocalização</h3>
+              <p>Mapas de calor mostram concentrações de ocorrências por bairro, ajudando a vigilância a direcionar ações.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></polyline><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+              </div>
+              <h3>Relatórios Oficiais</h3>
+              <p>Geração de relatórios em PDF com filtros personalizados para gestão e transparência.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <h3>Gestão de Animais</h3>
+              <p>Cadastro e acompanhamento de animais, matilhas e histórico de vacinação.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats" aria-labelledby="stats-title">
+        <div class="container">
+          <h2 id="stats-title" class="section-title">Indicadores Recentes</h2>
+          <div class="stats-grid" id="public-stats" role="status" aria-live="polite">
+            <div class="stat-card">
+              <span class="stat-value" id="stat-total">—</span>
+              <span class="stat-label">Total de Ocorrências</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="stat-month">—</span>
+              <span class="stat-label">Este Mês</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="stat-attacks">—</span>
+              <span class="stat-label">Ataques</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value" id="stat-sightings">—</span>
+              <span class="stat-label">Avistamentos</span>
+            </div>
+          </div>
+          <p class="stats-note">Dados atualizados em tempo real. <a href="/login.html">Servidores acessam painel completo</a>.</p>
+        </div>
+      </section>
+
+      <section class="cta" aria-labelledby="cta-title">
+        <div class="container">
+          <h2 id="cta-title">Presenciou algo suspeito?</h2>
+          <p>Sua notificação ajuda a proteger a comunidade. O processo leva menos de 2 minutos.</p>
+          <a href="/ocorrencia.html" class="btn btn-large btn-primary" role="button">Notificar Agora</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" role="contentinfo">
+      <div class="container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <a href="/" class="logo" aria-label="VigiRaiva - Página inicial">
+              <svg class="logo-icon" viewBox="0 0 32 32" aria-hidden="true">
+                <circle cx="16" cy="16" r="14" fill="#4D7093"/>
+                <path d="M16 6 L16 26 M6 16 L26 16" stroke="white" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="16" cy="16" r="6" fill="white"/>
+              </svg>
+              <span class="logo-text">VigiRaiva</span>
+            </a>
+            <p>Sistema de Vigilância de Raiva Animal<br>Canoinhas - Santa Catarina</p>
+          </div>
+          <nav class="footer-nav" aria-label="Links úteis">
+            <h3>Links Úteis</h3>
+            <ul>
+              <li><a href="/ocorrencia.html">Notificar Ocorrência</a></li>
+              <li><a href="/login.html">Acesso Servidores</a></li>
+              <li><a href="https://www.canoinhas.sc.gov.br" target="_blank" rel="noopener">Prefeitura de Canoinhas</a></li>
+              <li><a href="https://www.saude.sc.gov.br" target="_blank" rel="noopener">Secretaria de Saúde SC</a></li>
+            </ul>
+          </nav>
+          <div class="footer-contact">
+            <h3>Contato</h3>
+            <address>
+              <p>Vigilância Epidemiológica de Canoinhas</p>
+              <p>Secretaria Municipal de Saúde</p>
+              <p><a href="tel:+55473622XXXX">(47) 3622-XXXX</a></p>
+              <p><a href="mailto:vigilancia@canoinhas.sc.gov.br">vigilancia@canoinhas.sc.gov.br</a></p>
+            </address>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <p>&copy; 2026 Prefeitura Municipal de Canoinhas. Todos os direitos reservados.</p>
+          <nav aria-label="Links legais">
+            <a href="/privacidade.html">Política de Privacidade</a>
+            <a href="/termos.html">Termos de Uso</a>
+            <a href="/acessibilidade.html">Declaração de Acessibilidade</a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Structured Data Module -->
+    <script type="module" src="/structured-data.js"></script>
+
+    <!-- Main App -->
     <script type="module" src="/assets/js/app.mjs"></script>
+
+    <!-- Public Stats Loader -->
+    <script>
+      // Load public stats for homepage
+      async function loadPublicStats() {
+        try {
+          const response = await fetch('/api/indicadores?mes=' + new Date().toISOString().slice(0, 7));
+          if (response.ok) {
+            const data = await response.json();
+            document.getElementById('stat-total').textContent = data.total || 0;
+            document.getElementById('stat-month').textContent = data.registradas || 0;
+            document.getElementById('stat-attacks').textContent = data.ataques || 0;
+            document.getElementById('stat-sightings').textContent = data.avistamentos || 0;
+          }
+        } catch (e) {
+          console.debug('Could not load public stats:', e);
+        }
+      }
+      loadPublicStats();
+    </script>
   </body>
 </html>

@@ -9,7 +9,10 @@ use VigiRaiva\Support\ApiError;
 $method = $_SERVER['REQUEST_METHOD'];
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $isPublic = ($method === 'GET' && $path === '/api/territorio')
-    || ($method === 'POST' && $path === '/api/ocorrencias');
+    || ($method === 'POST' && $path === '/api/ocorrencias')
+    || ($method === 'GET' && $path === '/api/health')
+    || ($method === 'GET' && $path === '/api/ready')
+    || ($method === 'GET' && $path === '/api/version');
 if (!$isPublic) {
     ini_set('session.use_strict_mode', '1');
     session_name('VIGIRAIVA_SESS');

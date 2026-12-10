@@ -12,3 +12,45 @@ backend/storage/**
 # Arquivos locais de ferramentas
 .DS_Store
 Thumbs.db
+
+# Docker
+docker/ssl/*.crt
+docker/ssl/*.key
+docker/ssl/*.csr
+docker/ssl/*.pem
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+tmp/
+temp/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+backend/tests/__pycache__/
+backend/tests/*.csv
+backend/public/debug_login.php
+backend/public/test_phpinfo.php
+
+# Backup files
+backups/
+*.backup
+*.bak
+
+# Coverage
+coverage/
+.nyc_output/

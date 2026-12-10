@@ -1,0 +1,31 @@
+# robots.txt for VigiRaiva
+# Allow all crawlers to index public pages
+User-agent: *
+Allow: /
+
+# Disallow admin and API paths
+Disallow: /login.html
+Disallow: /painel.html
+Disallow: /ocorrencias.html
+Disallow: /detalhe.html
+Disallow: /animais.html
+Disallow: /mapas.html
+Disallow: /relatorios.html
+Disallow: /alertas.html
+Disallow: /status.html
+Disallow: /conta.html
+Disallow: /usuarios.html
+Disallow: /api/
+Disallow: /backend/
+Disallow: /storage/
+Disallow: /docker/
+Disallow: /tests/
+Disallow: /.env
+Disallow: /*.sql$
+Disallow: /*.env$
+
+# Sitemap location
+Sitemap: https://vigiraiva.canoinhas.sc.gov.br/sitemap.xml
+
+# Crawl delay (be respectful)
+Crawl-delay: 10

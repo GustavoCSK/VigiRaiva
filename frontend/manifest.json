@@ -1,0 +1,97 @@
+{
+  "name": "VigiRaiva - Vigilância de Raiva Animal",
+  "short_name": "VigiRaiva",
+  "description": "Sistema oficial de vigilância e notificação de raiva animal em Canoinhas/SC",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4D7093",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/assets/images/icon-72.png",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/images/icon-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/images/icon-128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/images/icon-144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/images/icon-152.png",
+      "sizes": "152x152",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/images/icon-384.png",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["government", "health", "utilities"],
+  "shortcuts": [
+    {
+      "name": "Notificar Ocorrência",
+      "short_name": "Notificar",
+      "description": "Fazer uma nova notificação de ocorrência",
+      "url": "/ocorrencia.html",
+      "icons": [{ "src": "/assets/images/shortcut-notify.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Acesso Servidores",
+      "short_name": "Servidores",
+      "description": "Acessar painel administrativo",
+      "url": "/login.html",
+      "icons": [{ "src": "/assets/images/shortcut-admin.png", "sizes": "192x192" }]
+    }
+  ],
+  "prefer_related_applications": false,
+  "related_applications": [],
+  "screenshots": [
+    {
+      "src": "/assets/images/screenshot-home.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Página inicial do VigiRaiva"
+    },
+    {
+      "src": "/assets/images/screenshot-notify.png",
+      "sizes": "720x1280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Formulário de notificação"
+    }
+  ]
+}

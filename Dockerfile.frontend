@@ -1,0 +1,61 @@
+# Dockerfile for VigiRaiva Nginx Frontend
+FROM nginx:alpine AS builder
+
+# Install tools for build
+RUN apk add --no-cache nodejs npm
+
+# Set working directory
+WORKDIR /app
+
+# Copy frontend files
+COPY frontend/ ./
+
+# Install and build (if needed - for now just copy static files)
+# No build step needed as it's vanilla JS/CSS
+
+# Production stage
+FROM nginx:alpine
+
+# Install runtime dependencies
+RUN apk add --no-cache \
+    openssl \
+    curl \
+    && rm -rf /var/cache/apk/*
+
+# Copy nginx configuration
+COPY docker/nginx.conf /etc/nginx/nginx.conf
+COPY docker/vigiraiva.conf /etc/nginx/conf.d/default.conf
+
+# Copy SSL certificates (self-signed for dev, replace in production)
+COPY docker/ssl/ /etc/nginx/ssl/
+
+# Copy frontend assets
+COPY --from=builder /app /usr/share/nginx/html
+
+# Create non-root user
+RUN addgroup -g 1001 -S nginx-user 2>/dev/null || true \
+    && adduser -u 1001 -S -G nginx-user nginx-user 2>/dev/null || true
+
+# Set permissions
+RUN chown -R nginx-user:nginx-user /usr/share/nginx/html \
+    && chown -R nginx-user:nginx-user /var/cache/nginx \
+    && chown -R nginx-user:nginx-user /var/log/nginx \
+    && chown -R nginx-user:nginx-user /etc/nginx/conf.d \
+    && touch /var/run/nginx.pid \
+    && chown -R nginx-user:nginx-user /var/run/nginx.pid
+
+# Create log directory
+RUN mkdir -p /var/log/nginx && chown -R nginx-user:nginx-user /var/log/nginx
+
+# Switch to non-root user
+USER nginx-user
+
+# Expose ports
+EXPOSE 80 443
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+    CMD curl -f http://localhost/health || exit 1
+
+# Start nginx
+CMD ["nginx", "-g", "daemon off;"]

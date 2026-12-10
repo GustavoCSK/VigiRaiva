@@ -209,10 +209,12 @@ async function dashboard(app, header, footer, user, page) {
         )
         .join("")}</div>`;
 
-      const series = await fetchMonthlySeries(mes, 6);
-      const monthlyData = series.map((s) => ({
+      const response = await request(`/api/indicadores?serie=6`);
+      const series = response.serie || [];
+      // O backend retorna do mais recente para o mais antigo; inverte para exibir cronologicamente.
+      const monthlyData = series.slice().reverse().map((s) => ({
         label: monthLabel(s.mes),
-        value: s.total,
+        value: Number(s.registradas) || 0,
         color: CHART_COLORS.total,
       }));
       const monthlyWrap = document.querySelector("#chart-monthly");
@@ -314,23 +316,6 @@ async function fetchAllOccurrences({ mes }) {
     if (page > 50) break;
   }
   return all;
-}
-
-async function fetchMonthlySeries(mesRef, count) {
-  const [y, m] = mesRef.split("-").map(Number);
-  const results = [];
-  let cy = y, cm = m;
-  for (let i = 0; i < count; i++) {
-    const ym = String(cy).padStart(4, "0") + "-" + String(cm).padStart(2, "0");
-    try {
-      const data = await request(`/api/indicadores?mes=${encodeURIComponent(ym)}`);
-      results.push({ mes: ym, total: Number(data.total) || 0 });
-    } catch {
-      results.push({ mes: ym, total: 0 });
-    }
-    if (cm === 1) { cm = 12; cy--; } else { cm--; }
-  }
-  return results.reverse();
 }
 
 function breakdownBy(items, field, presets) {

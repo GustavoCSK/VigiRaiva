@@ -1,0 +1,66 @@
+# Docker ignore file for VigiRaiva
+
+# Git
+.git
+.gitignore
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+docker/
+*.tar
+
+# Backend
+backend/vendor/
+backend/.env
+backend/.env.*
+backend/storage/
+backend/tests/__pycache__/
+backend/tests/*.csv
+backend/public/debug_login.php
+backend/public/test_phpinfo.php
+
+# Frontend build artifacts (if any)
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+tmp/
+temp/
+
+# SSL certificates (generated locally)
+docker/ssl/*.crt
+docker/ssl/*.key
+docker/ssl/*.csr
+
+# Backup files
+backups/
+*.backup
+*.bak
+
+# Test coverage
+coverage/
+.nyc_output/
+
+# Misc
+*.pid
+*.lock

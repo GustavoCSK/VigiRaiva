@@ -242,13 +242,21 @@ final class ApiController
             $this->json($this->health());
             return;
         }
+        if ($method === 'GET' && $path === '/api/ready') {
+            $this->json($this->ready());
+            return;
+        }
+        if ($method === 'GET' && $path === '/api/version') {
+            $this->json($this->version());
+            return;
+        }
         throw new ApiError(404, 'NOT_FOUND', 'Rota não encontrada');
     }
 
     private function health(): array
     {
         $root = $this->root;
-        $extensions = ['pdo_sqlite', 'sqlite3', 'gd', 'fileinfo', 'exif', 'iconv'];
+        $extensions = ['pdo_sqlite', 'sqlite3', 'gd', 'fileinfo', 'exif', 'iconv', 'intl', 'mbstring', 'opcache'];
         $loaded = [];
         foreach ($extensions as $ext) {
             $loaded[$ext] = extension_loaded($ext);
@@ -257,6 +265,57 @@ final class ApiController
         $webp = !empty($gd['WebP Support']);
 
         $dbOk = false;
+        $dbLatency = null;
+        try {
+            $start = microtime(true);
+            $this->db->query('SELECT 1')->fetchColumn();
+            $dbLatency = round((microtime(true) - $start) * 1000, 2);
+            $dbOk = true;
+        } catch (\Throwable) {
+            $dbOk = false;
+        }
+
+        $storageOk = is_dir($root . '/storage') && is_writable($root . '/storage');
+        $storagePath = $root . '/storage';
+        $storageFree = $storageOk ? @disk_free_space($storagePath) : 0;
+        $storageTotal = $storageOk ? @disk_total_space($storagePath) : 0;
+        $storageUsage = $storageTotal > 0 ? round((1 - $storageFree / $storageTotal) * 100, 1) : 0;
+
+        // Check migrations
+        $migrationsOk = false;
+        try {
+            $stmt = $this->db->query("SELECT COUNT(*) FROM migrations");
+            $migrationsOk = $stmt && $stmt->fetchColumn() > 0;
+        } catch (\Throwable) {
+            $migrationsOk = false;
+        }
+
+        return [
+            'status' => ($dbOk && $storageOk && $migrationsOk) ? 'ok' : 'degraded',
+            'version' => '1.0.0', // Update with actual version
+            'php' => PHP_VERSION,
+            'extensions' => $loaded,
+            'webp' => $webp,
+            'database' => [
+                'status' => $dbOk ? 'ok' : 'error',
+                'latency_ms' => $dbLatency,
+            ],
+            'storage' => [
+                'status' => $storageOk ? 'ok' : 'error',
+                'free_bytes' => $storageFree,
+                'total_bytes' => $storageTotal,
+                'usage_percent' => $storageUsage,
+            ],
+            'migrations' => $migrationsOk ? 'ok' : 'error',
+            'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+            'uptime_seconds' => time() - $_SERVER['REQUEST_TIME'],
+        ];
+    }
+
+    private function ready(): array
+    {
+        // Readiness probe - checks if service can handle requests
+        $dbOk = false;
         try {
             $this->db->query('SELECT 1')->fetchColumn();
             $dbOk = true;
@@ -264,15 +323,29 @@ final class ApiController
             $dbOk = false;
         }
 
-        $storageOk = is_dir($root . '/storage') && is_writable($root . '/storage');
+        $storageOk = is_dir($this->root . '/storage') && is_writable($this->root . '/storage');
+
+        $ready = $dbOk && $storageOk;
+
+        http_response_code($ready ? 200 : 503);
 
         return [
-            'status' => ($dbOk && $storageOk) ? 'ok' : 'degraded',
+            'ready' => $ready,
+            'database' => $dbOk,
+            'storage' => $storageOk,
+            'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+        ];
+    }
+
+    private function version(): array
+    {
+        return [
+            'version' => '1.0.0',
+            'name' => 'VigiRaiva API',
+            'description' => 'Sistema de Vigilância de Raiva Animal - Canoinhas/SC',
             'php' => PHP_VERSION,
-            'extensions' => $loaded,
-            'webp' => $webp,
-            'database' => $dbOk ? 'ok' : 'error',
-            'storage' => $storageOk ? 'ok' : 'error',
+            'api_version' => 'v1',
+            'docs_url' => 'https://vigiraiva.canoinhas.sc.gov.br/docs/api.md',
             'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
         ];
     }
