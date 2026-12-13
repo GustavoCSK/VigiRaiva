@@ -140,10 +140,6 @@ final class ReportService
             $stmt->execute($filter['params']);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $summary = $withSummary ? (new AnalyticsService($this->db, $this->staff))->summary($filters) : null;
-            if ($user !== null) {
-                $this->db->prepare('INSERT INTO exportacoes (autor_id,data,incluir_dados_pessoais,total_ocorrencias,filtros_sha256) VALUES (?,?,?,?,?)')
-                    ->execute([$user, \VigiRaiva\Support\Clock::now(), $withPersonal ? 1 : 0, count($rows), hash('sha256', json_encode($filters, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR))]);
-            }
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
@@ -279,7 +275,12 @@ final class ReportService
                 $pdf->image(40, 770 - $height, $width, $height, $path);
             }
         }
-        return $pdf->output();
+        $output = $pdf->output();
+        if ($user !== null) {
+            $this->db->prepare('INSERT INTO exportacoes (autor_id,data,incluir_dados_pessoais,total_ocorrencias,filtros_sha256) VALUES (?,?,?,?,?)')
+                ->execute([$user, \VigiRaiva\Support\Clock::now(), $withPersonal ? 1 : 0, count($rows), hash('sha256', json_encode($filters, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR))]);
+        }
+        return $output;
     }
 
     private function summaryCharts(SimplePdf $pdf, array $summary, float $y): float
