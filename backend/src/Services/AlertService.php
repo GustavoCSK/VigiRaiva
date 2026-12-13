@@ -21,7 +21,7 @@ final class AlertService
             return;
         }
         $this->db->prepare('INSERT OR IGNORE INTO alertas (ocorrencia_id,criado_em) VALUES (?,?)')
-            ->execute([$occurrenceId, gmdate('Y-m-d\TH:i:s\Z')]);
+            ->execute([$occurrenceId, \VigiRaiva\Support\Clock::now()]);
         $stmt = $this->db->prepare('SELECT id FROM alertas WHERE ocorrencia_id=?');
         $stmt->execute([$occurrenceId]);
         $alertId = (int) $stmt->fetchColumn();
@@ -108,7 +108,7 @@ final class AlertService
         $this->findForUser($alertId, $user);
         if ($read) {
             $stmt = $this->db->prepare('UPDATE alerta_destinatarios SET lido_em=COALESCE(lido_em,?) WHERE alerta_id=? AND usuario_id=?');
-            $stmt->execute([gmdate('Y-m-d\TH:i:s\Z'), $alertId, $user]);
+            $stmt->execute([\VigiRaiva\Support\Clock::now(), $alertId, $user]);
         } else {
             $this->db->prepare('UPDATE alerta_destinatarios SET lido_em=NULL WHERE alerta_id=? AND usuario_id=?')->execute([$alertId, $user]);
         }

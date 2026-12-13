@@ -74,7 +74,7 @@ final class AnimalService
         if (!$add && !$remove) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Informe matilhas para adicionar ou remover');
         }
-        $stamp = gmdate('Y-m-d\TH:i:s\Z');
+        $stamp = \VigiRaiva\Support\Clock::now();
         $before = [];
         $after = [];
         $this->db->exec('BEGIN IMMEDIATE');
@@ -194,7 +194,7 @@ final class AnimalService
             }
             $this->db->prepare("UPDATE animais SET situacao='consolidado',houve_ataque=?,vacinado=?,castrado=?,versao=versao+1 WHERE id=?")->execute([$resolution['houve_ataque'], $resolution['vacinado'], $resolution['castrado'], $keep]);
             $details = ['fontes' => $sources, 'vinculos_anteriores' => $before, 'resolucao' => $resolution];
-            $this->db->prepare('INSERT INTO unificacoes (manter_id,autor_id,data,detalhes) VALUES (?,?,?,?)')->execute([$keep, $user, gmdate('Y-m-d\TH:i:s\Z'), json_encode($details, JSON_THROW_ON_ERROR)]);
+            $this->db->prepare('INSERT INTO unificacoes (manter_id,autor_id,data,detalhes) VALUES (?,?,?,?)')->execute([$keep, $user, \VigiRaiva\Support\Clock::now(), json_encode($details, JSON_THROW_ON_ERROR)]);
             $mergeId = (int) $this->db->lastInsertId();
             $this->staff->audit($user, 'unificar', 'animal', $keep, $details);
             $this->db->commit();

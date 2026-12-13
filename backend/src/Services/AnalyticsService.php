@@ -19,14 +19,14 @@ final class AnalyticsService
             }
             return $this->monthlySeries((int) $serie);
         }
-        $month ??= (new \DateTimeImmutable('now', new \DateTimeZone('America/Sao_Paulo')))->format('Y-m');
+        $month ??= (new \DateTimeImmutable('now', new \DateTimeZone('-03:00')))->format('Y-m');
         if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Mês inválido');
         }
-        $zone = new \DateTimeZone('America/Sao_Paulo');
+        $zone = new \DateTimeZone('-03:00');
         $start = new \DateTimeImmutable($month . '-01 00:00:00', $zone);
         $end = $start->modify('+1 month');
-        $stmt = $this->db->prepare('SELECT COUNT(*) total,SUM(CASE WHEN categoria=\'ataque\' THEN 1 ELSE 0 END) ataques,SUM(CASE WHEN contato=\'mordedura\' THEN 1 ELSE 0 END) mordeduras,SUM(CASE WHEN categoria=\'ataque\' AND contato<>\'mordedura\' THEN 1 ELSE 0 END) outros_contatos,SUM(CASE WHEN categoria=\'avistamento\' THEN 1 ELSE 0 END) avistamentos FROM ocorrencias WHERE enviada_em>=? AND enviada_em<?');
+        $stmt = $this->db->prepare('SELECT COUNT(*) total,SUM(CASE WHEN categoria=\'ataque\' THEN 1 ELSE 0 END) ataques,SUM(CASE WHEN contato=\'mordedura\' THEN 1 ELSE 0 END) mordeduras,SUM(CASE WHEN categoria=\'ataque\' AND contato<>\'mordedura\' THEN 1 ELSE 0 END) outros_contatos,SUM(CASE WHEN categoria=\'avistamento\' THEN 1 ELSE 0 END) avistamentos FROM ocorrencias WHERE datetime(enviada_em)>=datetime(?) AND datetime(enviada_em)<datetime(?)');
         $stmt->execute([$start->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'), $end->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z')]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         $result = ['mes' => $month];
@@ -39,7 +39,7 @@ final class AnalyticsService
 
     private function monthlySeries(int $months): array
     {
-        $zone = new \DateTimeZone('America/Sao_Paulo');
+        $zone = new \DateTimeZone('-03:00');
         $utc = new \DateTimeZone('UTC');
         $now = new \DateTimeImmutable('now', $zone);
 
@@ -140,7 +140,7 @@ final class AnalyticsService
         $geral = $stmt->fetch(PDO::FETCH_ASSOC);
 
         $temporal = $this->temporalSeries($filter);
-        $fechadas = $this->closureSeries($inicio, $fim);
+        $fechadas = $this->closureSeries($inicio, $fim, $query);
         $meses = [];
         foreach ($temporal as $row) {
             $meses[$row['mes']] = $row;
@@ -179,7 +179,7 @@ final class AnalyticsService
      */
     private function periodDates(array $query): array
     {
-        $zone = new \DateTimeZone('America/Sao_Paulo');
+        $zone = new \DateTimeZone('-03:00');
         $hoje = new \DateTimeImmutable('now', $zone);
         $inicio = empty($query['inicio']) ? $hoje->modify('first day of this month') : $this->parseDate($query['inicio'], 'inicio', $zone);
         $fim = empty($query['fim']) ? $hoje->modify('last day of this month') : $this->parseDate($query['fim'], 'fim', $zone);
@@ -203,9 +203,9 @@ final class AnalyticsService
     private function temporalSeries(array $filter): array
     {
         $stmt = $this->db->prepare('SELECT o.categoria categoria, o.enviada_em enviada_em' .
-            ' FROM ocorrencias o' . $filter['sql']);
+            ' FROM ocorrencias o JOIN animais a ON a.id=o.animal_id' . $filter['sql']);
         $stmt->execute($filter['params']);
-        $zone = new \DateTimeZone('America/Sao_Paulo');
+        $zone = new \DateTimeZone('-03:00');
         $utc = new \DateTimeZone('UTC');
         $series = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
@@ -229,14 +229,18 @@ final class AnalyticsService
      *
      * @return array<string,int>
      */
-    private function closureSeries(\DateTimeImmutable $inicio, \DateTimeImmutable $fim): array
+    private function closureSeries(\DateTimeImmutable $inicio, \DateTimeImmutable $fim, array $query): array
     {
         $start = $inicio->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
         $end = $fim->modify('+1 day')->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+        unset($query['inicio'], $query['fim']);
+        $filter = $this->staff->filters($query);
         $stmt = $this->db->prepare('SELECT se.data FROM status_eventos se
-            WHERE se.categoria_nova = \'fechado\' AND se.data >= ? AND se.data < ?');
-        $stmt->execute([$start, $end]);
-        $zone = new \DateTimeZone('America/Sao_Paulo');
+            JOIN ocorrencias o ON o.id=se.ocorrencia_id JOIN animais a ON a.id=o.animal_id' .
+            $filter['sql'] . ($filter['sql'] ? ' AND ' : ' WHERE ') .
+            'se.categoria_nova = \'fechado\' AND datetime(se.data) >= datetime(?) AND datetime(se.data) < datetime(?)');
+        $stmt->execute([...$filter['params'], $start, $end]);
+        $zone = new \DateTimeZone('-03:00');
         $utc = new \DateTimeZone('UTC');
         $series = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
@@ -273,7 +277,7 @@ final class AnalyticsService
      */
     private function territorialPoints(array $filter): array
     {
-        $stmt = $this->db->prepare('SELECT o.latitude, o.longitude FROM ocorrencias o' . $filter['sql']);
+        $stmt = $this->db->prepare('SELECT o.latitude, o.longitude FROM ocorrencias o JOIN animais a ON a.id=o.animal_id' . $filter['sql']);
         $stmt->execute($filter['params']);
         $pontos = array_map(static fn($row) => ['latitude' => (float) $row['latitude'], 'longitude' => (float) $row['longitude'], 'peso' => 1], $stmt->fetchAll(PDO::FETCH_ASSOC));
         return ['total' => count($pontos), 'pontos' => $pontos];

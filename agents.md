@@ -223,3 +223,9 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
   - Backend iniciar ALT-02 (contadores por período + pendentes paginadas), ALT-04 (contrato filtros + agregações + calor), ALT-05 (catálogo seleção + revalidação exportação).
   - Frontend iniciar ALT-04 (categorias retráteis + filtros) e ALT-05 (catálogo seleção + fluxo exportação).
   - GPS real, leitor de tela, recuperação em hospedagem e homologação municipal permanecem abertos (critérios de campo M6).
+
+## Revisão local AC-07 e GMT-3 · 13/12/2026
+
+- Base isolada em `8233bba`. PDF agora usa seleção validada para seções e campos, apresenta gráficos vetoriais e calor por células, e exibe período/datas em GMT-3. Flags legadas no corpo HTTP são descartadas antes de autorização e geração; chamadas internas antigas seguem compatíveis.
+- Novos registros da aplicação gravam ISO 8601 com offset `-03:00`; a migração aditiva 013 indexa a comparação por instante de linhas novas e UTC legadas sem reescrever dados. Validar e aplicar a migração em cópia antes de qualquer ambiente em uso.
+- Testes sintéticos de PDF e bordas de período incluídos. Revisão de SEC, capacidade M5 T17 e validação integrada ainda pendentes neste checkout local; nada foi publicado.

@@ -124,7 +124,7 @@ final class ApiController
         if ($method === 'GET' && $path === '/api/indicadores') {
             // ALT-02 — contadores period-scoped: total e pendentes no período
             // (America/Sao_Paulo; fim inclusivo vira exclusivo no dia seguinte).
-            $this->json($this->staff->home($_GET));
+            $this->json($this->staff->publicIndicators($_GET));
             return;
         }
         $user = $this->auth->requirePermission('atendimento');
@@ -212,10 +212,10 @@ final class ApiController
         if ($method === 'POST' && $path === '/api/relatorios') {
             $user = $this->auth->requirePermission('exportacao');
             $body = $this->body();
-            if (!empty($body['selecao']) && is_array($body['selecao']) && in_array('dados_pessoais', $body['selecao'], true)) {
+            $request = ReportService::selecao($body);
+            if (in_array('dados_pessoais', $request['selecao'], true)) {
                 $this->auth->requirePermission('dados_pessoais_exportar');
             }
-            $request = ReportService::selecao($body);
             (new ReportService($this->db, $this->staff))->send($request, $user);
             return;
         }
@@ -327,7 +327,7 @@ final class ApiController
                 'usage_percent' => $storageUsage,
             ],
             'migrations' => $migrationsOk ? 'ok' : 'error',
-            'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+            'timestamp' => \VigiRaiva\Support\Clock::now(),
             'uptime_seconds' => time() - $_SERVER['REQUEST_TIME'],
         ];
     }
@@ -353,7 +353,7 @@ final class ApiController
             'ready' => $ready,
             'database' => $dbOk,
             'storage' => $storageOk,
-            'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+            'timestamp' => \VigiRaiva\Support\Clock::now(),
         ];
     }
 
@@ -366,7 +366,7 @@ final class ApiController
             'php' => PHP_VERSION,
             'api_version' => 'v1',
             'docs_url' => 'https://vigiraiva.canoinhas.sc.gov.br/docs/api.md',
-            'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+            'timestamp' => \VigiRaiva\Support\Clock::now(),
         ];
     }
 

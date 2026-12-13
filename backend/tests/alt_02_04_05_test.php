@@ -85,6 +85,8 @@ check(is_array($homeDefault['periodo']) && isset($homeDefault['periodo']['inicio
 // /api/ocorrencias?status=pendente (status é alias de andamento via filters)
 $pend = $staff->list(['status' => 'pendente']);
 check($pend['total'] === 2, 'list: status=pendente é alias de andamento (o1, o3)');
+check(array_column($pend['items'], 'protocolo') === ['OC-ALT-03', 'OC-ALT-01'], 'pendentes ordenadas do mais antigo, com ID de desempate');
+check($staff->publicIndicators(['inicio' => '2026-12-01', 'fim' => '2026-12-31', 'protocolo' => 'OC-ALT-01'])['total'] === 2, 'indicadores publicos ignoram filtro operacional');
 
 // ============ ALT-04 : resumo do período ============
 $resumo = $analytics->summary(['inicio' => '2026-12-01', 'fim' => '2026-12-31']);
@@ -194,5 +196,38 @@ check(str_starts_with($pdf, '%PDF-1.4'), 'generate: PDF valido com selecao resum
 // generate: campos_basicos + campos restringe os campos exibidos
 $pdfCampos = (new ReportService($db, $staff))->generate(ReportService::selecao(['selecao' => ['campos_basicos'], 'filtros' => ['inicio' => '2026-12-01', 'fim' => '2026-12-31'], 'campos' => ['protocolo']]));
 check(str_contains($pdfCampos, 'OC-ALT-01'), 'generate: PDF com campos_basicos inclui protocolo');
+
+// AC-07: o PDF é inspecionado, não apenas reconhecido pelo cabeçalho.
+$db->prepare('UPDATE ocorrencias SET nome=?, telefone=?, cpf=? WHERE id=?')
+    ->execute(['PESSOA-SINTETICA', '000000000', '00000000000', $o1]);
+$report = new ReportService($db, $staff);
+$filters = ['inicio' => '2026-12-01', 'fim' => '2026-12-31'];
+$summaryOnly = $report->generate(ReportService::selecao([
+    'selecao' => ['resumo'], 'filtros' => $filters,
+    'incluir_dados_pessoais' => true, 'incluir_mapa' => true,
+]));
+check(str_contains($summaryOnly, 'Resumo do periodo') && str_contains($summaryOnly, 'Total: 2'), 'PDF resumo mostra totais');
+check(str_contains($summaryOnly, 'Evolucao mensal') && str_contains($summaryOnly, ' re f Q'), 'PDF resumo desenha grafico vetorial');
+check(!str_contains($summaryOnly, 'OC-ALT-01') && !str_contains($summaryOnly, 'PESSOA-SINTETICA'), 'PDF resumo omite registros e pessoais');
+check(!str_contains($summaryOnly, 'Mapa de calor'), 'flag legada nao ativa mapa');
+check(str_contains($summaryOnly, 'GMT-3') && !str_contains($summaryOnly, ' UTC'), 'PDF registra horario GMT-3');
+$mapOnly = $report->generate(ReportService::selecao(['selecao' => ['mapa'], 'filtros' => $filters]));
+check(str_contains($mapOnly, 'Mapa de calor') && str_contains($mapOnly, ' re f Q'), 'PDF mapa desenha calor');
+check(!str_contains($mapOnly, 'OC-ALT-01') && !str_contains($mapOnly, 'Total: 2'), 'PDF mapa omite campos e resumo');
+check(!str_contains($mapOnly, 'PESSOA-SINTETICA'), 'PDF mapa omite pessoais');
+$onlyDate = $report->generate(ReportService::selecao(['selecao' => ['campos_basicos'], 'filtros' => $filters, 'campos' => ['data']]));
+check(!str_contains($onlyDate, 'OC-ALT-01') && str_contains($onlyDate, '2026-12-10'), 'PDF exporta somente a data local escolhida');
+
+// Uma linha antiga em UTC e outra nova GMT-3 devem cair no mesmo dia local.
+$edgeBefore = ocorrencia($db, $a1, 'OC-EDGE-BEFORE', 'ataque', '2026-12-01T02:59:59Z');
+$edgeStart = ocorrencia($db, $a1, 'OC-EDGE-START', 'ataque', '2026-12-01T00:00:00-03:00');
+$edgeLast = ocorrencia($db, $a1, 'OC-EDGE-LAST', 'ataque', '2027-01-01T02:59:59Z');
+$edgeAfter = ocorrencia($db, $a1, 'OC-EDGE-AFTER', 'ataque', '2027-01-01T03:00:00Z');
+$december = $staff->list(['inicio' => '2026-12-01', 'fim' => '2026-12-31']);
+check($december['total'] === 4, 'filtro inclui bordas locais e preserva UTC antigo');
+$edgePdf = $report->generate(ReportService::selecao(['selecao' => ['campos_basicos'], 'filtros' => $filters, 'campos' => ['protocolo', 'data']]));
+check(str_contains($edgePdf, 'OC-EDGE-START') && str_contains($edgePdf, 'OC-EDGE-LAST'), 'PDF inclui as duas bordas do periodo');
+check(!str_contains($edgePdf, 'OC-EDGE-BEFORE') && !str_contains($edgePdf, 'OC-EDGE-AFTER'), 'PDF exclui instantes fora do periodo');
+check(str_contains($edgePdf, 'OC-EDGE-LAST | 2026-12-31'), 'PDF converte UTC legado para data GMT-3');
 
 echo "OK $checks checks\n";
