@@ -213,7 +213,10 @@ final class ApiController
             $user = $this->auth->requirePermission('exportacao');
             $body = $this->body();
             $request = ReportService::selecao($body);
-            if (in_array('dados_pessoais', $request['selecao'], true)) {
+            // Impõe a permissão sobre a mesma opção normalizada consumida pela
+            // renderização e auditoria (incluir_dados_pessoais), derivada
+            // exclusivamente de seleções validadas do catálogo.
+            if (($request['incluir_dados_pessoais'] ?? false) === true) {
                 $this->auth->requirePermission('dados_pessoais_exportar');
             }
             (new ReportService($this->db, $this->staff))->send($request, $user);

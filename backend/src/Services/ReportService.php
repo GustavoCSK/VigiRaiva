@@ -90,9 +90,14 @@ final class ReportService
         if (!is_array($fields) || array_diff($fields, $allowed)) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Campos inválidos');
         }
-        $withPhotos = $isSelection ? in_array('fotos', $request['selecao'], true) : ($request['incluir_fotos'] ?? false) === true;
-        $withMap = $isSelection ? in_array('mapa', $request['selecao'], true) : ($request['incluir_mapa'] ?? false) === true;
-        $withPersonal = $isSelection ? in_array('dados_pessoais', $request['selecao'], true) : ($request['incluir_dados_pessoais'] ?? false) === true;
+        // Todas as flags de conteúdo derivam exclusivamente das opções
+        // normalizadas por `selecao()`, que por sua vez só emite flags para
+        // IDs válidos do catálogo (opt-in). Chamadores legados (sem `selecao`)
+        // continuam passando `incluir_fotos`/`incluir_mapa`/`incluir_dados_pessoais`
+        // direto no request.
+        $withPhotos = ($request['incluir_fotos'] ?? false) === true;
+        $withMap = ($request['incluir_mapa'] ?? false) === true;
+        $withPersonal = ($request['incluir_dados_pessoais'] ?? false) === true;
         if ($isSelection && $withPersonal && $user !== null && !$this->staff->userCanExportPersonal($user)) {
             throw new ApiError(403, 'FORBIDDEN', 'Sem permissão para exportar dados pessoais', ['dados_pessoais' => 'É necessário a permissão dados_pessoais_exportar']);
         }
