@@ -123,7 +123,7 @@ final class AnalyticsService
      * início/fim em YYYY-MM-DD no fuso America/Sao_Paulo; fim inclusivo vira
      * exclusivo no dia seguinte. Período ausente = mês corrente.
      *
-     * @return array{periodo:array{inicio:string,fim:string},geral:array{total:int,pendentes:int,concluidos:int},temporal:list<array>,classificacao:array,territorial:array{total:int,pontos:list<array>},animais:list<array>}
+     * @return array{periodo:array{inicio:string,fim:string},geral:array{total:int,pendentes:int,concluidos:int},temporal:list<array>,classificacao:array,territorial:array{total:int,celulas:list<array>},animais:list<array>}
      */
     public function summary(array $query): array
     {
@@ -140,7 +140,11 @@ final class AnalyticsService
         $geral = $stmt->fetch(PDO::FETCH_ASSOC);
 
         $temporal = $this->temporalSeries($filter);
-        $fechadas = $this->closureSeries($inicio, $fim, $query);
+        // Fechamentos usam o mesmo escopo (período + filtros extras) do restante
+        // do resumo; a coluna de data é a do fechamento (status_eventos), não a
+        // do registro, mas os bounds (início inclusivo, fim exclusivo no dia
+        // seguinte) e os filtros de bairro/categoria/etc. são idênticos.
+        $fechadas = $this->closureSeries($this->staff->filterConditions($query), $inicio, $fim);
         $meses = [];
         foreach ($temporal as $row) {
             $meses[$row['mes']] = $row;
@@ -154,7 +158,9 @@ final class AnalyticsService
         ksort($meses);
 
         $classificacao = $this->classificationBreakdown($from, $filter);
-        $territorial = $this->territorialPoints($filter);
+        // Células agregadas do mapa de calor: contagem por bairro, sem expor
+        // coordenadas exatas de ocorrências individuais.
+        $territorial = $this->territorialCells($filter);
         $animais = $this->topAnimals($from, $filter);
 
         return [
@@ -225,21 +231,31 @@ final class AnalyticsService
 
     /**
      * Fechamentos por mês da data de fechamento (status_eventos), dentro do período.
-     * Métrica distinta da data de registro.
+     * Recebe já as condições de escopo compartilhado (`filterConditions`): mesmo
+     * período e mesmos filtros extras das demais métricas do resumo. A coluna de
+     * data é a do fechamento, não a do registro.
      *
      * @return array<string,int>
      */
-    private function closureSeries(\DateTimeImmutable $inicio, \DateTimeImmutable $fim, array $query): array
+    private function closureSeries(array $extra, \DateTimeImmutable $inicio, \DateTimeImmutable $fim): array
     {
         $start = $inicio->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
         $end = $fim->modify('+1 day')->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
-        unset($query['inicio'], $query['fim']);
-        $filter = $this->staff->filters($query);
+        $where = [];
+        $params = [];
+        if ($extra['sql'] !== '') {
+            $where[] = substr($extra['sql'], strlen('WHERE '));
+            $params = $extra['params'];
+        }
+        $where[] = "se.categoria_nova = 'fechado'";
+        $where[] = 'datetime(se.data) >= datetime(?)';
+        $where[] = 'datetime(se.data) < datetime(?)';
+        $params[] = $start;
+        $params[] = $end;
         $stmt = $this->db->prepare('SELECT se.data FROM status_eventos se
-            JOIN ocorrencias o ON o.id=se.ocorrencia_id JOIN animais a ON a.id=o.animal_id' .
-            $filter['sql'] . ($filter['sql'] ? ' AND ' : ' WHERE ') .
-            'se.categoria_nova = \'fechado\' AND datetime(se.data) >= datetime(?) AND datetime(se.data) < datetime(?)');
-        $stmt->execute([...$filter['params'], $start, $end]);
+            JOIN ocorrencias o ON o.id=se.ocorrencia_id JOIN animais a ON a.id=o.animal_id
+            WHERE ' . implode(' AND ', $where));
+        $stmt->execute($params);
         $zone = new \DateTimeZone('-03:00');
         $utc = new \DateTimeZone('UTC');
         $series = [];
@@ -272,15 +288,22 @@ final class AnalyticsService
     }
 
     /**
-     * Pontos do mapa de calor: peso igual (1) por ocorrência, sem serviço externo.
-     * Reusa os mesmos filtros normalizados do resumo e do mapa.
+     * Células agregadas do mapa de calor: contagem igual-peso (1) por ocorrência,
+     * agrupada por bairro (CigaGEO), sem expor coordenadas exatas de ocorrências
+     * individuais. Reusa os mesmos filtros normalizados do resumo e do mapa.
      */
-    private function territorialPoints(array $filter): array
+    private function territorialCells(array $filter): array
     {
-        $stmt = $this->db->prepare('SELECT o.latitude, o.longitude FROM ocorrencias o JOIN animais a ON a.id=o.animal_id' . $filter['sql']);
+        $stmt = $this->db->prepare('SELECT o.bairro_id bairro_id, o.bairro_estado bairro_estado, COUNT(*) total FROM ocorrencias o JOIN animais a ON a.id=o.animal_id' . $filter['sql'] . ' GROUP BY o.bairro_id, o.bairro_estado ORDER BY total DESC, o.bairro_id');
         $stmt->execute($filter['params']);
-        $pontos = array_map(static fn($row) => ['latitude' => (float) $row['latitude'], 'longitude' => (float) $row['longitude'], 'peso' => 1], $stmt->fetchAll(PDO::FETCH_ASSOC));
-        return ['total' => count($pontos), 'pontos' => $pontos];
+        $celulas = [];
+        $total = 0;
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $n = (int) $row['total'];
+            $total += $n;
+            $celulas[] = ['bairro_id' => $row['bairro_id'], 'bairro_estado' => $row['bairro_estado'], 'total' => $n, 'peso' => $n];
+        }
+        return ['total' => $total, 'celulas' => $celulas];
     }
 
     private function topAnimals(string $from, array $filter): array

@@ -12,8 +12,15 @@ final class StaffService
     {
     }
 
-    /** @return array{sql:string,params:array} */
-    public function filters(array $query): array
+    /**
+     * Condições de igualdade e filtros extras (bairro, categoria, contato, etc.),
+     * sem os bounds de período. É o escopo compartilhado reusado por registros,
+     * fechamentos e mapa, para que todas as métricas do resumo filtrem pelo
+     * mesmo conjunto de ocorrências.
+     *
+     * @return array{sql:string,params:array}
+     */
+    public function filterConditions(array $query): array
     {
         $conditions = [];
         $params = [];
@@ -46,6 +53,19 @@ final class StaffService
         if (!empty($query['lesao'])) {
             $conditions[] = 'EXISTS (SELECT 1 FROM lesoes l WHERE l.ocorrencia_id=o.id AND l.lesao=?)';
             $params[] = $query['lesao'];
+        }
+        return ['sql' => $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '', 'params' => $params];
+    }
+
+    /** @return array{sql:string,params:array} */
+    public function filters(array $query): array
+    {
+        $base = $this->filterConditions($query);
+        $conditions = [];
+        $params = [];
+        if ($base['sql'] !== '') {
+            $conditions[] = substr($base['sql'], strlen('WHERE '));
+            $params = $base['params'];
         }
         $zone = new \DateTimeZone('-03:00');
         $dateBounds = [];

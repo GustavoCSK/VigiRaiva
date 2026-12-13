@@ -109,6 +109,15 @@ check($dez['registradas'] === 2, 'resumo: dezembro 2 registradas');
 check($dez['ataques'] === 1, 'resumo: dezembro 1 ataque');
 check($dez['avistamentos'] === 1, 'resumo: dezembro 1 avistamento');
 check($dez['fechadas'] === 1, 'resumo: dezembro 1 fechada (o2)');
+// Fechamentos usam o mesmo escopo (período + filtros extras) do restante do resumo.
+$filtrado = $analytics->summary(['inicio' => '2026-12-01', 'fim' => '2026-12-31', 'bairro' => 'inexistente']);
+$dezFiltrado = null;
+foreach ($filtrado['temporal'] as $m) {
+    if ($m['mes'] === '2026-12') {
+        $dezFiltrado = $m;
+    }
+}
+check($dezFiltrado === null || $dezFiltrado['fechadas'] === 0, 'resumo: fechamentos respeitam o mesmo escopo de filtro (bairro)');
 
 // Classificação: por categoria
 $porCat = [];
@@ -120,11 +129,12 @@ check($porCat['avistamento'] === 1, 'resumo: classificacao avistamento=1');
 // o1 é ataque de dezembro com contato 'arranhao' -> contatos_ataque deve ter arranhao=1
 check(count($resumo['classificacao']['contatos_ataque']) === 1 && $resumo['classificacao']['contatos_ataque'][0]['contato'] === 'arranhao', 'resumo: contatos_ataque arranhao=1');
 
-// Territorial: pontos peso 1
+// Territorial: células agregadas, sem coordenadas exatas
 check($resumo['territorial']['total'] === 2, 'resumo: territorial total=2');
-foreach ($resumo['territorial']['pontos'] as $p) {
-    check($p['peso'] === 1, 'resumo: territorial ponto peso=1');
-}
+check(count($resumo['territorial']['celulas']) === 1, 'resumo: territorial 1 celula agregada');
+check($resumo['territorial']['celulas'][0]['total'] === 2, 'resumo: celula total=2');
+check($resumo['territorial']['celulas'][0]['peso'] === 2, 'resumo: celula peso=2');
+check(!array_key_exists('latitude', $resumo['territorial']['celulas'][0]) && !array_key_exists('longitude', $resumo['territorial']['celulas'][0]), 'resumo: celula sem coordenadas exatas');
 
 // Animais: top 10
 $codigos = array_column($resumo['animais'], 'codigo');
