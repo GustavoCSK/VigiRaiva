@@ -249,3 +249,17 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - Base isolada em `8233bba`. PDF agora usa seleção validada para seções e campos, apresenta gráficos vetoriais e calor por células, e exibe período/datas em GMT-3. Flags legadas no corpo HTTP são descartadas antes de autorização e geração; chamadas internas antigas seguem compatíveis.
 - Novos registros da aplicação gravam ISO 8601 com offset `-03:00`; a migração aditiva 013 indexa a comparação por instante de linhas novas e UTC legadas sem reescrever dados. Validar e aplicar a migração em cópia antes de qualquer ambiente em uso.
 - Testes sintéticos de PDF e bordas de período incluídos. Revisão de SEC, capacidade M5 T17 e validação integrada ainda pendentes neste checkout local; nada foi publicado.
+
+## Frontend ALT-04/05 aceite e Backend ALT-05 AC-07 integrados · 13/12/2026 (tarde)
+
+- **Frontend ALT-04/05** (commit `5eaaddc`, merge `264e379`): Fluxo em etapas resumo → seleção → PDF com prévia obrigatória; POST do PDF usa filtros da última análise aplicada; exportação bloqueada após edição/falha/divergência; seleção reconcilia `campos_basicos` e 7 campos com estado indeterminado; opt-in pessoal não restaurado nem persistido; fixtures movidas para `tools/fixtures/`. Testes Node `56/56` aprovados. [GitHub Actions aprovado](https://github.com/GustavoCSK/VigiRaiva/actions/runs/49137761121).
+- **Backend ALT-05 AC-07** (commits `f149215` + `7125160`, merge `a6a4598`): PDF honra seleção por seção (resumo/mapa/campos), GMT-3, mapa de calor (grade densidade), autorização `dados_pessoais_exportar` no gerador e controlador. Testes ALT `63/63`, `report_limits` OK, `run.php 30/30` OK. [GitHub Actions aprovado](https://github.com/GustavoCSK/VigiRaiva/actions/runs/49138865650).
+- **Teste de autorização corrigido**: Usuário legacy precisa ter `dados_pessoais` e `dados_pessoais_exportar` nas permissões armazenadas para que AuthService e StaffService concordem.
+- **Candidata atual**: `2c450b6` em `v2-test` (3 commits à frente de `8233bba`). CI verde.
+- **Próximos passos**:
+  - Solicitar revisão SEC delta para `2c450b6` (instalador M6 T18 + ALT-05 AC-07 + correção legacy).
+  - Solicitar QA integrada para `2c450b6` (matriz AC-01 a AC-07, RNF-01 a RNF-09).
+  - M5 T17 capacidade: aguardar resposta do Mid-level Backend (worker alinhado a NF04).
+  - M6 T18 instalador: SEC re-revisão pendente.
+  - ALT-06: depende de validação ALT-02/03/05.
+  - Critérios de campo: GPS real, leitor de tela, recuperação hospedagem, homologação municipal — explicitamente abertos.
