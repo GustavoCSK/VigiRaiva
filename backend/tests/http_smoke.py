@@ -63,6 +63,9 @@ def main():
                     time.sleep(.1)
             assert request("/backend/.env.example")[0] == 404
             assert request("/../spec.md")[0] == 404
+            for asset in ("/structured-data.js", "/manifest.json", "/robots.txt", "/sitemap.xml"):
+                assert request(asset)[0] == 200, asset
+            assert request("/tools/fixtures/alt04-fixture.html")[0] == 404
             status, _, body = request("/api/territorio")
             territory = json.loads(body)
             assert status == 200 and territory["crs"] == "CRS:84" and len(territory["bairros"]) == 15

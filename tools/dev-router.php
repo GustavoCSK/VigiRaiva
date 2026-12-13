@@ -13,7 +13,7 @@ if (str_starts_with($path, '/api/')) {
 if ($path === '/') {
     $path = '/index.html';
 }
-if (!preg_match('~^/(?:index\.html|pages/[a-zA-Z0-9/_-]+\.html|assets/[a-zA-Z0-9/_-]+\.(?:css|js|mjs|png|jpg|jpeg|svg|webp|ico|ttf))$~', $path)) {
+if (!preg_match('~^/(?:index\.html|structured-data\.js|manifest\.json|robots\.txt|sitemap\.xml|pages/[a-zA-Z0-9/_-]+\.html|assets/[a-zA-Z0-9/_-]+\.(?:css|js|mjs|png|jpg|jpeg|svg|webp|ico|ttf))$~', $path)) {
     http_response_code(404);
     return true;
 }
