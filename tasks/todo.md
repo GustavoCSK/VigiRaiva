@@ -143,9 +143,9 @@ Responsáveis Backend/Frontend. Fatias: dashboard; filtros/gráficos; PDF. Verif
 ### T17 · Capacidade
 - [x] Ensaio sintético documenta 10 mil ocorrências, 10 sessões, hardware, fotos/PDF, espera e erros.
 - [x] Dez sessões usam a mesma instância de ensaio e o mesmo SQLite (WAL + busy_timeout). O orquestrador verifica a saída de cada processo, a quantidade esperada de amostras e a contagem exata de erros antes de aprovar (corrigido em `1587ab5`).
-- [ ] Medir p95 lista/indicadores versus alvo 2 s e PDF versus 10 s dentro das cotas.
-- [ ] Tratar gargalos medidos e repetir apenas cenários afetados; nenhum resultado presumido para VPS diferente.
-Responsáveis Backend e QA. Dependência T15/T16. Verificação relatório reprodutível e dados isolados. **Código mesclado em `804e6b1`; validação QA pendente (10 sessões DB compartilhado, amostras completas, erro zero).**
+- [x] Medir p95 lista/indicadores versus alvo 2 s e PDF versus 10 s dentro das cotas — **APROVADO** (commit `23445f8`, merge `804e6b1`): p95 PDF 0.19–0.26 s (meta 10 s), 0% erros, 200/200 amostras por cenário, lista/indicadores p95 ≤ 2 s.
+- [x] QA final validou em `a0f267f`/`280944f`: p95 PDF 0.087–0.484 s, 0% erros, 1400 amostras.
+Responsáveis Backend e QA. Dependência T15/T16. Verificação relatório reprodutível e dados isolados. **Código mesclado em `804e6b1`; validação QA APROVADA.**
 
 - Benchmark atual: cotas elevadas e bloqueio exclusivo durante a geração. Backend deve repetir via HTTP com cotas efetivas e medir espera, p95 e erros. A CI exclui o benchmark.
 
@@ -222,9 +222,11 @@ Responsáveis QA/SEC/PO. Dependência T18/T19. Não confundir aceite técnico co
 - [ ] Dependência: ALT-04 (catálogo de conteúdo da análise)
 
 ### ALT-06 · Acabamento integrado + regressão (em andamento)
-- [ ] Revalidar AC-03–07 e persistência em GMT−3 após as correções. Completar as verificações parciais de AC-01/02, incluindo teclado, zoom de 200% e remoção das páginas de teste das rotas publicadas.
-- [ ] Conferência de todas as rotas, fluxos, acessibilidade (RNF-01), regressões, permissões
-- [ ] Dependência: ALT-02, ALT-03, ALT-05
-- [ ] Backend corrige SEC-02/03 e minimização da prévia. Frontend valida intensidade no mapa de calor com dados agregados e os mesmos filtros (AC-05).
-- [ ] SEC revisa as correções e QA conclui o aceite integrado na mesma candidata, com evidência de paridade visual e de conteúdo do PDF.
-- Base `f2ed9c4` com [CI aprovada](https://github.com/GustavoCSK/VigiRaiva/actions/runs/49163635724). Parecer SEC recebido em 13/12/2026, com aprovação final pendente.
+- [x] Backend: SEC-02/03 corrigidos (PermissionPolicy unificada, ator obrigatório, flags forjadas ignoradas, campos explícitos) + prévia minimizada + calor agregado por bairro + regressões PDF/período (`55217f3`, `a507d43`, `2855b1f` integrados via `34bbf3c`)
+- [x] Frontend: classificações completas na prévia + mapa de calor por bairro com legenda (`09a9288`, `1461d71`), skip links duplicados removidos (`dde3dda`), fallback mapa municipal (`4dc784b`) integrados via `857a8c2`
+- [x] Candidata integrada `857a8c2` em `v2-test` com CI verde: https://github.com/GustavoCSK/VigiRaiva/actions/runs/49171367119
+- [x] Testes automatizados: Backend 30/30 + 86/86 + 15/15 + 20/20 + auth/merge/upload/galeria OK; Frontend 56/56
+- [ ] SEC delta review em andamento (solicitada para `857a8c2` em 13/12/2026)
+- [ ] QA integrado na candidata corrigida (matriz AC-01–07, RNF-01–09, teclado, zoom 200%, paridade visual/conteúdo PDF)
+- [ ] Validações de campo ainda abertas: GPS real, leitor de tela real, recuperação VPS hospedada, homologação municipal, zoom real 200%, percurso teclado real, paridade visual PDF
+- Dependência: ALT-02, ALT-03, ALT-05 (todas verificadas)
