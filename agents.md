@@ -352,3 +352,11 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - **Não testados (por especificação)**: GPS aparelho real, leitor de tela real, recuperação hospedagem VPS, homologação municipal, zoom 200%, percurso teclado, paridade visual PDF.
 - [Evidência QA final 280944f](</home/csk/OpenBot/Agents/agent-47a4b5e9-9033-4d07-b055-79d254be4aa4/qa-vigiraiva-280944f-final.md>).
 - **Pipeline completo**: M1–M6 + ALT-00–05 todos verificados (SEC final + QA final sem bloqueadores). **ALT-06 desbloqueado** — páginas informativas usam compositor compartilhado. Rotina retomada para kickoff de ALT-06 (integração final + regressão).
+
+## ALT-06 · regressão e correções de frontend · 13/12/2026
+
+- Mid-level Frontend verificou as seis rotas públicas em 360/768/1440 px e corrigiu o salto duplicado das três páginas informativas no commit `dde3dda`; um único link do compositor recebe o primeiro Tab.
+- Frontend validou os fixtures ALT-02/03/04 no navegador: cards e paginação de pendentes, galeria paginada e diálogo com retorno de foco por Escape, fluxo análise → seleção → voltar e seleção global sem dados pessoais. Em 360/768/1440 px não houve rolagem horizontal nos recortes amostrados.
+- Prévia territorial agora colore áreas de bairro conforme `territorial.celulas[].peso`, com legenda e tabela; sem coordenadas individuais. Classificação inclui porte, saúde, agressividade, agrupamento e status; a prévia bloqueia exportação quando falta parte do contrato. A listagem detalhada usa a nova rota enxuta `/api/relatorios/previa/ocorrencias` (Backend `55217f3`, ainda não integrado neste checkout).
+- O roteador local serve `structured-data.js`, manifest, robots e sitemap, mantendo fixtures fora da árvore publicada. Smoke HTTP e 56 testes Node passam; lint JS/PHP e diff limpos.
+- Aguardando SHA Backend final para confirmar contrato das novas dimensões e paridade do PDF. Zoom real de 200%, leitor de tela real e validações de campo permanecem sem evidência; viewport reduzido não substitui zoom real.
