@@ -128,6 +128,7 @@ Responsáveis Backend/Frontend. Verificação API/UI A3, integridade SQLite/arqu
 ## M5 · Indicadores e relatórios (preparado; depende de M3/M4)
 
 ### T15 · Métricas e seleção comum
+- [ ] Aplicar a decisão de registrar dados em GMT−3. Validar persistência e filtros de dia/mês com dados legados em UTC. Backend recebeu a divergência observada em `8233bba`.
 - [ ] Registradas por registro e fechadas por transição usam mês civil America/Sao_Paulo.
 - [ ] Reaberturas preservam fechamento histórico; mesmo protocolo conta uma vez por mês de fechamento.
 - [ ] Tela/lista/PDF usam seleção autorizada reconciliável, inclusive período vazio e bairro indeterminado.
@@ -146,6 +147,10 @@ Responsáveis Backend/Frontend. Fatias: dashboard; filtros/gráficos; PDF. Verif
 - [ ] Tratar gargalos medidos e repetir apenas cenários afetados; nenhum resultado presumido para VPS diferente.
 Responsáveis Backend e QA. Dependência T15/T16. Verificação relatório reprodutível e dados isolados. **Código mesclado em `804e6b1`; validação QA pendente (10 sessões DB compartilhado, amostras completas, erro zero).**
 
+- Benchmark atual: cotas elevadas e bloqueio exclusivo durante a geração. Backend deve repetir via HTTP com cotas efetivas e medir espera, p95 e erros. A CI exclui o benchmark.
+
+QA independente em `8233bba`. QA obteve 1.400 amostras completas e zero erros de operação em cada ensaio. O PDF completo teve p95 de 10,249 s com cotas ampliadas (alvo de 10 s) e 0,217 s com cotas padrão e PDFs de 74 registros e 33 fotos. O ensaio mediu serviços locais. Carga próxima das cotas, repetibilidade e medição via HTTP seguem abertas.
+
 ### Checkpoint M5
 - [ ] SEC/QA/PO aprovam A4, reconciliação e desempenho medido.
 - [ ] Commit/push origin/v2-test e CI aprovada.
@@ -156,11 +161,12 @@ Responsáveis Backend e QA. Dependência T15/T16. Verificação relatório repro
 - [x] Instalação Linux limpa reproduzível com PHP CLI/FPM verificado e HTTPS de ensaio (corrigido em `486d6c0`: PHP_BIN/Composer canônicos, migrações/admin como PHP-FPM, storage privado, sem fallback `/tmp`).
 - [x] Banco vazio, primeiro administrador, migrações e armazenamento privado verificados; reinício preserva operação.
 - [ ] Atualização/reversão, espaço em disco e monitoramento/alerta de backup documentados e exercitados.
-Responsável Backend, PO documentação raiz. Verificação A6 em ambiente de ensaio explicitamente identificado; não implantar produção por inferência. **Código mesclado em `804e6b1`; SEC re-review pendente (achados HIGH TOCTOU + MEDIUM root SQLite endereçados).**
+Responsável Backend, PO documentação raiz. Verificação A6 em ambiente de ensaio explicitamente identificado; não implantar produção por inferência. **Código mesclado em `804e6b1`; SEC confirmou as duas correções originais. Aprovação retida até corrigir o provisionamento de subdiretórios e antecipar a verificação dos arquivos auxiliares do SQLite.**
 
 ### T19 · Backup e restauração
 - [x] Backup consistente de SQLite/fotos com acesso restrito e cópia pré-atualização.
 - [x] Restaurar em destino vazio, verificar integridade e fotos por amostra (corrigido em `c170315`: valida backup de fotos antes de copiar, evita banco parcial que bloqueia retry; teste `restore_preflight_test.py` adicionado).
+- Evidência local do PO em `8233bba`: `python3 backend/tests/restore_preflight_test.py` passou.
 - [ ] Medir perda/tempo contra alvos 24 h/4 h e identificar dependência de destino externo.
 Responsáveis Backend/QA. Verificação A6, falha de backup e recuperação. Dependência T18. **Código mesclado em `804e6b1`; validação em hospedagem pendente.**
 
@@ -178,34 +184,44 @@ Responsáveis QA/SEC/PO. Dependência T18/T19. Não confundir aceite técnico co
 
 ## ALT · Alterações de interface e relatórios (espec. /home/csk/OpenBot/Shared/Transfers/b004d859-4dcb-4944-8e11-5ca76dc8359d/spec-alterações.md)
 
+### ALT-00 · Especificação local
+- [x] Documento local contém requisitos, critérios de aceite, decisões e marcos.
+- [x] ALT-00 validado. A branch local `docs/alt-00` contém a especificação no commit `15d6bf0eaabd5066c329501b9c4bc1fd8188c06a`. A cópia versionada confere com o arquivo compartilhado e registra as quatro decisões do solicitante.
+
 ### ALT-01 · Estrutura única + base visual (CONCLUÍDO)
 - [x] Compositor único, tokens compartilhados, hierarquia de tela, regressão completa
 - [x] Push: `fa97136`, CI [48666354500](https://github.com/GustavoCSK/VigiRaiva/actions/runs/48666354500)
 
-### ALT-03 · Galeria animal (CONCLUÍDO)
+### ALT-03 · Galeria animal (INTEGRAÇÃO ABERTA)
 - [x] Frontend: grid paginado, proveniência, fallback, lightbox acessível (`f9d83e3`)
-- [x] Backend: API paginada `GET /api/animais/{id}/fotos?pagina=&limite=` (`18485bd`)
-- [x] Push: `3cd29ee`, CI [48666396830](https://github.com/GustavoCSK/VigiRaiva/actions/runs/48666396830)
+- [ ] Integrar e validar a API paginada `GET /api/animais/{id}/fotos?pagina=&limite=`. A implementação local `18485bd` está fora do histórico de `v2-test`. Conferir permissões, dados mínimos e proveniência após unificação e correção.
+- [x] Push do frontend: `3cd29ee`, CI [48666396830](https://github.com/GustavoCSK/VigiRaiva/actions/runs/48666396830)
 
 ### ALT-02 · Painel operacional (PENDENTE)
+- [ ] Separar os filtros públicos dos filtros operacionais e validar os predicados de período e pendência em comum.
 - [ ] Backend: contadores agregados por período (total + `andamento='pendente'`) + lista paginada pendentes ordenada por `enviada_em` ASC
 - [ ] Backend: contrato de filtros normalizado (America/Sao_Paulo, fim inclusivo → exclusivo next-day)
 - [ ] Frontend: dois cards (total, pendentes) + lista paginada + botão seletor de período na home do servidor
 - [ ] Dependência: ALT-01 estável
 
 ### ALT-04 · Resumo do período em Relatórios (PENDENTE)
+- [ ] Alinhar o escopo das agregações e da prévia com os filtros aceitos e minimizar os dados enviados ao mapa.
 - [ ] Backend: contrato de filtros compartilhado → agregações (geral, série, classificação, territorial, animais) + mapa de calor (pontos + concentração local, sem tile externo)
 - [ ] Backend: paginação de registros detalhados com fotos por expansão
 - [ ] Frontend: categorias retráteis (acordeões teclado), gráficos SVG + mapa local, estado vazio explicado, falha parcial por categoria
 - [ ] Dependência: ALT-01 estável
 
-### ALT-05 · Seleção uniforme + exportação PDF (PENDENTE)
+### ALT-05 · Seleção uniforme + exportação PDF (AC-06/07 ABERTOS)
+- [ ] A revisão estática identificou divergência entre a autorização de dados pessoais e as opções usadas pelo gerador. Backend recebeu a correção para validar e autorizar as mesmas opções consumidas pelo PDF. A revisão defensiva de SEC foi reenfileirada após interrupção.
+- [ ] Corrigir PDF com campos desmarcados, totais exibidos sem seleção de resumo, mapa de pontos no lugar da camada de calor e datas em UTC. PO confirmou campos extras em PDFs de resumo e mapa no commit `8233bba`.
+- [ ] Usar os filtros do último resumo válido na exportação. Conferir voltar/cancelar, sincronização de grupos e bloqueio de exportação se a análise falhar.
 - [ ] Backend: catálogo único de seções/itens exportáveis (IDs estáveis, validação servidor), reutilizar `SelectionService`/`ReportService`/`SimplePdf`
 - [ ] Backend: exportação respeita seleção, filtros, opt-in dados pessoais, limites de exportação, rejeição explícita de excedentes
 - [ ] Frontend: componente visual único (checkbox 20×20, alvo 44×44, não-cor), hierarquia grupos/itens, estado intermediário, "Selecionar todos"/"Limpar" (dados pessoais nunca por ação global)
 - [ ] Frontend: fluxo Resumo → Seleção (voltar/cancelar) → Gerar PDF (progresso, anti-duplo, preserva escolhas em falha)
 - [ ] Dependência: ALT-04 (catálogo de conteúdo da análise)
 
-### ALT-06 · Acabamento integrado + regressão (PENDENTE)
+### ALT-06 · Acabamento integrado + regressão (REPROVADO EM `8233bba`)
+- [ ] Revalidar AC-03–07 e persistência em GMT−3 após as correções. Completar as verificações parciais de AC-01/02, incluindo teclado, zoom de 200% e remoção das páginas de teste das rotas publicadas.
 - [ ] Conferência de todas as rotas, fluxos, acessibilidade (RNF-01), regressões, permissões
 - [ ] Dependência: ALT-02, ALT-03, ALT-05
