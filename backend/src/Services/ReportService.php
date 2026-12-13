@@ -63,6 +63,14 @@ final class ReportService
         if (array_key_exists('campos', $request)) {
             $normalized['campos'] = $request['campos'];
         }
+        if (in_array('campos_basicos', $selecao, true)) {
+            $allowedFields = ['protocolo', 'tipo', 'data', 'local', 'andamento', 'caracteristicas', 'animal'];
+            $fields = $request['campos'] ?? null;
+            if (!is_array($fields) || !array_is_list($fields) || $fields === []
+                || array_diff($fields, $allowedFields) || count($fields) !== count(array_unique($fields))) {
+                throw new ApiError(422, 'VALIDATION_ERROR', 'Selecione campos válidos para os registros', ['campos' => 'Escolha ao menos um campo permitido']);
+            }
+        }
         $flags = [];
         foreach ($selecao as $id) {
             match ($id) {
@@ -79,6 +87,9 @@ final class ReportService
 
     public function generate(array $request, ?int $user = null): string
     {
+        if (array_key_exists('selecao', $request)) {
+            $request = self::selecao($request);
+        }
         $filters = $request['filtros'] ?? [];
         if (!is_array($filters)) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Filtros inválidos');
@@ -98,7 +109,7 @@ final class ReportService
         $withPhotos = ($request['incluir_fotos'] ?? false) === true;
         $withMap = ($request['incluir_mapa'] ?? false) === true;
         $withPersonal = ($request['incluir_dados_pessoais'] ?? false) === true;
-        if ($isSelection && $withPersonal && $user !== null && !$this->staff->userCanExportPersonal($user)) {
+        if ($withPersonal && ($user === null || !$this->staff->userCanExportPersonal($user))) {
             throw new ApiError(403, 'FORBIDDEN', 'Sem permissão para exportar dados pessoais', ['dados_pessoais' => 'É necessário a permissão dados_pessoais_exportar']);
         }
         $withSummary = $isSelection && in_array('resumo', $request['selecao'], true);

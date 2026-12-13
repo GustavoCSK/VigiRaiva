@@ -121,6 +121,29 @@ final class StaffService
         return ['items' => $items, 'pagina' => $page, 'limite' => $limit, 'total' => (int) $count->fetchColumn()];
     }
 
+    /** Paginated report preview with only the columns the preview renders. */
+    public function reportPreviewList(array $query): array
+    {
+        $page = max(1, (int) ($query['pagina'] ?? 1));
+        $limit = min(100, max(1, (int) ($query['limite'] ?? 20)));
+        $filter = $this->filters($query);
+        $from = ' FROM ocorrencias o JOIN animais a ON a.id=o.animal_id';
+        $count = $this->db->prepare('SELECT COUNT(*)' . $from . $filter['sql']);
+        $count->execute($filter['params']);
+        $pending = ($query['status'] ?? $query['andamento'] ?? null) === 'pendente';
+        $order = $pending ? 'datetime(o.enviada_em) ASC, o.id ASC' : 'o.id DESC';
+        $stmt = $this->db->prepare('SELECT o.id,o.protocolo,o.tipo,o.enviada_em,o.bairro_id' . $from . $filter['sql'] . ' ORDER BY ' . $order . ' LIMIT ? OFFSET ?');
+        foreach (array_merge($filter['params'], [$limit, ($page - 1) * $limit]) as $index => $value) {
+            $stmt->bindValue($index + 1, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $stmt->execute();
+        $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($items as &$item) {
+            $item['id'] = (int) $item['id'];
+        }
+        return ['items' => $items, 'pagina' => $page, 'limite' => $limit, 'total' => (int) $count->fetchColumn()];
+    }
+
     /**
      * Cartões da home operacional (ALT-02).
      *
@@ -178,12 +201,7 @@ final class StaffService
         if (!$user) {
             return false;
         }
-        $permissoes = json_decode($user['permissoes'] ?? '[]', true);
-        $permissoes = is_array($permissoes) && array_is_list($permissoes) ? $permissoes : [];
-        if (in_array('dados_pessoais_exportar', $permissoes, true)) {
-            return true;
-        }
-        return $user['perfil'] === 'gestor' || $user['perfil'] === 'administrador';
+        return in_array('dados_pessoais_exportar', PermissionPolicy::forUser($user), true);
     }
 
     /**

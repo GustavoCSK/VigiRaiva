@@ -47,27 +47,7 @@ final class AuthService
             }
             throw new ApiError(401, 'UNAUTHENTICATED', 'Faça login para continuar');
         }
-        $legacy = json_decode($user['permissoes']);
-        $legacy = is_array($legacy) && array_is_list($legacy) ? $legacy : [];
-        $legacy = array_values(array_intersect(['atendimento', 'unificacao', 'exportacao', 'dados_pessoais'], array_filter($legacy, 'is_string')));
-        $permissions = match ($user['perfil']) {
-            'agente' => ['atendimento', 'unificacao', 'exportacao', 'dados_pessoais', 'contato_consultar'],
-            'gestor' => ['atendimento', 'unificacao', 'exportacao', 'dados_pessoais', 'contato_consultar', 'dados_pessoais_exportar', 'unificacao_corrigir', 'status_gerenciar'],
-            'administrador' => ['atendimento', 'unificacao', 'exportacao', 'dados_pessoais', 'contato_consultar', 'dados_pessoais_exportar', 'unificacao_corrigir', 'usuarios_administrar', 'status_gerenciar'],
-            null => $legacy,
-            default => [],
-        };
-        if ($user['perfil'] === null) {
-            if (in_array('dados_pessoais', $legacy, true)) {
-                $permissions[] = 'contato_consultar';
-                if (in_array('exportacao', $legacy, true)) {
-                    $permissions[] = 'dados_pessoais_exportar';
-                }
-            }
-            if (in_array('unificacao', $legacy, true)) {
-                $permissions[] = 'unificacao_corrigir';
-            }
-        }
+        $permissions = PermissionPolicy::forUser($user);
         return ['usuario' => ['id' => (int) $user['id'], 'usuario' => $user['usuario'], 'permissoes' => $permissions, 'perfil' => $user['perfil']], 'csrf_token' => $_SESSION['csrf'] ?? ''];
     }
 

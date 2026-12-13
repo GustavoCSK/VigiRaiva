@@ -24,8 +24,8 @@ $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec('PRAGMA foreign_keys = ON');
 VigiRaiva\Support\Migrator::run($db, dirname(__DIR__) . '/database/migrations');
 
-$db->prepare('INSERT INTO usuarios (usuario,senha_hash) VALUES (?,?)')
-    ->execute(['alt-synthetic', password_hash('synthetic-password-123', PASSWORD_DEFAULT)]);
+$db->prepare('INSERT INTO usuarios (usuario,senha_hash,permissoes) VALUES (?,?,?)')
+    ->execute(['alt-synthetic', password_hash('synthetic-password-123', PASSWORD_DEFAULT), '[]']);
 $usuarioAlt = (int) $db->query("SELECT id FROM usuarios WHERE usuario='alt-synthetic'")->fetchColumn();
 
 $statusPendente = (int) $db->query("SELECT id FROM status WHERE codigo='pendente'")->fetchColumn();
@@ -88,6 +88,10 @@ $pend = $staff->list(['status' => 'pendente']);
 check($pend['total'] === 2, 'list: status=pendente é alias de andamento (o1, o3)');
 check(array_column($pend['items'], 'protocolo') === ['OC-ALT-03', 'OC-ALT-01'], 'pendentes ordenadas do mais antigo');
 check($staff->publicIndicators(['inicio' => '2026-12-01', 'fim' => '2026-12-31', 'protocolo' => 'OC-ALT-01'])['total'] === 2, 'indicadores publicos ignoram filtro operacional');
+
+$preview = $staff->reportPreviewList(['inicio' => '2026-12-01', 'fim' => '2026-12-31', 'pagina' => 1, 'limite' => 1]);
+check($preview['total'] === 2 && count($preview['items']) === 1 && $preview['pagina'] === 1 && $preview['limite'] === 1, 'previa: paginação e filtros iguais aos registros');
+check(array_keys($preview['items'][0]) === ['id', 'protocolo', 'tipo', 'enviada_em', 'bairro_id'], 'previa: projeção sem coordenadas ou fotos');
 
 // ============ ALT-04 : resumo do período ============
 $resumo = $analytics->summary(['inicio' => '2026-12-01', 'fim' => '2026-12-31']);
@@ -273,7 +277,7 @@ try {
 } catch (ApiError $e) {
     check($e->status === 403, 'generate: dados_pessoais sem permissão retorna 403');
 }
-// Sem usuário (cli/worker legado) não dispara a checagem de permissão da seleção
+// Renderização sem usuário continua disponível apenas para conteúdo não pessoal.
 $pdfLegado = $report->generate(ReportService::selecao([
     'selecao' => ['resumo'], 'filtros' => $filters,
 ]));

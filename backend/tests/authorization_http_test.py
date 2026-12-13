@@ -145,7 +145,7 @@ def main():
         with closing(sqlite3.connect(env["DB_PATH"])) as db:
             db.execute(
                 "UPDATE usuarios SET perfil=NULL, permissoes=? WHERE usuario=?",
-                ('["atendimento","unificacao","exportacao","dados_pessoais","dados_pessoais_exportar"]', "synthetic-legacy"),
+                ('["atendimento","unificacao","exportacao","dados_pessoais"]', "synthetic-legacy"),
             )
             db.commit()
 
@@ -199,6 +199,13 @@ def main():
 
             status, _, body = visitor.request(f"/api/ocorrencias/{attack['id']}")
             assert status == 401, (status, body[:200])
+            status, _, body = visitor.request("/api/relatorios/previa/ocorrencias?pagina=1&limite=20")
+            assert status == 401, (status, body[:200])
+            status, _, body = agent.request("/api/relatorios/previa/ocorrencias?pagina=1&limite=20")
+            assert status == 200, (status, body[:200])
+            preview = json.loads(body)
+            assert preview["total"] == 2 and preview["pagina"] == 1 and preview["limite"] == 20, preview
+            assert set(preview["items"][0]) == {"id", "protocolo", "tipo", "enviada_em", "bairro_id"}, preview
             status, _, body = agent.request(f"/api/ocorrencias/{attack['id']}")
             assert status == 200, (status, body[:200])
             occurrence = json.loads(body)["ocorrencia"]
