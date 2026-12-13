@@ -18,6 +18,11 @@ if (page === "home") {
   app.innerHTML = `${header()}<main id="main" class="shell home"><div class="home-intro"><p class="kicker">Vigilância e cuidado no território</p><h1>Encontrou um cão ou sofreu uma mordedura?</h1><p>Registre o que aconteceu e marque o local. A equipe municipal receberá o relato.</p></div><div class="choice-grid"><a class="choice" href="/pages/ocorrencia.html?tipo=mordedura"><span class="choice-icon" aria-hidden="true">!</span><h2>Fui mordido(a)</h2><p>Informe a mordedura e, se desejar, um contato para a equipe.</p><strong>Registrar mordedura</strong></a><a class="choice" href="/pages/ocorrencia.html?tipo=avistamento"><span class="choice-icon" aria-hidden="true">◎</span><h2>Avistei um cão</h2><p>Compartilhe onde o cão foi visto e suas características.</p><strong>Registrar avistamento</strong></a></div><p class="quiet">O registro pode ser feito sem nome. Ao final, você receberá um número de protocolo.</p></main>${footer}`;
 } else if (page === "form") initForm();
 else if (["login", "painel", "ocorrencias", "detalhe", "animais", "mapas", "relatorios", "alertas", "status", "conta", "usuarios"].includes(page)) initServer(app, header, footer, page);
+else if (["privacidade", "termos", "acessibilidade"].includes(page)) {
+  const main = document.querySelector("#main");
+  const content = main ? main.innerHTML : "";
+  app.innerHTML = `${header()}<main id="main" role="main">${content}</main>${footer}`;
+}
 
 function initForm() {
   const tipo =
