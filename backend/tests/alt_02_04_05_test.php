@@ -79,6 +79,20 @@ check($home['periodo']['fim'] === '2026-12-31', 'home: periodo.fim');
 check($home['total'] === 2, 'home: total no período (o1, o2; o3 de Nov está fora)');
 check($home['pendentes'] === 1, 'home: pendentes no período (o1; o2 está concluido)');
 
+// O filtro comum deve manter o total do card, o total pendente e a lista no
+// mesmo escopo; leitura é independente do andamento.
+$staff->read($o1, $usuarioAlt);
+$filteredDecember = ['inicio' => '2026-12-01', 'fim' => '2026-12-31', 'categoria' => 'ataque'];
+$filteredHome = $staff->home($filteredDecember);
+$filteredPending = $staff->list($filteredDecember + ['status' => 'pendente']);
+check($filteredHome['total'] === 1 && $filteredHome['pendentes'] === 1, 'home: os dois cards preservam período e categoria aplicados');
+check($filteredPending['total'] === $filteredHome['pendentes'] && $filteredPending['items'][0]['protocolo'] === 'OC-ALT-01', 'list: pendentes compartilham filtros dos cards');
+check($filteredPending['items'][0]['lida'] === true, 'pendente lida continua pendente');
+$filteredNovember = ['inicio' => '2026-11-01', 'fim' => '2026-11-30', 'categoria' => 'ataque'];
+$novemberHome = $staff->home($filteredNovember);
+$novemberPending = $staff->list($filteredNovember + ['status' => 'pendente']);
+check($novemberHome['total'] === 1 && $novemberHome['pendentes'] === 1 && $novemberPending['total'] === 1, 'home e lista aplicam o segundo período selecionado');
+
 // Período ausente = mês corrente não se aplica a dados fixos; testa default preenchido
 $homeDefault = $staff->home([]);
 check(is_array($homeDefault['periodo']) && isset($homeDefault['periodo']['inicio']), 'home: periodo preenchido quando ausente');

@@ -139,6 +139,7 @@ def main():
             "synthetic-manager": "gestor",
             "synthetic-admin": "administrador",
             "synthetic-legacy": "agente",
+            "synthetic-no-access": "agente",
         }
         for username, role in users.items():
             create_user(env, username, role)
@@ -146,6 +147,10 @@ def main():
             db.execute(
                 "UPDATE usuarios SET perfil=NULL, permissoes=? WHERE usuario=?",
                 ('["atendimento","unificacao","exportacao","dados_pessoais"]', "synthetic-legacy"),
+            )
+            db.execute(
+                "UPDATE usuarios SET perfil=NULL, permissoes='[]' WHERE usuario=?",
+                ("synthetic-no-access",),
             )
             db.commit()
 
@@ -170,6 +175,16 @@ def main():
                     time.sleep(0.1)
             status, _, _ = visitor.request("/api/ocorrencias")
             assert status == 401, status
+            status, _, body = visitor.request("/api/animais/1/fotos")
+            assert status == 401, (status, body[:200])
+            status, _, body = visitor.request("/api/imagens/1")
+            assert status == 401, (status, body[:200])
+            no_access = Client(base)
+            login(no_access, "synthetic-no-access")
+            status, _, body = no_access.request("/api/animais/1/fotos")
+            assert status == 403, (status, body[:200])
+            status, _, body = no_access.request("/api/imagens/1")
+            assert status == 403, (status, body[:200])
 
             # Unsafe login attempts must not replace an authenticated browser session.
             agent = Client(base)
@@ -210,6 +225,10 @@ def main():
             assert status == 200, (status, body[:200])
             occurrence = json.loads(body)["ocorrencia"]
             assert [occurrence.get(key) for key in ("nome", "telefone", "cpf")] == [PERSON_NAME, PERSON_PHONE, PERSON_CPF]
+            with closing(sqlite3.connect(env["DB_PATH"])) as db:
+                animal_id = db.execute("SELECT animal_id FROM ocorrencias WHERE id=?", (attack["id"],)).fetchone()[0]
+            status, _, body = agent.request(f"/api/animais/{animal_id}/fotos")
+            assert status == 200 and json.loads(body)["total"] == 0, (status, body[:200])
             assert "unificacao_corrigir" not in json.loads(agent.request("/api/sessao")[2])["usuario"]["permissoes"]
 
             expect_pdf(agent, agent_csrf, include_personal=False, should_include_contact=False)
