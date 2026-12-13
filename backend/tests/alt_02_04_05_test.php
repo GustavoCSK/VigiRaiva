@@ -24,8 +24,8 @@ $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $db->exec('PRAGMA foreign_keys = ON');
 VigiRaiva\Support\Migrator::run($db, dirname(__DIR__) . '/database/migrations');
 
-$db->prepare('INSERT INTO usuarios (usuario,senha_hash) VALUES (?,?)')
-    ->execute(['alt-synthetic', password_hash('synthetic-password-123', PASSWORD_DEFAULT)]);
+$db->prepare('INSERT INTO usuarios (usuario,senha_hash,permissoes) VALUES (?,?,?)')
+    ->execute(['alt-synthetic', password_hash('synthetic-password-123', PASSWORD_DEFAULT), '[]']);
 $usuarioAlt = (int) $db->query("SELECT id FROM usuarios WHERE usuario='alt-synthetic'")->fetchColumn();
 
 $statusPendente = (int) $db->query("SELECT id FROM status WHERE codigo='pendente'")->fetchColumn();
@@ -66,7 +66,7 @@ $o1 = ocorrencia($db, $a1, 'OC-ALT-01', 'ataque', '2026-12-10 12:00:00', 'penden
 // o2: avistamento, concluido, dezembro (registro + fechamento)
 $o2 = ocorrencia($db, $a2, 'OC-ALT-02', 'avistamento', '2026-12-12 09:00:00', 'concluido', 'mordedura', 'determinado');
 // o3: ataque, pendente, novembro (fora do período pedido)
-$o3 = ocorrencia($db, $a3, 'OC-ALT-03', 'ataque', '2026-11-20 14:00:00', 'pendente', 'lambedura', 'determinado');
+$o3 = ocorrencia($db, $a3, 'OC-ALT-03', 'ataque', '2026-11-20 14:00:00', 'pendente', null, 'determinado');
 fechamento($db, $o2, '2026-12-18 10:00:00');
 
 $staff = new StaffService($db);
@@ -79,6 +79,20 @@ check($home['periodo']['fim'] === '2026-12-31', 'home: periodo.fim');
 check($home['total'] === 2, 'home: total no período (o1, o2; o3 de Nov está fora)');
 check($home['pendentes'] === 1, 'home: pendentes no período (o1; o2 está concluido)');
 
+// O filtro comum deve manter o total do card, o total pendente e a lista no
+// mesmo escopo; leitura é independente do andamento.
+$staff->read($o1, $usuarioAlt);
+$filteredDecember = ['inicio' => '2026-12-01', 'fim' => '2026-12-31', 'categoria' => 'ataque'];
+$filteredHome = $staff->home($filteredDecember);
+$filteredPending = $staff->list($filteredDecember + ['status' => 'pendente']);
+check($filteredHome['total'] === 1 && $filteredHome['pendentes'] === 1, 'home: os dois cards preservam período e categoria aplicados');
+check($filteredPending['total'] === $filteredHome['pendentes'] && $filteredPending['items'][0]['protocolo'] === 'OC-ALT-01', 'list: pendentes compartilham filtros dos cards');
+check($filteredPending['items'][0]['lida'] === true, 'pendente lida continua pendente');
+$filteredNovember = ['inicio' => '2026-11-01', 'fim' => '2026-11-30', 'categoria' => 'ataque'];
+$novemberHome = $staff->home($filteredNovember);
+$novemberPending = $staff->list($filteredNovember + ['status' => 'pendente']);
+check($novemberHome['total'] === 1 && $novemberHome['pendentes'] === 1 && $novemberPending['total'] === 1, 'home e lista aplicam o segundo período selecionado');
+
 // Período ausente = mês corrente não se aplica a dados fixos; testa default preenchido
 $homeDefault = $staff->home([]);
 check(is_array($homeDefault['periodo']) && isset($homeDefault['periodo']['inicio']), 'home: periodo preenchido quando ausente');
@@ -88,6 +102,10 @@ $pend = $staff->list(['status' => 'pendente']);
 check($pend['total'] === 2, 'list: status=pendente é alias de andamento (o1, o3)');
 check(array_column($pend['items'], 'protocolo') === ['OC-ALT-03', 'OC-ALT-01'], 'pendentes ordenadas do mais antigo');
 check($staff->publicIndicators(['inicio' => '2026-12-01', 'fim' => '2026-12-31', 'protocolo' => 'OC-ALT-01'])['total'] === 2, 'indicadores publicos ignoram filtro operacional');
+
+$preview = $staff->reportPreviewList(['inicio' => '2026-12-01', 'fim' => '2026-12-31', 'pagina' => 1, 'limite' => 1]);
+check($preview['total'] === 2 && count($preview['items']) === 1 && $preview['pagina'] === 1 && $preview['limite'] === 1, 'previa: paginação e filtros iguais aos registros');
+check(array_keys($preview['items'][0]) === ['id', 'protocolo', 'tipo', 'enviada_em', 'bairro_id'], 'previa: projeção sem coordenadas ou fotos');
 
 // ============ ALT-04 : resumo do período ============
 $resumo = $analytics->summary(['inicio' => '2026-12-01', 'fim' => '2026-12-31']);
@@ -109,6 +127,9 @@ check($dez['registradas'] === 2, 'resumo: dezembro 2 registradas');
 check($dez['ataques'] === 1, 'resumo: dezembro 1 ataque');
 check($dez['avistamentos'] === 1, 'resumo: dezembro 1 avistamento');
 check($dez['fechadas'] === 1, 'resumo: dezembro 1 fechada (o2)');
+$nov = $analytics->summary(['inicio' => '2026-11-01', 'fim' => '2026-11-30'])['temporal'][0];
+check($nov['mes'] === '2026-11' && $nov['fechadas'] === 0, 'resumo: mês sem fechamento informa zero');
+check($analytics->summary(['inicio' => '2026-11-01', 'fim' => '2026-11-30'])['classificacao']['contatos_ataque'] === [['contato' => 'não informado', 'total' => 1]], 'resumo: contato ausente tem categoria explícita');
 // Fechamentos usam o mesmo escopo (período + filtros extras) do restante do resumo.
 $filtrado = $analytics->summary(['inicio' => '2026-12-01', 'fim' => '2026-12-31', 'bairro' => 'inexistente']);
 $dezFiltrado = null;
@@ -128,6 +149,10 @@ check($porCat['ataque'] === 1, 'resumo: classificacao ataque=1');
 check($porCat['avistamento'] === 1, 'resumo: classificacao avistamento=1');
 // o1 é ataque de dezembro com contato 'arranhao' -> contatos_ataque deve ter arranhao=1
 check(count($resumo['classificacao']['contatos_ataque']) === 1 && $resumo['classificacao']['contatos_ataque'][0]['contato'] === 'arranhao', 'resumo: contatos_ataque arranhao=1');
+foreach (['por_porte' => 'medio', 'por_saude' => 'saudavel', 'por_agressividade' => 'não', 'por_agrupamento' => 'não', 'por_status' => 'não informado'] as $dimension => $value) {
+    check($resumo['classificacao'][$dimension] === [['valor' => $value, 'total' => 2]], "resumo: $dimension inclui dois registros");
+}
+check($resumo['animais_total_distintos'] === 2, 'resumo: dois animais distintos');
 
 // Territorial: células agregadas, sem coordenadas exatas
 check($resumo['territorial']['total'] === 2, 'resumo: territorial total=2');
@@ -148,12 +173,24 @@ try {
 } catch (ApiError $e) {
     check($e->status === 422, 'resumo: data invalida retorna 422');
 }
+try {
+    $analytics->summary(['inicio' => ['2026-12-01']]);
+    throw new RuntimeException('Esperava 422 para data não textual');
+} catch (ApiError $e) {
+    check($e->status === 422, 'resumo: data não textual retorna 422');
+}
 // Período invertido (início posterior ao fim) -> 422, fuso local GMT-3.
 try {
     $analytics->summary(['inicio' => '2026-12-31', 'fim' => '2026-12-01']);
     throw new RuntimeException('Esperava 422 para período invertido');
 } catch (ApiError $e) {
     check($e->status === 422, 'resumo: período invertido retorna 422');
+}
+try {
+    $analytics->summary(['inicio' => '2026-12-31', 'fim' => '2026-12-30']);
+    throw new RuntimeException('Esperava 422 quando início é o dia seguinte ao fim');
+} catch (ApiError $e) {
+    check($e->status === 422, 'resumo: dias consecutivos invertidos retornam 422');
 }
 
 // ============ ALT-05 : catalogo de selecao ============
@@ -190,6 +227,12 @@ try {
 // selecao: campos valido com campos_basicos
 $norm3 = ReportService::selecao(['selecao' => ['campos_basicos'], 'filtros' => [], 'campos' => ['protocolo', 'data']]);
 check($norm3['campos'] === ['protocolo', 'data'], 'selecao: campos valido com campos_basicos');
+try {
+    ReportService::selecao(['selecao' => ['campos_basicos'], 'campos' => [['protocolo']]]);
+    throw new RuntimeException('Esperava 422 para campo não textual');
+} catch (ApiError $e) {
+    check($e->status === 422, 'selecao: campo não textual retorna 422');
+}
 
 // selecao: ID invalido -> 422
 try {
@@ -241,6 +284,9 @@ $mapOnly = $report->generate(ReportService::selecao(['selecao' => ['mapa'], 'fil
 check(str_contains($mapOnly, 'Mapa de calor') && str_contains($mapOnly, ' re f Q'), 'PDF mapa desenha calor');
 check(!str_contains($mapOnly, 'OC-ALT-01') && !str_contains($mapOnly, 'Total: 2'), 'PDF mapa omite campos e resumo');
 check(!str_contains($mapOnly, 'PESSOA-SINTETICA'), 'PDF mapa omite pessoais');
+$currentMonthStart = (new DateTimeImmutable('now', new DateTimeZone('-03:00')))->modify('first day of this month')->format('Y-m-d');
+$mapDefault = $report->generate(ReportService::selecao(['selecao' => ['mapa'], 'filtros' => []]));
+check(str_contains($mapDefault, 'Periodo: ' . $currentMonthStart), 'PDF mapa sem datas usa mês corrente igual à prévia');
 $onlyDate = $report->generate(ReportService::selecao(['selecao' => ['campos_basicos'], 'filtros' => $filters, 'campos' => ['data']]));
 check(!str_contains($onlyDate, 'OC-ALT-01') && str_contains($onlyDate, '2026-12-10'), 'PDF exporta somente a data local escolhida');
 
@@ -273,7 +319,7 @@ try {
 } catch (ApiError $e) {
     check($e->status === 403, 'generate: dados_pessoais sem permissão retorna 403');
 }
-// Sem usuário (cli/worker legado) não dispara a checagem de permissão da seleção
+// Renderização sem usuário continua disponível apenas para conteúdo não pessoal.
 $pdfLegado = $report->generate(ReportService::selecao([
     'selecao' => ['resumo'], 'filtros' => $filters,
 ]));

@@ -200,6 +200,11 @@ final class ApiController
             $this->json($this->analytics->summary($_GET));
             return;
         }
+        if ($method === 'GET' && $path === '/api/relatorios/previa/ocorrencias') {
+            $this->auth->requirePermission('atendimento');
+            $this->json($this->staff->reportPreviewList($_GET));
+            return;
+        }
         // ALT-05 — catálogo de seleção de exportação (5 IDs estáveis, opt-in).
         if ($method === 'GET' && $path === '/api/exportacao/catalogo') {
             $this->json(ReportService::catalogo());

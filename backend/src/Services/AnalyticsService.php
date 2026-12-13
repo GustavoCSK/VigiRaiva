@@ -133,7 +133,7 @@ final class AnalyticsService
         $filter = $this->staff->filters($query);
         $from = ' FROM ocorrencias o JOIN animais a ON a.id=o.animal_id';
 
-        $stmt = $this->db->prepare('SELECT COUNT(*) total,
+        $stmt = $this->db->prepare('SELECT COUNT(*) total, COUNT(DISTINCT a.id) animais_total_distintos,
             SUM(CASE WHEN o.andamento=\'pendente\' THEN 1 ELSE 0 END) pendentes,
             SUM(CASE WHEN o.andamento=\'concluido\' THEN 1 ELSE 0 END) concluidos' . $from . $filter['sql']);
         $stmt->execute($filter['params']);
@@ -147,6 +147,7 @@ final class AnalyticsService
         $fechadas = $this->closureSeries($this->staff->filterConditions($query), $inicio, $fim);
         $meses = [];
         foreach ($temporal as $row) {
+            $row['fechadas'] = 0;
             $meses[$row['mes']] = $row;
         }
         foreach ($fechadas as $mes => $total) {
@@ -173,6 +174,7 @@ final class AnalyticsService
             'temporal' => array_values($meses),
             'classificacao' => $classificacao,
             'territorial' => $territorial,
+            'animais_total_distintos' => (int) $geral['animais_total_distintos'],
             'animais' => $animais,
         ];
     }
@@ -192,9 +194,9 @@ final class AnalyticsService
         return [$inicio, $fim];
     }
 
-    private function parseDate(string $value, string $key, \DateTimeZone $zone): \DateTimeImmutable
+    private function parseDate(mixed $value, string $key, \DateTimeZone $zone): \DateTimeImmutable
     {
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value, $zone);
+        $date = is_string($value) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $value, $zone) : false;
         if (!$date || $date->format('Y-m-d') !== $value) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Data inválida', [$key => 'Use AAAA-MM-DD']);
         }
@@ -275,8 +277,9 @@ final class AnalyticsService
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $entrada = ['categoria' => $row['categoria'], 'contato' => $row['contato'], 'total' => (int) $row['total']];
             $porCategoria[$row['categoria']] = (($porCategoria[$row['categoria']] ?? 0) + (int) $row['total']);
-            if ($row['categoria'] === 'ataque' && $row['contato'] !== null) {
-                $contatosAtaque[$row['contato']] = (($contatosAtaque[$row['contato']] ?? 0) + (int) $row['total']);
+            if ($row['categoria'] === 'ataque') {
+                $contact = $row['contato'] ?: 'não informado';
+                $contatosAtaque[$contact] = (($contatosAtaque[$contact] ?? 0) + (int) $row['total']);
             }
         }
         return [
@@ -284,7 +287,24 @@ final class AnalyticsService
                 array_keys($porCategoria), array_values($porCategoria)),
             'contatos_ataque' => array_map(static fn(string $contato, int $total) => ['contato' => $contato, 'total' => $total],
                 array_keys($contatosAtaque), array_values($contatosAtaque)),
+            'por_porte' => $this->dimensionBreakdown("COALESCE(NULLIF(o.porte,''),'não informado')", $filter),
+            'por_saude' => $this->dimensionBreakdown("COALESCE(NULLIF(o.saude,''),'não informado')", $filter),
+            'por_agressividade' => $this->dimensionBreakdown("CASE WHEN o.agressivo IS NULL THEN 'não informado' WHEN o.agressivo=1 THEN 'sim' ELSE 'não' END", $filter),
+            'por_agrupamento' => $this->dimensionBreakdown("CASE WHEN o.em_grupo IS NULL THEN 'não informado' WHEN o.em_grupo=1 THEN 'sim' ELSE 'não' END", $filter),
+            'por_status' => $this->dimensionBreakdown("COALESCE(NULLIF(s.nome,''),'não informado')", $filter, true),
         ];
+    }
+
+    /** @return list<array{valor:string,total:int}> */
+    private function dimensionBreakdown(string $expression, array $filter, bool $statusJoin = false): array
+    {
+        $from = ' FROM ocorrencias o JOIN animais a ON a.id=o.animal_id';
+        if ($statusJoin) {
+            $from .= ' LEFT JOIN status s ON s.id=o.status_id';
+        }
+        $stmt = $this->db->prepare('SELECT ' . $expression . ' valor, COUNT(*) total' . $from . $filter['sql'] . ' GROUP BY valor ORDER BY total DESC, valor');
+        $stmt->execute($filter['params']);
+        return array_map(static fn($row) => ['valor' => $row['valor'], 'total' => (int) $row['total']], $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
     /**

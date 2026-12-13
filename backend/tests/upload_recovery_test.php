@@ -20,8 +20,17 @@ $result = $service->create($input, $files, 'upload-recovery-test-1');
 if ($result['id'] !== 1 || getimagesize($orphan)[2] !== IMAGETYPE_WEBP || count(glob($root . '/storage/tmp/quarantine/*-001-1.webp')) !== 1) {
     throw new RuntimeException('Interrupted upload was not safely recovered');
 }
+$animalId = (int) $db->query('SELECT animal_id FROM ocorrencias WHERE id=' . (int) $result['id'])->fetchColumn();
+$gallery = new VigiRaiva\Services\AnimalService($db, new VigiRaiva\Services\StaffService($db));
+$beforeRetry = $gallery->photos($animalId, []);
+if ($beforeRetry['total'] !== 1) {
+    throw new RuntimeException('Uploaded historical photo is missing from the animal gallery');
+}
 $again = $service->create($input, $files, 'upload-recovery-test-1');
 if ($again['status'] !== 200 || $again['id'] !== 1 || (int) $db->query('SELECT COUNT(*) FROM fotos')->fetchColumn() !== 1) {
     throw new RuntimeException('Recovered retry was not idempotent');
+}
+if ($gallery->photos($animalId, [])['items'][0]['foto_id'] !== $beforeRetry['items'][0]['foto_id']) {
+    throw new RuntimeException('Idempotent retry changed the gallery photo identity');
 }
 echo "OK upload recovery\n";
