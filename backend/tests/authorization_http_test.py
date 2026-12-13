@@ -145,7 +145,7 @@ def main():
         with closing(sqlite3.connect(env["DB_PATH"])) as db:
             db.execute(
                 "UPDATE usuarios SET perfil=NULL, permissoes=? WHERE usuario=?",
-                ('["atendimento","unificacao","exportacao","dados_pessoais"]', "synthetic-legacy"),
+                ('["atendimento","unificacao","exportacao","dados_pessoais","dados_pessoais_exportar"]', "synthetic-legacy"),
             )
             db.commit()
 
