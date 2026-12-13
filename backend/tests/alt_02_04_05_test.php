@@ -85,7 +85,7 @@ check(is_array($homeDefault['periodo']) && isset($homeDefault['periodo']['inicio
 // /api/ocorrencias?status=pendente (status é alias de andamento via filters)
 $pend = $staff->list(['status' => 'pendente']);
 check($pend['total'] === 2, 'list: status=pendente é alias de andamento (o1, o3)');
-check(array_column($pend['items'], 'protocolo') === ['OC-ALT-03', 'OC-ALT-01'], 'pendentes ordenadas do mais antigo, com ID de desempate');
+check(array_column($pend['items'], 'protocolo') === ['OC-ALT-03', 'OC-ALT-01'], 'pendentes ordenadas do mais antigo');
 check($staff->publicIndicators(['inicio' => '2026-12-01', 'fim' => '2026-12-31', 'protocolo' => 'OC-ALT-01'])['total'] === 2, 'indicadores publicos ignoram filtro operacional');
 
 // ============ ALT-04 : resumo do período ============
@@ -229,5 +229,9 @@ $edgePdf = $report->generate(ReportService::selecao(['selecao' => ['campos_basic
 check(str_contains($edgePdf, 'OC-EDGE-START') && str_contains($edgePdf, 'OC-EDGE-LAST'), 'PDF inclui as duas bordas do periodo');
 check(!str_contains($edgePdf, 'OC-EDGE-BEFORE') && !str_contains($edgePdf, 'OC-EDGE-AFTER'), 'PDF exclui instantes fora do periodo');
 check(str_contains($edgePdf, 'OC-EDGE-LAST | 2026-12-31'), 'PDF converte UTC legado para data GMT-3');
+$tie1 = ocorrencia($db, $a1, 'OC-TIE-01', 'ataque', '2026-12-20T12:00:00Z');
+$tie2 = ocorrencia($db, $a1, 'OC-TIE-02', 'ataque', '2026-12-20T09:00:00-03:00');
+$ordered = array_column($staff->list(['status' => 'pendente', 'inicio' => '2026-12-20', 'fim' => '2026-12-20'])['items'], 'protocolo');
+check($ordered === ['OC-TIE-01', 'OC-TIE-02'], 'pendentes usam ID crescente para instantes iguais');
 
 echo "OK $checks checks\n";
