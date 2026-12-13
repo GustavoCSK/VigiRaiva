@@ -27,6 +27,7 @@ test "$(id -u)" -eq 0 || die "Execute como root (sudo)."
 id "$PHP_FPM_USER" >/dev/null 2>&1 || die "Usuário PHP-FPM inexistente: $PHP_FPM_USER"
 getent group "$PHP_FPM_GROUP" >/dev/null || die "Grupo PHP-FPM inexistente: $PHP_FPM_GROUP"
 id -nG "$PHP_FPM_USER" | tr ' ' '\n' | grep -Fxq "$PHP_FPM_GROUP" || die "Usuário PHP-FPM não pertence ao grupo $PHP_FPM_GROUP"
+test "$(id -u "$PHP_FPM_USER")" -ne 0 || die "Conta PHP-FPM não pode ser root (UID 0): $PHP_FPM_USER"
 
 # --- 1. PHP 8.6.0 ---
 trusted_root_path() {
@@ -56,7 +57,8 @@ require_php() {
 }
 
 trusted_root_path "$REPO_ROOT" || die "Instale a partir de uma árvore da aplicação controlada por root."
-test -z "$(find "$BACKEND" -path "$BACKEND/storage" -prune -o \( ! -user root -o -perm /022 \) -print -quit)" || die "Backend contém arquivos não controlados por root."
+offending="$(find "$BACKEND" -path "$BACKEND/storage" -prune -o \( ! -user root -o -perm /022 \) -print -quit 2>/dev/null)" || die "Falha ao escanear a árvore do backend."
+test -z "$offending" || die "Backend contém arquivos não controlados por root: $offending"
 # Resolve PHP_BIN uma única vez ao caminho canônico, valida esse mesmo caminho
 # e executa somente ele (evita alias/symlink sob diretório gravável ser checado
 # em um alvo e executado em outro).
@@ -116,23 +118,36 @@ chown "root:$PHP_FPM_GROUP" "$BACKEND/.env"
 chmod 0640 "$BACKEND/.env"
 
 # --- 4. Diretórios de storage e permissões ---
+# O top-level storage e seus ancestrais até root são controlados por root,
+# impedindo que a conta PHP-FPM substitua um diretório pai entre validação e uso.
 log "Criando storage privado para o grupo PHP-FPM ($PHP_FPM_GROUP)..."
-for dir in storage storage/database storage/uploads storage/uploads/ocorrencias storage/locks storage/tmp; do
+test ! -L "$BACKEND/storage" || die "Link simbólico recusado: $BACKEND/storage"
+install -d -o root -g "$PHP_FPM_GROUP" -m 0770 "$BACKEND/storage"
+
+# Descendentes sob storage são criados pela conta PHP-FPM não-root; root nunca
+# provisiona diretórios aninhados sob storage gravável pelo serviço.
+for dir in storage/database storage/uploads storage/uploads/ocorrencias storage/locks storage/tmp; do
     test ! -L "$BACKEND/$dir" || die "Link simbólico recusado: $BACKEND/$dir"
-    install -d -o root -g "$PHP_FPM_GROUP" -m 0770 "$BACKEND/$dir"
+    runuser -u "$PHP_FPM_USER" -- install -d -g "$PHP_FPM_GROUP" -m 0770 "$BACKEND/$dir"
 done
 case "$DB_DIR" in
     "$BACKEND/storage"|"$BACKEND/storage/"*)
         # Diretório interno do app (storage/database): propriedade do app, criado
         # com permissões privadas. Nunca se aplica a DB_PATH externo.
         test ! -L "$DB_DIR" || die "Diretório do banco não pode ser link simbólico"
-        install -d -o root -g "$PHP_FPM_GROUP" -m 0770 "$DB_DIR"
+        runuser -u "$PHP_FPM_USER" -- install -d -g "$PHP_FPM_GROUP" -m 0770 "$DB_DIR"
         ;;
 esac
 
+# Valide os sidecars do SQLite (WAL/SHM) ANTES de abrir o banco: um link
+# simbólico desviaria gravações para fora do storage após a primeira conexão.
+for file in "$DB_FILE" "$DB_FILE-wal" "$DB_FILE-shm"; do
+    test ! -L "$file" || die "Recusando link simbólico em caminho do banco: $file"
+done
+
 # --- 5. Migrações (executadas como a conta PHP-FPM; root não toca o banco) ---
 log "Aplicando migrações..."
-runuser -u "$PHP_FPM_USER" -- bash -c "umask 007; exec $PHP_BIN $BACKEND/bin/migrate.php"
+runuser -u "$PHP_FPM_USER" -- bash -c 'umask 007; exec "$1" "$2"' _ "$PHP_BIN" "$BACKEND/bin/migrate.php"
 
 # --- 6. Primeiro administrador (executado como a conta PHP-FPM) ---
 log "Criando primeiro administrador (via create-user.php)..."
@@ -143,14 +158,8 @@ if test -z "$ADMIN_PASS"; then
     read -rs ADMIN_PASS
     echo
 fi
-printf '%s\n%s\n' "$ADMIN_USER" "$ADMIN_PASS" | runuser -u "$PHP_FPM_USER" -- bash -c "umask 007; exec $PHP_BIN $BACKEND/bin/create-user.php --perfil=administrador --password-stdin"
+printf '%s\n%s\n' "$ADMIN_USER" "$ADMIN_PASS" | runuser -u "$PHP_FPM_USER" -- bash -c 'umask 007; exec "$1" "$2" "$3" --perfil=administrador --password-stdin' _ "$PHP_BIN" "$BACKEND/bin/create-user.php"
 log "Administrador '$ADMIN_USER' criado."
-# O banco e sidecars (WAL/SHM) são criados pela conta PHP-FPM (seções 5-6);
-# o root não altera metadados do banco em storage gravável. Apenas guarda contra
-# links simbólicos que desviariam gravações para fora do storage.
-for file in "$DB_FILE" "$DB_FILE-wal" "$DB_FILE-shm"; do
-    test ! -L "$file" || die "Recusando link simbólico em caminho do banco: $file"
-done
 
 # --- 7. Verificação de saúde ---
 log "Verificando health check..."
