@@ -366,3 +366,15 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - Prévia territorial agora colore áreas de bairro conforme `territorial.celulas[].peso`, com legenda e tabela; sem coordenadas individuais. Classificação inclui porte, saúde, agressividade, agrupamento e status; a prévia bloqueia exportação quando falta parte do contrato. A listagem detalhada usa a nova rota enxuta `/api/relatorios/previa/ocorrencias` (Backend `55217f3`, já integrado via merge `34bbf3c`).
 - O roteador local serve `structured-data.js`, manifest, robots e sitemap, mantendo fixtures fora da árvore publicada. Smoke HTTP e 56 testes Node passam; lint JS/PHP e diff limpos.
 - Aguardando SHA Backend final para confirmar contrato das novas dimensões e paridade do PDF. Zoom real de 200%, leitor de tela real e validações de campo permanecem sem evidência; viewport reduzido não substitui zoom real.
+
+## ALT-06 · Candidata integrada 857a8c2 · 13/12/2026 (noite)
+
+- Merge consolidado `857a8c2` em `v2-test` (CI verde: https://github.com/GustavoCSK/VigiRaiva/actions/runs/49171367119):
+  - Backend ALT-06 (`34bbf3c`): PermissionPolicy unificada (SEC-02/03 corrigidos em `55217f3`), prévia minimizada (sem coords/fotos), calor agregado por bairro, regressões PDF/período (`2855b1f`, `a507d43`).
+  - Frontend ALT-06 (`857a8c2`): classificações completas na prévia + mapa de calor por bairro com legenda (`09a9288`, `1461d71`), skip links duplicados removidos (`dde3dda`), fallback de mapa municipal (`4dc784b`).
+- Testes automatizados na candidata integrada:
+  - Backend: `run.php 30/30`, `alt_02_04_05_test 86/86`, `alt06_ac07_pdf_test 15/15`, `report_authorization_consistency_test 20/20`, `authorization_http_test.py OK`, `merge_correction_test.php OK`, `upload_recovery_test.php OK`, `alt03_gallery_test OK`.
+  - Frontend: `node --test 56/56`, `node --check OK`, `git diff --check limpo`.
+- SEC delta review solicitada para `857a8c2` (messageId `8a4731c3`). Foco: SEC-02/03 autorização PDF, prévia minimizada, heatmap AC-05, paridade PDF/preview, teclado/zoom 200%.
+- Próximos: aguardar SEC delta review → solicitar QA integrada em `857a8c2` (matriz AC-01–07, RNF-01–09, teclado, zoom 200%, paridade visual/conteúdo PDF).
+- Validações de campo ainda abertas: GPS real, leitor de tela real, recuperação VPS hospedada, homologação municipal, zoom real 200%, percurso teclado real, paridade visual PDF.
