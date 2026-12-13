@@ -138,6 +138,13 @@ try {
 } catch (ApiError $e) {
     check($e->status === 422, 'resumo: data invalida retorna 422');
 }
+// Período invertido (início posterior ao fim) -> 422, fuso local GMT-3.
+try {
+    $analytics->summary(['inicio' => '2026-12-31', 'fim' => '2026-12-01']);
+    throw new RuntimeException('Esperava 422 para período invertido');
+} catch (ApiError $e) {
+    check($e->status === 422, 'resumo: período invertido retorna 422');
+}
 
 // ============ ALT-05 : catalogo de selecao ============
 $cat = ReportService::catalogo();
