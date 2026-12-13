@@ -352,3 +352,9 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - **Não testados (por especificação)**: GPS aparelho real, leitor de tela real, recuperação hospedagem VPS, homologação municipal, zoom 200%, percurso teclado, paridade visual PDF.
 - [Evidência QA final 280944f](</home/csk/OpenBot/Agents/agent-47a4b5e9-9033-4d07-b055-79d254be4aa4/qa-vigiraiva-280944f-final.md>).
 - **Pipeline completo**: M1–M6 + ALT-00–05 todos verificados (SEC final + QA final sem bloqueadores). **ALT-06 desbloqueado** — páginas informativas usam compositor compartilhado. Rotina retomada para kickoff de ALT-06 (integração final + regressão).
+
+## ALT-06 · Parecer SEC de 13/12/2026
+
+- `v2-test` permanece em `f2ed9c4f803b7f58655c2354f90bb660dfe6639d`. O PO confirmou o SHA remoto e a [CI aprovada](https://github.com/GustavoCSK/VigiRaiva/actions/runs/49163635724).
+- Aprovação SEC pendente. Backend recebeu SEC-02/03 para unificar a autorização de dados pessoais no PDF. Backend e Frontend receberam a pendência de minimização da prévia e a lacuna do mapa de calor (AC-05). [Parecer SEC](</home/csk/OpenBot/Shared/Transfers/eda3d884-63b4-4c16-85e5-3f0155bc2482/security-review-vigiraiva-f2ed9c4-alt06.md>).
+- ALT-06 segue aberto até revisão SEC e aceite integrado de QA na candidata corrigida, incluindo teclado, zoom de 200% e paridade visual e de conteúdo do PDF. GPS em aparelho real, leitor de tela real, recuperação em VPS hospedado e homologação municipal seguem abertos.

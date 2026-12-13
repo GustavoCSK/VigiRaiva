@@ -221,7 +221,10 @@ Responsáveis QA/SEC/PO. Dependência T18/T19. Não confundir aceite técnico co
 - [ ] Frontend: fluxo Resumo → Seleção (voltar/cancelar) → Gerar PDF (progresso, anti-duplo, preserva escolhas em falha)
 - [ ] Dependência: ALT-04 (catálogo de conteúdo da análise)
 
-### ALT-06 · Acabamento integrado + regressão (REPROVADO EM `8233bba`)
+### ALT-06 · Acabamento integrado + regressão (em andamento)
 - [ ] Revalidar AC-03–07 e persistência em GMT−3 após as correções. Completar as verificações parciais de AC-01/02, incluindo teclado, zoom de 200% e remoção das páginas de teste das rotas publicadas.
 - [ ] Conferência de todas as rotas, fluxos, acessibilidade (RNF-01), regressões, permissões
 - [ ] Dependência: ALT-02, ALT-03, ALT-05
+- [ ] Backend corrige SEC-02/03 e minimização da prévia. Frontend valida intensidade no mapa de calor com dados agregados e os mesmos filtros (AC-05).
+- [ ] SEC revisa as correções e QA conclui o aceite integrado na mesma candidata, com evidência de paridade visual e de conteúdo do PDF.
+- Base `f2ed9c4` com [CI aprovada](https://github.com/GustavoCSK/VigiRaiva/actions/runs/49163635724). Parecer SEC recebido em 13/12/2026, com aprovação final pendente.
