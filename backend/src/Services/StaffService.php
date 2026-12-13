@@ -137,6 +137,30 @@ final class StaffService
     }
 
     /**
+     * Verifica se o usuário possui a permissão de exportar dados pessoais.
+     * Consume as mesmas permissões armazenadas em `usuarios.permissoes` e perfis
+     * que já as incluem por padrão, sem depender de sessão HTTP (usável pelo
+     * gerador de relatórios como defesa em profundidade além do controlador).
+     *
+     * @return bool
+     */
+    public function userCanExportPersonal(int $userId): bool
+    {
+        $stmt = $this->db->prepare('SELECT permissoes, perfil FROM usuarios WHERE id=? AND ativo=1');
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$user) {
+            return false;
+        }
+        $permissoes = json_decode($user['permissoes'] ?? '[]', true);
+        $permissoes = is_array($permissoes) && array_is_list($permissoes) ? $permissoes : [];
+        if (in_array('dados_pessoais_exportar', $permissoes, true)) {
+            return true;
+        }
+        return $user['perfil'] === 'gestor' || $user['perfil'] === 'administrador';
+    }
+
+    /**
      * Período padrão da home: mês corrente em America/Sao_Paulo, só quando
      * `inicio`/`fim` não foram informados.
      */

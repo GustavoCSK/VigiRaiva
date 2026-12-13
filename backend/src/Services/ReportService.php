@@ -93,6 +93,9 @@ final class ReportService
         $withPhotos = $isSelection ? in_array('fotos', $request['selecao'], true) : ($request['incluir_fotos'] ?? false) === true;
         $withMap = $isSelection ? in_array('mapa', $request['selecao'], true) : ($request['incluir_mapa'] ?? false) === true;
         $withPersonal = $isSelection ? in_array('dados_pessoais', $request['selecao'], true) : ($request['incluir_dados_pessoais'] ?? false) === true;
+        if ($isSelection && $withPersonal && $user !== null && !$this->staff->userCanExportPersonal($user)) {
+            throw new ApiError(403, 'FORBIDDEN', 'Sem permissão para exportar dados pessoais', ['dados_pessoais' => 'É necessário a permissão dados_pessoais_exportar']);
+        }
         $withSummary = $isSelection && in_array('resumo', $request['selecao'], true);
         if ($withSummary) {
             $zone = new \DateTimeZone('-03:00');

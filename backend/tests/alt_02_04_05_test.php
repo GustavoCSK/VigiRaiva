@@ -26,6 +26,7 @@ VigiRaiva\Support\Migrator::run($db, dirname(__DIR__) . '/database/migrations');
 
 $db->prepare('INSERT INTO usuarios (usuario,senha_hash) VALUES (?,?)')
     ->execute(['alt-synthetic', password_hash('synthetic-password-123', PASSWORD_DEFAULT)]);
+$usuarioAlt = (int) $db->query("SELECT id FROM usuarios WHERE usuario='alt-synthetic'")->fetchColumn();
 
 $statusPendente = (int) $db->query("SELECT id FROM status WHERE codigo='pendente'")->fetchColumn();
 $statusConcluido = (int) $db->query("SELECT id FROM status WHERE codigo='concluido'")->fetchColumn();
@@ -233,5 +234,20 @@ $tie1 = ocorrencia($db, $a1, 'OC-TIE-01', 'ataque', '2026-12-20T12:00:00Z');
 $tie2 = ocorrencia($db, $a1, 'OC-TIE-02', 'ataque', '2026-12-20T09:00:00-03:00');
 $ordered = array_column($staff->list(['status' => 'pendente', 'inicio' => '2026-12-20', 'fim' => '2026-12-20'])['items'], 'protocolo');
 check($ordered === ['OC-TIE-01', 'OC-TIE-02'], 'pendentes usam ID crescente para instantes iguais');
+
+// AC-07: gerador autoriza dados_pessoais por conta própria (defesa em profundidade além do controlador)
+try {
+    $report->generate(ReportService::selecao([
+        'selecao' => ['dados_pessoais'], 'filtros' => $filters,
+    ]), $usuarioAlt);
+    throw new RuntimeException('Esperava 403 para dados_pessoais sem permissão');
+} catch (ApiError $e) {
+    check($e->status === 403, 'generate: dados_pessoais sem permissão retorna 403');
+}
+// Sem usuário (cli/worker legado) não dispara a checagem de permissão da seleção
+$pdfLegado = $report->generate(ReportService::selecao([
+    'selecao' => ['resumo'], 'filtros' => $filters,
+]));
+check(str_starts_with($pdfLegado, '%PDF-1.4'), 'generate: seleção sem usuário gera PDF');
 
 echo "OK $checks checks\n";
