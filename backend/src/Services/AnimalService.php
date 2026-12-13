@@ -65,7 +65,7 @@ final class AnimalService
 
         $stmt = $this->db->prepare(
             'SELECT f.id foto_id, f.sequencia, o.id ocorrencia_id, o.protocolo, o.enviada_em' . $from .
-            ' ORDER BY o.enviada_em DESC, o.id DESC, f.sequencia ASC, f.id ASC LIMIT :limite OFFSET :offset'
+            ' ORDER BY datetime(o.enviada_em) DESC, o.id DESC, f.sequencia ASC, f.id ASC LIMIT :limite OFFSET :offset'
         );
         $stmt->bindValue(':animal_id', $animalId, PDO::PARAM_INT);
         $stmt->bindValue(':limite', $limit, PDO::PARAM_INT);
@@ -76,7 +76,7 @@ final class AnimalService
             'url' => '/api/imagens/' . $row['foto_id'],
             'ocorrencia_id' => (int) $row['ocorrencia_id'],
             'protocolo' => $row['protocolo'],
-            'enviada_em' => $row['enviada_em'],
+            'enviada_em' => (new \DateTimeImmutable($row['enviada_em'], new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('-03:00'))->format('Y-m-d\TH:i:sP'),
             'sequencia' => (int) $row['sequencia'],
         ], $stmt->fetchAll(PDO::FETCH_ASSOC));
         return ['items' => $items, 'pagina' => $page, 'limite' => $limit, 'total' => $total];

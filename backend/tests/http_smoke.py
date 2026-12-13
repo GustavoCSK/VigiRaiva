@@ -29,6 +29,7 @@ def png():
 
 def main():
     with tempfile.TemporaryDirectory(prefix="vigi-http-") as tmp:
+        gallery_image = None
         env = os.environ.copy()
         env["DB_PATH"] = str(pathlib.Path(tmp) / "test.sqlite")
         env["REPORT_MAX_OCCURRENCES"] = "1"
@@ -82,11 +83,14 @@ def main():
             subprocess.run([PHP, "backend/bin/backfill-bairros.php"], cwd=ROOT, env=env, check=True, capture_output=True)
             status, _, _ = request("/api/ocorrencias")
             assert status == 401
+            assert request("/api/animais/1/fotos")[0] == 401
             status, _, body = request("/api/sessao", "POST", {"usuario":"synthetic-user","senha":"synthetic-password-123"}, {"Content-Type":"application/json"})
             assert status == 200, body
             csrf = json.loads(body)["csrf_token"]
             status, _, body = request("/api/ocorrencias")
             assert status == 200 and json.loads(body)["total"] == 1, body
+            status, _, body = request("/api/animais/1/fotos?pagina=1&limite=20")
+            assert status == 200 and json.loads(body)["total"] == 0, body
             status, _, body = request("/api/ocorrencias?bairro=bairro.1")
             assert status == 200 and json.loads(body)["total"] == 1 and json.loads(body)["items"][0]["bairro_id"] == "bairro.1" and json.loads(body)["items"][0]["bairro_estado"] == "determinado"
             status, _, body = request("/api/mapa-calor?bairro=bairro.2")
@@ -137,10 +141,23 @@ def main():
             assert status == 200 and json.loads(body)["ocorrencia"]["nome"] == "Pessoa Sintética"
             status, _, body = request(f"/api/ocorrencias/{bite_id}/andamentos", "POST", {"versao":4,"andamento":"pendente","descricao":""}, {"Content-Type":"application/json","X-CSRF-Token":full_csrf})
             assert status == 200 and json.loads(body)["ocorrencia"]["cpf"] == "52998224725"
-            print("OK HTTP: router, submission, retry, auth, read, indicators, PDF, report cap, personal-field permissions")
+            gallery_image = ROOT / "backend/storage/uploads/ocorrencias" / f"{uuid.uuid4().int % 1000000000}-1.webp"
+            gallery_image.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run([PHP, "-r", "$im=imagecreatetruecolor(2,2); imagewebp($im,$argv[1]);", str(gallery_image)], check=True, capture_output=True)
+            with closing(sqlite3.connect(env["DB_PATH"])) as db:
+                db.execute("INSERT INTO fotos (ocorrencia_id,sequencia,caminho) VALUES (?,?,?)", (identifier, 1, str(gallery_image.relative_to(ROOT / "backend"))))
+                db.commit()
+            status, _, body = request("/api/animais/1/fotos?pagina=1&limite=20")
+            gallery = json.loads(body)
+            assert status == 200 and gallery["total"] == 1 and gallery["items"][0]["url"].startswith("/api/imagens/"), body
+            status, headers, image = request(gallery["items"][0]["url"])
+            assert status == 200 and headers.get_content_type() == "image/webp" and image.startswith(b"RIFF")
+            print("OK HTTP: router, submission, retry, auth, gallery image, indicators, PDF, report cap, personal-field permissions")
         finally:
             process.terminate()
             process.wait(timeout=5)
+            if gallery_image is not None:
+                gallery_image.unlink(missing_ok=True)
             time.sleep(.2)
 
 
