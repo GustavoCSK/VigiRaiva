@@ -309,3 +309,11 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - Teste de capacidade **APROVADO**: p95 PDF 0.19–0.26 s (meta 10 s), 0% erros, 200/200 amostras por cenário, lista/indicadores p95 ≤ 2 s.
 - Testes: ALT `68/68` checks OK; `report_limits_test.php` OK; `run.php 30/30` OK; lint limpo; `bash -n` OK.
 - Candidata atual: HEAD em `v2-test` (inclui M5 T17 + SEC delta 39fc497 + ALT-04/03). CI aguardando push.
+
+## Revisão QA integrada para 39fc497 · 13/12/2026 (noite)
+
+- QA concluiu matriz integrada para candidata `39fc497`: **229+ verificações automatizadas passam**, incluindo nova agregação territorial ALT-04 (células por bairro, peso=1, sem coordenadas exatas) e alinhamento de escopo de fechamentos, além de endpoint de galeria ALT-03. Backend e área staff do frontend totalmente verificados (AC-03–07, RNF-04–09).
+- **Parcial**: AC-01/02 — 3 páginas informativas (privacidade, termos, acessibilidade) ainda usam layout/CSS duplicado em vez de composer compartilhado. Fix encaminhado ao Frontend.
+- **Não verificados (por especificação)**: GPS aparelho real, leitor de tela real, recuperação hospedagem VPS, homologação municipal, zoom 200%, percurso teclado, paridade visual PDF, M5 T17 capacidade.
+- [Evidência QA](</home/csk/OpenBot/Agents/agent-47a4b5e9-9033-4d07-b055-79d254be4aa4/qa-vigiraiva-39fc497.md>).
+- Candidata `a0f267f` (atual) adiciona M5 T17 capacidade (teste de capacidade APROVADO em CI). QA deve validar capacidade na candidata final.
