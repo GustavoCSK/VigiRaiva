@@ -358,3 +358,11 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - `v2-test` permanece em `f2ed9c4f803b7f58655c2354f90bb660dfe6639d`. O PO confirmou o SHA remoto e a [CI aprovada](https://github.com/GustavoCSK/VigiRaiva/actions/runs/49163635724).
 - Aprovação SEC pendente. Backend recebeu SEC-02/03 para unificar a autorização de dados pessoais no PDF. Backend e Frontend receberam a pendência de minimização da prévia e a lacuna do mapa de calor (AC-05). [Parecer SEC](</home/csk/OpenBot/Shared/Transfers/eda3d884-63b4-4c16-85e5-3f0155bc2482/security-review-vigiraiva-f2ed9c4-alt06.md>).
 - ALT-06 segue aberto até revisão SEC e aceite integrado de QA na candidata corrigida, incluindo teclado, zoom de 200% e paridade visual e de conteúdo do PDF. GPS em aparelho real, leitor de tela real, recuperação em VPS hospedado e homologação municipal seguem abertos.
+
+## ALT-06 · regressão e correções de frontend · 13/12/2026
+
+- Mid-level Frontend verificou as seis rotas públicas em 360/768/1440 px e corrigiu o salto duplicado das três páginas informativas no commit `dde3dda`; um único link do compositor recebe o primeiro Tab.
+- Frontend validou os fixtures ALT-02/03/04 no navegador: cards e paginação de pendentes, galeria paginada e diálogo com retorno de foco por Escape, fluxo análise → seleção → voltar e seleção global sem dados pessoais. Em 360/768/1440 px não houve rolagem horizontal nos recortes amostrados.
+- Prévia territorial agora colore áreas de bairro conforme `territorial.celulas[].peso`, com legenda e tabela; sem coordenadas individuais. Classificação inclui porte, saúde, agressividade, agrupamento e status; a prévia bloqueia exportação quando falta parte do contrato. A listagem detalhada usa a nova rota enxuta `/api/relatorios/previa/ocorrencias` (Backend `55217f3`, já integrado via merge `34bbf3c`).
+- O roteador local serve `structured-data.js`, manifest, robots e sitemap, mantendo fixtures fora da árvore publicada. Smoke HTTP e 56 testes Node passam; lint JS/PHP e diff limpos.
+- Aguardando SHA Backend final para confirmar contrato das novas dimensões e paridade do PDF. Zoom real de 200%, leitor de tela real e validações de campo permanecem sem evidência; viewport reduzido não substitui zoom real.
