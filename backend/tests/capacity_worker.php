@@ -25,11 +25,9 @@ $csvSaida = $argv[4];
 
 require $backendRoot . '/bootstrap.php';
 
-// Limites elevados para o teste de capacidade (sem filtros, 10k ocorrências)
-putenv('REPORT_MAX_OCCURRENCES=100000');
-putenv('REPORT_MAX_PHOTOS=10000');
-putenv('REPORT_MAX_PHOTO_BYTES=1073741824');
-putenv('REPORT_MAX_PHOTO_PIXELS=100000000');
+// Nao elevada quotas: avalia PDFs dentro dos limites de producao configurados
+// (NF04). Cenarios de PDF usam filtros que restringem o resultado abaixo do
+// teto de ocorrencias/fotos para nao disparar REPORT_TOO_LARGE.
 
 $db = new PDO('sqlite:' . $dbPath);
 $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -63,6 +61,7 @@ $cenarios = [
     },
     'E_pdf_base' => function () use ($report, $userId) {
         return $report->generate([
+            'filtros' => ['inicio' => '2026-01-01', 'fim' => '2026-01-01'],
             'incluir_fotos' => false,
             'incluir_mapa' => false,
             'incluir_dados_pessoais' => false,
@@ -70,6 +69,7 @@ $cenarios = [
     },
     'F_pdf_completo' => function () use ($report, $userId) {
         return $report->generate([
+            'filtros' => ['inicio' => '2026-01-01', 'fim' => '2026-01-01'],
             'incluir_fotos' => true,
             'incluir_mapa' => true,
             'incluir_dados_pessoais' => false,
@@ -77,6 +77,7 @@ $cenarios = [
     },
     'G_pdf_pessoais' => function () use ($report, $userId) {
         return $report->generate([
+            'filtros' => ['inicio' => '2026-01-01', 'fim' => '2026-01-01'],
             'incluir_fotos' => false,
             'incluir_mapa' => false,
             'incluir_dados_pessoais' => true,

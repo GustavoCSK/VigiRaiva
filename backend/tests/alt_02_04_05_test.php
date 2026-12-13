@@ -207,6 +207,14 @@ try {
     check($e->status === 422, 'selecao: selecao nao-array retorna 422');
 }
 
+// selecao: selecao vazia ([]) nao gera PDF -> 422
+try {
+    ReportService::selecao(['selecao' => [], 'filtros' => []]);
+    throw new RuntimeException('Esperava 422 para selecao vazia');
+} catch (ApiError $e) {
+    check($e->status === 422, 'selecao: selecao vazia retorna 422 (PDF nao gerado)');
+}
+
 // generate com selecao: dados_pessoais sem selecionar nao entra
 $pdf = (new ReportService($db, $staff))->generate(ReportService::selecao(['selecao' => ['resumo'], 'filtros' => ['inicio' => '2026-12-01', 'fim' => '2026-12-31']]));
 check(str_starts_with($pdf, '%PDF-1.4'), 'generate: PDF valido com selecao resumo');

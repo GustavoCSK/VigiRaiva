@@ -179,6 +179,7 @@ $cenariosOrdem = [
 $resumo = [];
 $todasOk = true;
 $amostrasCompletas = true;
+$todasErrosZero = true;
 
 foreach ($cenariosOrdem as $cenario) {
     $tempos = $todosTempos[$cenario] ?? [];
@@ -193,6 +194,7 @@ foreach ($cenariosOrdem as $cenario) {
     }
     // Erro zero efetivo (não cast inteiro que mascara < 1%)
     $erroZero = $erroCount === 0;
+    $todasErrosZero = $todasErrosZero && $erroZero;
     $taxaErro = $totalReqs > 0 ? round(100.0 * $erroCount / $totalReqs, 2) : 100.0;
     $p50 = count($tempos) > 0 ? round(percentile($tempos, 50) / 1000, 3) : 0;
     $p95 = count($tempos) > 0 ? round(percentile($tempos, 95) / 1000, 3) : 0;
@@ -200,8 +202,9 @@ foreach ($cenariosOrdem as $cenario) {
     $max = count($tempos) > 0 ? round(max($tempos) / 1000, 3) : 0;
 
     $limite = in_array($cenario, ['E_pdf_base', 'F_pdf_completo', 'G_pdf_pessoais'], true) ? 10 : 2;
-    $ok = $amostraCompleta && $erroZero && $p95 <= $limite;
-    if (!$ok) {
+    $okLatencia = $amostraCompleta && $erroZero && $p95 <= $limite;
+    $okErros = $amostraCompleta && $erroZero;
+    if (!$okLatencia) {
         $todasOk = false;
     }
 
@@ -217,11 +220,12 @@ foreach ($cenariosOrdem as $cenario) {
         'limite_s' => $limite,
         'amostra_completa' => $amostraCompleta,
         'erro_zero' => $erroZero,
-        'ok' => $ok,
+        'ok_latencia' => $okLatencia,
+        'ok_erros' => $okErros,
     ];
 
     echo sprintf(
-        "  %-28s reqs=%d/%d erros=%d (%.2f%%) p50=%.3fs p95=%.3fs p99=%.3fs max=%.3fs (limite %.1fs) %s\n",
+        "  %-28s reqs=%d/%d erros=%d (%.2f%%) p50=%.3fs p95=%.3fs p99=%.3fs max=%.3fs (limite %.1fs) %s %s\n",
         $cenario,
         $totalReqs,
         $expectedPerScenario,
@@ -232,21 +236,22 @@ foreach ($cenariosOrdem as $cenario) {
         $p99,
         $max,
         $limite,
-        $ok ? 'OK' : 'FALHA'
+        $okErros ? 'ERROS=0' : "ERROS=$erroCount",
+        $okLatencia ? 'LATENCIA_OK' : 'LATENCIA_FALHA'
     );
 }
 
 echo "\nCritério p95 lista/indicadores ≤ 2s: " . (
-    ($resumo['A_select_vazio']['ok'] && $resumo['B_select_categoria_ataque']['ok'] &&
-     $resumo['C_select_periodo']['ok'] && $resumo['D_analytics_serie_12']['ok'])
+    ($resumo['A_select_vazio']['ok_latencia'] && $resumo['B_select_categoria_ataque']['ok_latencia'] &&
+     $resumo['C_select_periodo']['ok_latencia'] && $resumo['D_analytics_serie_12']['ok_latencia'])
     ? 'OK' : 'FALHA'
 ) . "\n";
 echo "Critério p95 PDF ≤ 10s: " . (
-    ($resumo['E_pdf_base']['ok'] && $resumo['F_pdf_completo']['ok'] && $resumo['G_pdf_pessoais']['ok'])
+    ($resumo['E_pdf_base']['ok_latencia'] && $resumo['F_pdf_completo']['ok_latencia'] && $resumo['G_pdf_pessoais']['ok_latencia'])
     ? 'OK' : 'FALHA'
 ) . "\n";
-echo "Critério taxa de erro = 0%: " . ($todasOk ? 'OK' : 'FALHA') . "\n";
 echo "Critério amostras completas (10 workers × 20 reqs = 200/cenário): " . ($amostrasCompletas ? 'OK' : 'FALHA') . "\n";
+echo "Critério taxa de erro = 0% (independente da latência): " . ($todasErrosZero ? 'OK' : 'FALHA') . "\n";
 echo "Resultado geral: " . ($todasOk ? 'APROVADO' : 'REPROVADO') . "\n";
 
 // Salva resumo JSON com ambiente e contagens reais para QA/PO
