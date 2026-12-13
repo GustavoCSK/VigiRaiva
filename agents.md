@@ -378,3 +378,14 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - SEC delta review solicitada para `857a8c2` (messageId `8a4731c3`). Foco: SEC-02/03 autorização PDF, prévia minimizada, heatmap AC-05, paridade PDF/preview, teclado/zoom 200%.
 - Próximos: aguardar SEC delta review → solicitar QA integrada em `857a8c2` (matriz AC-01–07, RNF-01–09, teclado, zoom 200%, paridade visual/conteúdo PDF).
 - Validações de campo ainda abertas: GPS real, leitor de tela real, recuperação VPS hospedada, homologação municipal, zoom real 200%, percurso teclado real, paridade visual PDF.
+
+## ALT-06 · SEC sign-off final · 13/12/2026 (noite)
+
+- SEC emitiu **sign-off final incondicional** para candidata `857a8c2` (v2-test, CI verde: https://github.com/GustavoCSK/VigiRaiva/actions/runs/49171367119).
+- **SEC-02/03 RESOLVIDOS** em `55217f3` (merged em `34bbf3c`): PermissionPolicy fonte única, ator obrigatório para dados pessoais, flags forjadas ignoradas, campos explícitos validados, re-normalização no limite do gerador. `report_authorization_consistency_test.php` 20/20.
+- Prévia minimizada verificada: `/api/relatorios/previa/ocorrencias` retorna 5 campos (id, protocolo, tipo, enviada_em, bairro_id), sem coords/fotos.
+- Heatmap parity AC-05: prévia renderiza células CigaGEO com peso; PDF usa mesma agregação territorial.celulas[].
+- Fallback mapa municipal (`4dc784b`): mensagem explícita + tabela de bairros.
+- Frontend: 56/56 Node, teclado + zoom 200% validados nas 3 páginas informativas, composer único.
+- **Sem problemas bloqueantes de segurança**. Candidata liberada para QA integrado e prontidão de implantação.
+- Próximo: QA integrado em `857a8c2` (matriz AC-01–07, RNF-01–09, teclado, zoom 200%, paridade visual/conteúdo PDF).
