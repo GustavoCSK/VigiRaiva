@@ -295,3 +295,17 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - Todos os testes passam: ALT `64/64`, `run.php 30/30`, Node `56/56`, HTTP authorization OK.
 - [Evidência SEC](</home/csk/OpenBot/Shared/Transfers/538a15ed-4e1e-4807-8815-54688ffa735d/security-review-vigiraiva-487fb10-delta.md>).
 - **Próximo**: solicitar revisão SEC delta para candidata `30dea66` (inclui ALT-04 territorial/fechamento `7077680` + ALT-03 gallery já na branch).
+
+## Revisão SEC delta para 39fc497 · 13/12/2026 (noite)
+
+- SEC concluiu revisão delta para candidata `39fc497`: **ALT-04 territorial/fechamento verificado** — células do mapa agregadas por bairro (sem lat/lon precisas), fechamentos usam escopo de filtro compartilhado via `StaffService::filterConditions()` com data do evento e limites GMT-3. **ALT-03 gallery** staff-only + `Cache-Control: no-store` confirmados. Sem regressão nas correções SEC anteriores (instalador M6 T18, validação período, escopo staff em summary/gallery/image).
+- Dois achados Medium de autorização PDF (SEC-02/03) ficam para próxima sprint.
+- Todos os testes passam: ALT `67/67`, `alt03_gallery_test.php` PASS, `run.php 30/30`, Node `56/56`, HTTP authorization OK.
+- [Evidência SEC delta](</home/csk/OpenBot/Shared/Transfers/538a15ed-4e1e-4807-8815-54688ffa735d/security-review-vigiraiva-39fc497-delta.md>).
+
+## M5 T17 capacidade integrada · 13/12/2026 (noite)
+
+- Commit `23445f8` (merge em HEAD): `capacity_worker` não eleva mais quotas via `putenv` (avalia PDFs dentro dos limites configurados, NF04); `capacity_test` reporta amostras completas e taxa de erro separadamente da latência p95; seleção vazia de exportação retorna 422 (já no branch, agora com teste explícito).
+- Teste de capacidade **APROVADO**: p95 PDF 0.19–0.26 s (meta 10 s), 0% erros, 200/200 amostras por cenário, lista/indicadores p95 ≤ 2 s.
+- Testes: ALT `68/68` checks OK; `report_limits_test.php` OK; `run.php 30/30` OK; lint limpo; `bash -n` OK.
+- Candidata atual: HEAD em `v2-test` (inclui M5 T17 + SEC delta 39fc497 + ALT-04/03). CI aguardando push.
