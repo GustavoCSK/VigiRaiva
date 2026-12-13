@@ -344,3 +344,11 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - [Evidência SEC final](</home/csk/OpenBot/Shared/Transfers/538a15ed-4e1e-4807-8815-54688ffa735d/security-review-vigiraiva-a0f267f-final.md>).
 - **Estado final do pipeline**: M1–M6 base + ALT-00–05 **todos verificados e publicados em v2-test com CI verde**. ALT-06 não iniciado (depende de validação ALT-02/03/05 — já concluída). Validações de campo externas (GPS real, leitor de tela, recuperação hospedagem, homologação municipal, zoom 200%, percurso teclado, paridade visual PDF) permanecem **explicitamente abertas** conforme especificação.
 - Rotina de acompanhamento de marcos **pausada** — todos os marcos definidos foram validados.
+
+## Validação QA final para 280944f · 13/12/2026 (noite)
+
+- QA confirmou validação final para candidata `280944f` (v2-test): **231+ verificações automatizadas passam** no conjunto completo de marcos (M1–M6 + ALT-00–05). M5 T17 capacidade validada: p95 PDF 0.087–0.484 s, 0% erros, 1400 amostras. Backend e área staff do frontend totalmente verificados (AC-03–07, RNF-04–09).
+- **Parcial (único bloqueador para ALT-06)**: AC-01/02/RNF-01/03 — 3 páginas informativas (privacidade, termos, acessibilidade) ainda usam layout/CSS duplicado em vez de composer compartilhado. Encaminhado ao Frontend.
+- **Não testados (por especificação)**: GPS aparelho real, leitor de tela real, recuperação hospedagem VPS, homologação municipal, zoom 200%, percurso teclado, paridade visual PDF.
+- [Evidência QA final 280944f](</home/csk/OpenBot/Agents/agent-47a4b5e9-9033-4d07-b055-79d254be4aa4/qa-vigiraiva-280944f-final.md>).
+- **Pipeline completo**: M1–M6 + ALT-00–05 todos verificados (SEC final + QA final sem bloqueadores). Rotina pausada.
