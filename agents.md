@@ -348,7 +348,7 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 ## Validação QA final para 280944f · 13/12/2026 (noite)
 
 - QA confirmou validação final para candidata `280944f` (v2-test): **231+ verificações automatizadas passam** no conjunto completo de marcos (M1–M6 + ALT-00–05). M5 T17 capacidade validada: p95 PDF 0.087–0.484 s, 0% erros, 1400 amostras. Backend e área staff do frontend totalmente verificados (AC-03–07, RNF-04–09).
-- **Parcial (único bloqueador para ALT-06)**: AC-01/02/RNF-01/03 — 3 páginas informativas (privacidade, termos, acessibilidade) ainda usam layout/CSS duplicado em vez de composer compartilhado. Encaminhado ao Frontend.
+- **Parcial (era único bloqueador para ALT-06 — RESOLVIDO)**: AC-01/02/RNF-01/03 — 3 páginas informativas (privacidade, termos, acessibilidade) agora usam compositor compartilhado (commit `506bf08`, merge `1e30baf`). Header/footer único injetado por `app.mjs`, sem layout/CSS duplicado estático. Testes `public-info-pages.test.mjs` atualizados e aprovados (56/56 Node).
 - **Não testados (por especificação)**: GPS aparelho real, leitor de tela real, recuperação hospedagem VPS, homologação municipal, zoom 200%, percurso teclado, paridade visual PDF.
 - [Evidência QA final 280944f](</home/csk/OpenBot/Agents/agent-47a4b5e9-9033-4d07-b055-79d254be4aa4/qa-vigiraiva-280944f-final.md>).
-- **Pipeline completo**: M1–M6 + ALT-00–05 todos verificados (SEC final + QA final sem bloqueadores). Rotina pausada.
+- **Pipeline completo**: M1–M6 + ALT-00–05 todos verificados (SEC final + QA final sem bloqueadores). **ALT-06 desbloqueado** — páginas informativas usam compositor compartilhado. Rotina retomada para kickoff de ALT-06 (integração final + regressão).
