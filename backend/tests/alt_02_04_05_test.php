@@ -66,7 +66,7 @@ $o1 = ocorrencia($db, $a1, 'OC-ALT-01', 'ataque', '2026-12-10 12:00:00', 'penden
 // o2: avistamento, concluido, dezembro (registro + fechamento)
 $o2 = ocorrencia($db, $a2, 'OC-ALT-02', 'avistamento', '2026-12-12 09:00:00', 'concluido', 'mordedura', 'determinado');
 // o3: ataque, pendente, novembro (fora do período pedido)
-$o3 = ocorrencia($db, $a3, 'OC-ALT-03', 'ataque', '2026-11-20 14:00:00', 'pendente', 'lambedura', 'determinado');
+$o3 = ocorrencia($db, $a3, 'OC-ALT-03', 'ataque', '2026-11-20 14:00:00', 'pendente', null, 'determinado');
 fechamento($db, $o2, '2026-12-18 10:00:00');
 
 $staff = new StaffService($db);
@@ -127,6 +127,9 @@ check($dez['registradas'] === 2, 'resumo: dezembro 2 registradas');
 check($dez['ataques'] === 1, 'resumo: dezembro 1 ataque');
 check($dez['avistamentos'] === 1, 'resumo: dezembro 1 avistamento');
 check($dez['fechadas'] === 1, 'resumo: dezembro 1 fechada (o2)');
+$nov = $analytics->summary(['inicio' => '2026-11-01', 'fim' => '2026-11-30'])['temporal'][0];
+check($nov['mes'] === '2026-11' && $nov['fechadas'] === 0, 'resumo: mês sem fechamento informa zero');
+check($analytics->summary(['inicio' => '2026-11-01', 'fim' => '2026-11-30'])['classificacao']['contatos_ataque'] === [['contato' => 'não informado', 'total' => 1]], 'resumo: contato ausente tem categoria explícita');
 // Fechamentos usam o mesmo escopo (período + filtros extras) do restante do resumo.
 $filtrado = $analytics->summary(['inicio' => '2026-12-01', 'fim' => '2026-12-31', 'bairro' => 'inexistente']);
 $dezFiltrado = null;
@@ -146,6 +149,10 @@ check($porCat['ataque'] === 1, 'resumo: classificacao ataque=1');
 check($porCat['avistamento'] === 1, 'resumo: classificacao avistamento=1');
 // o1 é ataque de dezembro com contato 'arranhao' -> contatos_ataque deve ter arranhao=1
 check(count($resumo['classificacao']['contatos_ataque']) === 1 && $resumo['classificacao']['contatos_ataque'][0]['contato'] === 'arranhao', 'resumo: contatos_ataque arranhao=1');
+foreach (['por_porte' => 'medio', 'por_saude' => 'saudavel', 'por_agressividade' => 'não', 'por_agrupamento' => 'não', 'por_status' => 'não informado'] as $dimension => $value) {
+    check($resumo['classificacao'][$dimension] === [['valor' => $value, 'total' => 2]], "resumo: $dimension inclui dois registros");
+}
+check($resumo['animais_total_distintos'] === 2, 'resumo: dois animais distintos');
 
 // Territorial: células agregadas, sem coordenadas exatas
 check($resumo['territorial']['total'] === 2, 'resumo: territorial total=2');
@@ -166,12 +173,24 @@ try {
 } catch (ApiError $e) {
     check($e->status === 422, 'resumo: data invalida retorna 422');
 }
+try {
+    $analytics->summary(['inicio' => ['2026-12-01']]);
+    throw new RuntimeException('Esperava 422 para data não textual');
+} catch (ApiError $e) {
+    check($e->status === 422, 'resumo: data não textual retorna 422');
+}
 // Período invertido (início posterior ao fim) -> 422, fuso local GMT-3.
 try {
     $analytics->summary(['inicio' => '2026-12-31', 'fim' => '2026-12-01']);
     throw new RuntimeException('Esperava 422 para período invertido');
 } catch (ApiError $e) {
     check($e->status === 422, 'resumo: período invertido retorna 422');
+}
+try {
+    $analytics->summary(['inicio' => '2026-12-31', 'fim' => '2026-12-30']);
+    throw new RuntimeException('Esperava 422 quando início é o dia seguinte ao fim');
+} catch (ApiError $e) {
+    check($e->status === 422, 'resumo: dias consecutivos invertidos retornam 422');
 }
 
 // ============ ALT-05 : catalogo de selecao ============
@@ -208,6 +227,12 @@ try {
 // selecao: campos valido com campos_basicos
 $norm3 = ReportService::selecao(['selecao' => ['campos_basicos'], 'filtros' => [], 'campos' => ['protocolo', 'data']]);
 check($norm3['campos'] === ['protocolo', 'data'], 'selecao: campos valido com campos_basicos');
+try {
+    ReportService::selecao(['selecao' => ['campos_basicos'], 'campos' => [['protocolo']]]);
+    throw new RuntimeException('Esperava 422 para campo não textual');
+} catch (ApiError $e) {
+    check($e->status === 422, 'selecao: campo não textual retorna 422');
+}
 
 // selecao: ID invalido -> 422
 try {
@@ -259,6 +284,9 @@ $mapOnly = $report->generate(ReportService::selecao(['selecao' => ['mapa'], 'fil
 check(str_contains($mapOnly, 'Mapa de calor') && str_contains($mapOnly, ' re f Q'), 'PDF mapa desenha calor');
 check(!str_contains($mapOnly, 'OC-ALT-01') && !str_contains($mapOnly, 'Total: 2'), 'PDF mapa omite campos e resumo');
 check(!str_contains($mapOnly, 'PESSOA-SINTETICA'), 'PDF mapa omite pessoais');
+$currentMonthStart = (new DateTimeImmutable('now', new DateTimeZone('-03:00')))->modify('first day of this month')->format('Y-m-d');
+$mapDefault = $report->generate(ReportService::selecao(['selecao' => ['mapa'], 'filtros' => []]));
+check(str_contains($mapDefault, 'Periodo: ' . $currentMonthStart), 'PDF mapa sem datas usa mês corrente igual à prévia');
 $onlyDate = $report->generate(ReportService::selecao(['selecao' => ['campos_basicos'], 'filtros' => $filters, 'campos' => ['data']]));
 check(!str_contains($onlyDate, 'OC-ALT-01') && str_contains($onlyDate, '2026-12-10'), 'PDF exporta somente a data local escolhida');
 

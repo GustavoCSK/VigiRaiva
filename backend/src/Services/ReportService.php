@@ -66,7 +66,7 @@ final class ReportService
         if (in_array('campos_basicos', $selecao, true)) {
             $allowedFields = ['protocolo', 'tipo', 'data', 'local', 'andamento', 'caracteristicas', 'animal'];
             $fields = $request['campos'] ?? null;
-            if (!is_array($fields) || !array_is_list($fields) || $fields === []
+            if (!is_array($fields) || !array_is_list($fields) || $fields === [] || count(array_filter($fields, 'is_string')) !== count($fields)
                 || array_diff($fields, $allowedFields) || count($fields) !== count(array_unique($fields))) {
                 throw new ApiError(422, 'VALIDATION_ERROR', 'Selecione campos válidos para os registros', ['campos' => 'Escolha ao menos um campo permitido']);
             }
@@ -113,7 +113,7 @@ final class ReportService
             throw new ApiError(403, 'FORBIDDEN', 'Sem permissão para exportar dados pessoais', ['dados_pessoais' => 'É necessário a permissão dados_pessoais_exportar']);
         }
         $withSummary = $isSelection && in_array('resumo', $request['selecao'], true);
-        if ($withSummary) {
+        if ($isSelection) {
             $zone = new \DateTimeZone('-03:00');
             $today = new \DateTimeImmutable('now', $zone);
             $filters['inicio'] ??= $today->modify('first day of this month')->format('Y-m-d');
@@ -158,7 +158,7 @@ final class ReportService
             $stmt = $this->db->prepare('SELECT o.*,a.codigo animal_codigo' . $from . ' ORDER BY o.id');
             $stmt->execute($filter['params']);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            $summary = $withSummary ? (new AnalyticsService($this->db, $this->staff))->summary($filters) : null;
+            $summary = ($withSummary || $withMap) ? (new AnalyticsService($this->db, $this->staff))->summary($filters) : null;
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
@@ -231,56 +231,7 @@ final class ReportService
             $y -= 5;
         }
         if ($withMap) {
-            $pdf->page();
-            $pdf->text(40, 790, 'Mapa de calor - Canoinhas', 15);
-            $feature = json_decode(file_get_contents(dirname(__DIR__, 2) . '/database/boundaries/canoinhas-ciga.geojson'), true, 512, JSON_THROW_ON_ERROR);
-            $rings = $feature['geometry']['coordinates'];
-            $xs = array_column($rings[0], 0);
-            $ys = array_column($rings[0], 1);
-            $minLon = min($xs);
-            $maxLon = max($xs);
-            $minLat = min($ys);
-            $maxLat = max($ys);
-            $scale = min(450 / ($maxLon - $minLon), 570 / ($maxLat - $minLat));
-            $project = static fn(float $lon, float $lat) => [70 + ($lon - $minLon) * $scale, 150 + ($lat - $minLat) * $scale];
-            $width = 450;
-            $height = 570;
-            $cell = 15;
-            $cols = (int) ceil($width / $cell);
-            $lines = (int) ceil($height / $cell);
-            $density = array_fill(0, $cols * $lines, 0.0);
-            foreach ($rows as $row) {
-                [$x, $y] = $project((float) $row['longitude'], (float) $row['latitude']);
-                $cx = (int) floor(($x - 70) / $cell);
-                $cy = (int) floor(($y - 150) / $cell);
-                for ($dy = -2; $dy <= 2; $dy++) {
-                    for ($dx = -2; $dx <= 2; $dx++) {
-                        $col = $cx + $dx;
-                        $line = $cy + $dy;
-                        if ($col >= 0 && $col < $cols && $line >= 0 && $line < $lines) {
-                            $density[$line * $cols + $col] += exp(-($dx * $dx + $dy * $dy) / 2);
-                        }
-                    }
-                }
-            }
-            $maximum = max($density) ?: 1.0;
-            foreach ($density as $index => $weight) {
-                if ($weight <= 0.01) {
-                    continue;
-                }
-                $intensity = min(1, $weight / $maximum);
-                $pdf->rectangle(70 + ($index % $cols) * $cell, 150 + intdiv($index, $cols) * $cell, $cell, $cell,
-                    1, 1 - 0.82 * $intensity, 0.15 + 0.65 * (1 - $intensity));
-            }
-            foreach ($rings as $ring) {
-                for ($i = 1, $n = count($ring); $i < $n; $i++) {
-                    [$x1, $y1] = $project((float) $ring[$i - 1][0], (float) $ring[$i - 1][1]);
-                    [$x2, $y2] = $project((float) $ring[$i][0], (float) $ring[$i][1]);
-                    $pdf->line($x1, $y1, $x2, $y2);
-                }
-            }
-            $pdf->text(40, 120, 'Contorno: CigaGEO Canoinhas. Cor: concentracao relativa de ocorrencias.', 9);
-            $pdf->text(40, 105, 'Cada ocorrencia tem peso 1. Total de pontos: ' . count($rows), 9);
+            $this->territorialMap($pdf, $summary['territorial']);
         }
         if ($withPhotos) {
             foreach ($photos as $photo) {
@@ -315,7 +266,7 @@ final class ReportService
         $maximum = 1;
         foreach ($summary['temporal'] as $item) {
             foreach ($series as $key => $_) {
-                $maximum = max($maximum, (int) $item[$key]);
+                $maximum = max($maximum, (int) ($item[$key] ?? 0));
             }
         }
         foreach ($summary['temporal'] as $item) {
@@ -327,30 +278,89 @@ final class ReportService
             $y -= 12;
             foreach ($series as $key => [$label, $color]) {
                 $pdf->text(52, $y, $label, 7);
-                $pdf->rectangle(145, $y - 1, 225 * $item[$key] / $maximum, 6, ...$color);
-                $pdf->text(380, $y, (string) $item[$key], 7);
+                $value = (int) ($item[$key] ?? 0);
+                $pdf->rectangle(145, $y - 1, 225 * $value / $maximum, 6, ...$color);
+                $pdf->text(380, $y, (string) $value, 7);
                 $y -= 10;
             }
             $y -= 5;
         }
-        $y -= 9;
-        if ($y < 75) {
-            $pdf->page();
-            $y = 790;
-        }
-        $pdf->text(40, $y, 'Classificacao', 11);
-        $y -= 16;
-        foreach ($summary['classificacao']['por_categoria'] as $item) {
-            if ($y < 75) {
-                $pdf->page();
-                $y = 790;
+        $groups = [
+            ['Categoria', $summary['classificacao']['por_categoria'], 'categoria'],
+            ['Contato em ataques', $summary['classificacao']['contatos_ataque'], 'contato'],
+            ['Porte', $summary['classificacao']['por_porte'], 'valor'],
+            ['Saude', $summary['classificacao']['por_saude'], 'valor'],
+            ['Agressividade', $summary['classificacao']['por_agressividade'], 'valor'],
+            ['Agrupamento', $summary['classificacao']['por_agrupamento'], 'valor'],
+            ['Status', $summary['classificacao']['por_status'], 'valor'],
+            ['Animais (top 10)', $summary['animais'], 'codigo'],
+        ];
+        foreach ($groups as [$title, $items, $labelKey]) {
+            if ($y < 100) { $pdf->page(); $y = 790; }
+            $pdf->text(40, $y, $title, 11);
+            $y -= 16;
+            if ($items === []) {
+                $pdf->text(52, $y, 'Sem dados.', 9);
+                $y -= 15;
+                continue;
             }
-            $pdf->text(40, $y, $item['categoria'], 9);
-            $pdf->rectangle(145, $y - 1, 225 * $item['total'] / max(1, $summary['geral']['total']), 7, 0.18, 0.45, 0.70);
-            $pdf->text(380, $y, (string) $item['total'], 9);
-            $y -= 14;
+            foreach ($items as $item) {
+                if ($y < 75) { $pdf->page(); $y = 790; }
+                $pdf->text(52, $y, (string) $item[$labelKey], 9);
+                $pdf->rectangle(190, $y - 1, 190 * $item['total'] / max(1, $summary['geral']['total']), 7, 0.18, 0.45, 0.70);
+                $pdf->text(390, $y, (string) $item['total'], 9);
+                $y -= 14;
+            }
+            $y -= 8;
         }
-        return $y - 12;
+        if ($y < 75) { $pdf->page(); $y = 790; }
+        $pdf->text(40, $y, 'Animais distintos: ' . $summary['animais_total_distintos'], 10);
+        return $y - 22;
+    }
+
+    /** Shade CigaGEO neighborhoods from the same filtered aggregate as GET /api/resumo. */
+    private function territorialMap(SimplePdf $pdf, array $territorial): void
+    {
+        $pdf->page();
+        $pdf->text(40, 790, 'Mapa de calor - Canoinhas', 15);
+        $directory = $this->backendRoot . '/database/boundaries';
+        $municipal = json_decode(file_get_contents($directory . '/canoinhas-ciga.geojson'), true, 512, JSON_THROW_ON_ERROR);
+        $bairros = json_decode(file_get_contents($directory . '/bairros-ciga.geojson'), true, 512, JSON_THROW_ON_ERROR);
+        $ring = $municipal['geometry']['coordinates'][0];
+        $xs = array_column($ring, 0);
+        $ys = array_column($ring, 1);
+        $minLon = min($xs); $maxLon = max($xs); $minLat = min($ys); $maxLat = max($ys);
+        $scale = min(450 / ($maxLon - $minLon), 570 / ($maxLat - $minLat));
+        $project = static fn(array $point): array => [70 + ($point[0] - $minLon) * $scale, 150 + ($point[1] - $minLat) * $scale];
+        $weights = [];
+        $unlocated = 0;
+        foreach ($territorial['celulas'] as $cell) {
+            if ($cell['bairro_id'] === null) {
+                $unlocated += $cell['total'];
+            } else {
+                $weights[$cell['bairro_id']] = ($weights[$cell['bairro_id']] ?? 0) + $cell['peso'];
+            }
+        }
+        $maximum = $weights ? max($weights) : 1;
+        foreach ($bairros['features'] as $feature) {
+            $weight = $weights[$feature['properties']['id']] ?? 0;
+            if ($weight === 0) continue;
+            $intensity = $weight / $maximum;
+            $geometry = $feature['geometry'];
+            $polygons = $geometry['type'] === 'MultiPolygon' ? $geometry['coordinates'] : [$geometry['coordinates']];
+            foreach ($polygons as $polygon) {
+                $pdf->polygon(array_map($project, $polygon[0]), 1, 1 - 0.82 * $intensity, 0.15 + 0.65 * (1 - $intensity));
+            }
+        }
+        for ($i = 1, $n = count($ring); $i < $n; $i++) {
+            [$x1, $y1] = $project($ring[$i - 1]);
+            [$x2, $y2] = $project($ring[$i]);
+            $pdf->line($x1, $y1, $x2, $y2);
+        }
+        $pdf->text(40, 125, 'CigaGEO: intensidade por bairro, peso 1 por ocorrencia.', 9);
+        $pdf->rectangle(40, 103, 16, 10, 1, 0.18, 0.15);
+        $pdf->text(62, 105, 'Maior concentracao', 9);
+        $pdf->text(40, 87, 'Celulas: ' . count($weights) . ' | Ocorrencias: ' . $territorial['total'] . ' | Sem bairro: ' . $unlocated, 9);
     }
 
     private static function limit(string $key, int $default, int $maximum): int

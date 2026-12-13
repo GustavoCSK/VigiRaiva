@@ -14,7 +14,8 @@ final class SimplePdf
     }
     public function text(float $x, float $y, string $value, int $size = 10): void
     {
-        $encoded = iconv('UTF-8', 'Windows-1252//TRANSLIT', $value) ?: '';
+        $encoded = iconv('UTF-8', 'Windows-1252//TRANSLIT', $value);
+        if ($encoded === false) $encoded = '';
         $escaped = str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $encoded);
         $this->command(sprintf('BT /F1 %d Tf %.2F %.2F Td (%s) Tj ET', $size, $x, $y, $escaped));
     }
@@ -25,6 +26,16 @@ final class SimplePdf
     public function rectangle(float $x, float $y, float $width, float $height, float $red, float $green, float $blue): void
     {
         $this->command(sprintf('q %.3F %.3F %.3F rg %.2F %.2F %.2F %.2F re f Q', $red, $green, $blue, $x, $y, $width, $height));
+    }
+    /** Fill one GeoJSON outer ring after callers project its points into PDF space. */
+    public function polygon(array $points, float $red, float $green, float $blue): void
+    {
+        if (count($points) < 3) return;
+        $path = sprintf('q %.3F %.3F %.3F rg %.2F %.2F m', $red, $green, $blue, $points[0][0], $points[0][1]);
+        foreach (array_slice($points, 1) as [$x, $y]) {
+            $path .= sprintf(' %.2F %.2F l', $x, $y);
+        }
+        $this->command($path . ' h f Q');
     }
     public function image(float $x, float $y, float $width, float $height, string $path): void
     {

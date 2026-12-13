@@ -73,7 +73,7 @@ final class StaffService
             if (empty($query[$key])) {
                 continue;
             }
-            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) $query[$key], $zone);
+            $date = is_string($query[$key]) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $query[$key], $zone) : false;
             if (!$date || $date->format('Y-m-d') !== $query[$key]) {
                 throw new ApiError(422, 'VALIDATION_ERROR', 'Data inválida', [$key => 'Use AAAA-MM-DD']);
             }
@@ -85,7 +85,7 @@ final class StaffService
             $params[] = $dateBounds[$key]->format('Y-m-d\TH:i:s\Z');
         }
         // Reversed-range: início não pode ser posterior ao fim (fuso local).
-        if (isset($dateBounds['inicio'], $dateBounds['fim']) && $dateBounds['inicio'] > $dateBounds['fim']) {
+        if (isset($dateBounds['inicio'], $dateBounds['fim']) && $dateBounds['inicio'] >= $dateBounds['fim']) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Período invertido', ['fim' => 'O fim não pode ser anterior ao início']);
         }
         return ['sql' => $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '', 'params' => $params];
