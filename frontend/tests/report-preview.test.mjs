@@ -12,7 +12,7 @@ test("report preview gates export when the filtered result is incomplete", async
     globalThis.fetch = async (url) => {
       calls.push(String(url));
       const data = String(url).startsWith("/api/resumo")
-        ? { geral: { total: summaryTotal, pendentes: 1, concluidos: 0 }, temporal: [], classificacao: { por_categoria: [] }, territorial: { pontos: [] }, animais: [] }
+        ? { geral: { total: summaryTotal, pendentes: 1, concluidos: 0 }, temporal: [], classificacao: { por_categoria: [] }, territorial: { celulas: [] }, animais: [] }
         : { items: [row], total: 1 };
       return new Response(JSON.stringify(data), { headers: { "content-type": "application/json" } });
     };

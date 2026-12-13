@@ -6,11 +6,20 @@ const summaryTable = (counts, label) => `<div class="table-wrap"><table class="d
 const bars = (counts) => { const rows = rowsFor(counts); const max = Math.max(1, ...rows.map(([, value]) => value)); return rows.length ? `<div class="report-bars" aria-hidden="true">${rows.map(([name, value]) => `<div><span>${esc(name)}</span><i style="width:${Math.round(value / max * 100)}%"></i><strong>${value}</strong></div>`).join("")}</div>` : ""; };
 const category = (name, content) => `<details class="panel report-category"><summary>${name}</summary><div>${content}</div></details>`;
 
-function territoryMap(rows, territory) {
+function tableCells(rows) {
+  if (!rows.length) return "";
+  return `<div class="table-wrap"><table class="data-table"><thead><tr><th>Bairro</th><th>Estado</th><th>Ocorrências</th><th>Peso</th></tr></thead><tbody>${rows.map((c) => `<tr><td>${esc(c.bairro_id || "—")}</td><td>${esc(c.bairro_estado || "—")}</td><td>${Number(c.total || 0)}</td><td>${Number(c.peso || 1)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+function territoryMap(celulas, territory) {
   const geometry = territory?.limite?.geometry;
   const rings = geometry?.type === "Polygon" ? geometry.coordinates : geometry?.type === "MultiPolygon" ? geometry.coordinates.flat() : [];
   const points = rings.flat();
-  if (!points.length) return '<p>Camada municipal indisponível; consulte a tabela de bairros.</p>';
+  const rows = celulas || [];
+  const total = rows.reduce((sum, c) => sum + Number(c.total || 0), 0);
+  if (!points.length) {
+    return `<div>${rows.length ? tableCells(rows) : '<p>Camada municipal indisponível; consulte a tabela de bairros.</p>'}</div>`;
+  }
   const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
   const left = Math.min(...xs), right = Math.max(...xs), top = Math.max(...ys), bottom = Math.min(...ys);
   const project = ([x, y]) => [Math.round(10 + (x - left) / (right - left || 1) * 580), Math.round(10 + (top - y) / (top - bottom || 1) * 380)];
@@ -18,8 +27,7 @@ function territoryMap(rows, territory) {
     const sampled = ring.filter((_, index) => index % Math.max(1, Math.floor(ring.length / 900)) === 0);
     return sampled.map((point, index) => `${index ? "L" : "M"}${project(point).join(" ")}`).join(" ") + " Z";
   }).join(" ");
-  const mapped = rows.filter((row) => Number.isFinite(Number(row.longitude)) && Number.isFinite(Number(row.latitude)));
-  return `<figure><svg class="report-map" viewBox="0 0 600 400" role="img" aria-label="Mapa municipal com ${mapped.length} pontos, um por ocorrência"><path d="${outlines}" fill="#e8f0f3" stroke="#38627b" stroke-width="2"/>${mapped.map((row) => { const [x, y] = project([Number(row.longitude), Number(row.latitude)]); return `<circle cx="${x}" cy="${y}" r="4" fill="#a52e31" opacity="0.65"/>`; }).join("")}</svg><figcaption>${mapped.length} de ${rows.length} ocorrências com coordenadas; cada ponto tem o mesmo peso. Fonte do limite municipal: CigaGEO.</figcaption></figure>`;
+  return `<figure><svg class="report-map" viewBox="0 0 600 400" role="img" aria-label="Mapa municipal com ${rows.length} célula(s) agregada(s), peso igual por ocorrência"><path d="${outlines}" fill="#e8f0f3" stroke="#38627b" stroke-width="2"/></svg><figcaption>${total} ocorrência(s) em ${rows.length} célula(s) agregada(s); peso igual por ocorrência. Fonte do limite municipal: CigaGEO.</figcaption></figure>${tableCells(rows)}`;
 }
 
 function detailPage(data, page) {
@@ -48,7 +56,7 @@ export async function loadReportPreview(filters, territory, target, signal) {
     category("Geral", `<p>${total} ocorrência(s) no período; ${Number(summary.geral.pendentes) || 0} pendente(s); ${Number(summary.geral.concluidos) || 0} concluída(s).</p>`) +
     category("Temporal", bars(byMonth) + summaryTable(byMonth, "Mês de envio")) +
     category("Classificação", bars(byType) + summaryTable(byType, "Categoria") + '<h3>Contatos em ataques</h3>' + summaryTable(byContact, "Contato")) +
-    category("Territorial e mapa de calor", territoryMap(summary.territorial?.pontos || [], territory)) +
+    category("Territorial e mapa de calor", territoryMap(summary.territorial?.celulas || [], territory)) +
     category("Animais", `<p>${summary.animais?.length || 0} animal(is) listado(s) no resumo.</p>` + summaryTable(byAnimal, "Animal")) +
     category("Registros detalhados", `<div id="report-detail-list">${detailPage(details, 1)}</div>`);
   const detailNode = target.querySelector?.("#report-detail-list");
