@@ -389,3 +389,26 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - Frontend: 56/56 Node, teclado + zoom 200% validados nas 3 páginas informativas, composer único.
 - **Sem problemas bloqueantes de segurança**. Candidata liberada para QA integrado e prontidão de implantação.
 - Próximo: QA integrado em `857a8c2` (matriz AC-01–07, RNF-01–09, teclado, zoom 200%, paridade visual/conteúdo PDF).
+
+### Resumo completo da revisão SEC para ALT-06
+
+| Fase | Candidata | Status |
+|------|-----------|--------|
+| Revisão inicial | `f2ed9c4` | Sign-off condicional (SEC-02/03 corrigidos no backend `55217f3`) |
+| Fix Backend | `55217f3` / `2855b1f` | Todos 8 critérios SEC-02/03 atendidos, todas suítes passam |
+| Fix Frontend | `4dc784b` / `1461d71` | Fallback mapa corrigido, mock de teste corrigido, 56/56 testes passam |
+| **Candidata integrada** | **`857a8c2`** | **Sign-off final incondicional concedido** |
+
+**Resolução SEC-02/03 (Medium → Corrigido):**
+- `PermissionPolicy::forUser()` centralizada — fonte única para HTTP + gerador PDF
+- Re-normalização na fronteira do gerador via `selecao()`
+- Ator ativo com `dados_pessoais_exportar` obrigatório (null negado)
+- Flags forjadas ignoradas; validação explícita de campos (422)
+- Prévia minimizada: 5 campos apenas (sem coords/fotos)
+- Suíte de consistência de autorização 20/20 passa
+
+**Todos os checks automatizados passam:**
+- PHP: 30/30 | ALT: 86/86 | AC-07 PDF: 15/15 | Auth consistency: 20/20 | Node: 56/56
+- CI: https://github.com/GustavoCSK/VigiRaiva/actions/runs/49171367119
+
+**Candidata `857a8c29bbfcbee96c6d3aedab6e8513113c7ee4` (v2-test) liberada para implantação.**
