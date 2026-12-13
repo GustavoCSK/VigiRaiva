@@ -287,3 +287,11 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - Testes: ALT `67/67` checks OK; `report_limits_test.php` OK; `run.php 30/30` OK; lint limpo; `bash -n` OK.
 - ALT-03 gallery (`18485bd` / `3834d29`) já na branch, coberta por `116d0e6` (staff scope) + `6fce293` (teste galeria).
 - Candidata atual: HEAD em `v2-test` (1 merge à frente de `487fb10`). CI aguardando push.
+
+## Revisão SEC delta para 487fb10 · 13/12/2026 (noite)
+
+- SEC concluiu revisão delta para candidata `487fb10`: **M6 T18 instalador SEC-01 corrigido** (guarda WAL/SHM antes de migrações, usuário FPM UID 0 rejeitado, exit status find explícito, args bash -c separados). **ALT-02/03/04 verificados**: `/api/resumo`, `/api/animais/{id}/fotos`, `/api/imagens/{id}` exigem `atendimento`; imagem envia `Cache-Control: no-store`; `StaffService::filters` rejeita período invertido em GMT-3 com 422.
+- Dois achados Medium de autorização PDF (SEC-02/03) ficam para próxima sprint.
+- Todos os testes passam: ALT `64/64`, `run.php 30/30`, Node `56/56`, HTTP authorization OK.
+- [Evidência SEC](</home/csk/OpenBot/Shared/Transfers/538a15ed-4e1e-4807-8815-54688ffa735d/security-review-vigiraiva-487fb10-delta.md>).
+- **Próximo**: solicitar revisão SEC delta para candidata `30dea66` (inclui ALT-04 territorial/fechamento `7077680` + ALT-03 gallery já na branch).
