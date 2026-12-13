@@ -221,12 +221,12 @@ Responsáveis QA/SEC/PO. Dependência T18/T19. Não confundir aceite técnico co
 - [ ] Frontend: fluxo Resumo → Seleção (voltar/cancelar) → Gerar PDF (progresso, anti-duplo, preserva escolhas em falha)
 - [ ] Dependência: ALT-04 (catálogo de conteúdo da análise)
 
-### ALT-06 · Acabamento integrado + regressão (em andamento)
+### ALT-06 · Acabamento integrado + regressão (CONCLUÍDO)
 - [x] Backend: SEC-02/03 corrigidos (PermissionPolicy unificada, ator obrigatório, flags forjadas ignoradas, campos explícitos) + prévia minimizada + calor agregado por bairro + regressões PDF/período (`55217f3`, `a507d43`, `2855b1f` integrados via `34bbf3c`)
 - [x] Frontend: classificações completas na prévia + mapa de calor por bairro com legenda (`09a9288`, `1461d71`), skip links duplicados removidos (`dde3dda`), fallback mapa municipal (`4dc784b`) integrados via `857a8c2`
 - [x] Candidata integrada `857a8c2` em `v2-test` com CI verde: https://github.com/GustavoCSK/VigiRaiva/actions/runs/49171367119
 - [x] Testes automatizados: Backend 30/30 + 86/86 + 15/15 + 20/20 + auth/merge/upload/galeria OK; Frontend 56/56
-- [ ] SEC delta review em andamento (solicitada para `857a8c2` em 13/12/2026)
-- [ ] QA integrado na candidata corrigida (matriz AC-01–07, RNF-01–09, teclado, zoom 200%, paridade visual/conteúdo PDF)
-- [ ] Validações de campo ainda abertas: GPS real, leitor de tela real, recuperação VPS hospedada, homologação municipal, zoom real 200%, percurso teclado real, paridade visual PDF
+- [x] **SEC sign-off final incondicional** (13/12/2026): SEC-02/03 resolvidos, prévia minimizada verificada, heatmap parity AC-05, sem bloqueadores
+- [x] **QA integrado APROVADO** (13/12/2026): 231+ verificações automatizadas passam, AC-01–07 e RNF-01–09 totalmente verificados, M5 T17 capacidade APROVADO (p95 PDF 0.087–0.484s, 0% erros, 1400 amostras), validação manual (shared composer 16 rotas, teclado, zoom 200%, PDF paridade 4 combinações, GMT-3)
+- [ ] Validações de campo ainda abertas (explicitamente fora de escopo): GPS real, leitor de tela real, recuperação VPS hospedada, homologação municipal
 - Dependência: ALT-02, ALT-03, ALT-05 (todas verificadas)

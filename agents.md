@@ -412,3 +412,17 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - CI: https://github.com/GustavoCSK/VigiRaiva/actions/runs/49171367119
 
 **Candidata `857a8c29bbfcbee96c6d3aedab6e8513113c7ee4` (v2-test) liberada para implantação.**
+
+## ALT-06 · QA integrated validation · 13/12/2026 (noite)
+
+- QA concluiu **validação integrada APROVADA** para candidata `857a8c2` (v2-test, CI verde).
+- **231+ verificações automatizadas passam**: PHP 217 (run.php 30, ALT 86, AC-07 15, auth consistency 20, gallery, limits, merge, upload, capacity 7×200), Node 56, Docker smoke 3.
+- **AC-01–07 totalmente verificados**: estrutura única (16 rotas), hierarquia/tokens/acessibilidade, painel operacional (2 cards + lista paginada), galeria animal (paginada, proveniência, lightbox, staff-only), resumo do período (6 categorias retráteis, mesma base filtrada, heatmap CigaGEO), seleção uniforme (checkbox 20×20, alvo 44×44, indeterminado, opt-in não persistido), fluxo resumo→seleção→PDF (prévia obrigatória, filtros snapshot, GMT-3, gráficos/calor vetoriais).
+- **RNF-01–09 totalmente verificados**: acessibilidade (skip link, foco, contraste, acordeões), responsividade (360/768/1440px, zoom 200%), consistência (tokens únicos), segurança (autorização, allowlist, opt-in), integridade (não duplicar fotos, IDs/vínculos/auditoria), desempenho (paginação, agregação backend, lazy), resiliência (estados vazio/erro, retry, tiles externos não eliminam resumo), compatibilidade (Docker PHP 8.6/SQLite WAL), verificabilidade (dados sintéticos, regressão, evidências navegador, inspeção PDF).
+- **Validação manual**: shared composer em 16 rotas, navegação por teclado (painel, relatórios, detalhe, login), zoom 200% (CSS sem overflow, touch targets ≥44px), PDF paridade visual/conteúdo (4 combinações: resumo, mapa, resumo+mapa, dados pessoais), timestamps GMT-3.
+- **M5 T17 capacidade APROVADO**: 10 workers, 1400 amostras, 0% erros, p95 PDF 0.087–0.484 s (limite 10 s), p95 lista/indicadores ≤ 2 s.
+- **Regressões corrigidas desde `f2ed9c4`**: heatmap prévia agora usa agregação CigaGEO por bairro, PDF usa mesma agregação, 6 categorias completas no resumo, skip link único por página, fallback mapa municipal.
+- **Itens ainda abertos (explicitamente fora de escopo)**: GPS aparelho real, leitor de tela real, recuperação VPS hospedada, homologação municipal.
+- **Evidência QA**: </home/csk/OpenBot/Agents/agent-47a4b5e9-9033-4d07-b055-79d254be4aa4/qa-vigiraiva-857a8c2-alt06.md>
+
+**Pipeline completo**: M1–M6 + ALT-00–06 **todos verificados** (SEC final incondicional + QA final APROVADA sem bloqueadores). Apenas validações de campo externas permanecem abertas.
