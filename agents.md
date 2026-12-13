@@ -263,3 +263,19 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
   - M6 T18 instalador: SEC re-revisão pendente.
   - ALT-06: depende de validação ALT-02/03/05.
   - Critérios de campo: GPS real, leitor de tela, recuperação hospedagem, homologação municipal — explicitamente abertos.
+
+## Revisão SEC delta integrada · 13/12/2026 (noite)
+
+- **M6 T18 instalador** (commit `1e1f031`, merge `bf0f4c9` → atual): storage/ provisionado por root; descendentes (database, uploads, locks, tmp) criados pela conta PHP-FPM não-root; guarda WAL/SHM movido para ANTES das migrações (valida sidecars antes de abrir o banco); PHP_FPM_USER com UID 0 rejeitado; exit status do find checado; executável e script passados como argumentos separados ao bash -c. `bash -n` OK.
+- **ALT-02/03/04** (commit `116d0e6`): GET `/api/resumo`, GET `/api/animais/{id}/fotos` e GET `/api/imagens/{id}` exigem permissão `atendimento` (staff-only); entrega de imagem envia `Cache-Control: no-store`; `StaffService::filters` rejeita período invertido (`inicio > fim`) com 422 no fuso GMT-3.
+- **ALT-05** (High): já estava nos commits `f149215` + `7125160` — geração deriva flags exclusivamente de opções normalizadas do catálogo, permissão `dados_pessoais_exportar` checada no gerador e no controlador.
+- **ALT-05** (Medium — preview timestamp / warn when records changed): exigiria nova coluna na tabela `exportacoes` (migração 014); adiado por não alterar schema indiscriminadamente.
+- **Testes**: ALT `64/64` checks OK; `report_limits_test.php` OK; `run.php 30/30` OK; lint limpo; `bash -n` OK.
+- **Candidata atual**: HEAD em `v2-test` (2 merges à frente de `bf0f4c9`). CI aguardando push.
+- **Próximos passos**:
+  - Push e CI para candidata com SEC delta integrado.
+  - Solicitar revisão SEC final para candidata completa (instalador + ALT-02/03/04/05).
+  - Solicitar QA integrada para candidata completa (matriz AC-01 a AC-07, RNF-01 a RNF-09).
+  - M5 T17 capacidade: aguardar resposta do Mid-level Backend.
+  - ALT-06: depende de validação ALT-02/03/05.
+  - Critérios de campo: GPS real, leitor de tela, recuperação hospedagem, homologação municipal — explicitamente abertos.
