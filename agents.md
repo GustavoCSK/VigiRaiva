@@ -327,3 +327,11 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - **Sem problemas bloqueantes**. Candidata aprovada para integração final.
 - [Evidência SEC final](</home/csk/OpenBot/Shared/Transfers/538a15ed-4e1e-4807-8815-54688ffa735d/security-review-vigiraiva-a0f267f-final.md>).
 - Candidata atual `6366ee3` (docs + QA evidence) equivalente a `a0f267f` para fins de código.
+
+## Revisão QA final para a0f267f · 13/12/2026 (noite)
+
+- QA concluiu matriz final para candidata `a0f267f`: **231+ verificações automatizadas passam**, incluindo M5 T17 capacidade (PDF p95 0.019–0.445 s), validação seleção vazia, ALT-04 territorial/fechamento, ALT-03 gallery. Backend e área staff do frontend totalmente verificados (AC-03–07, RNF-04–09).
+- **Parcial**: AC-01/02/RNF-01/03 — 3 páginas informativas (privacidade, termos, acessibilidade) ainda usam layout/CSS duplicado em vez de composer compartilhado. Fix encaminhado ao Frontend.
+- **Não testados (por especificação)**: GPS aparelho real, leitor de tela real, recuperação hospedagem VPS, homologação municipal, zoom 200%, percurso teclado, paridade visual PDF.
+- [Evidência QA final](</home/csk/OpenBot/Agents/agent-47a4b5e9-9033-4d07-b055-79d254be4aa4/qa-vigiraiva-a0f267f.md>).
+- **Todos os marcos M1–M6 e ALT-00–05 verificados** (SEC final + QA final sem bloqueadores). Apenas ALT-06 e validações de campo externas permanecem abertos.
