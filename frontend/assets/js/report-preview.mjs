@@ -24,7 +24,7 @@ function territoryMap(celulas, territory) {
   const rows = celulas || [];
   const total = rows.reduce((sum, c) => sum + Number(c.total || 0), 0);
   if (!points.length) {
-    return `<div>${rows.length ? tableCells(rows) : '<p>Camada municipal indisponível; consulte a tabela de bairros.</p>'}</div>`;
+    return `<p>Camada municipal indisponível; consulte a tabela de bairros.</p>${tableCells(rows)}`;
   }
   const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
   const left = Math.min(...xs), right = Math.max(...xs), top = Math.max(...ys), bottom = Math.min(...ys);

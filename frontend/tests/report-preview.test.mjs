@@ -39,6 +39,10 @@ test("report preview gates export when the filtered result is incomplete", async
     assert.match(target.innerHTML, /não informado/);
     assert.match(target.innerHTML, /1 animal\(is\) distinto\(s\)/);
 
+    await loadReportPreview({}, null, target, new AbortController().signal);
+    assert.match(target.innerHTML, /Camada municipal indisponível/);
+    assert.match(target.innerHTML, /bairro\.1/);
+
     completeContract = false;
     const missingDimension = await loadReportPreview({}, territory, target, new AbortController().signal);
     assert.equal(missingDimension.complete, false);
