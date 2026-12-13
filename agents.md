@@ -223,3 +223,10 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
   - Backend iniciar ALT-02 (contadores por período + pendentes paginadas), ALT-04 (contrato filtros + agregações + calor), ALT-05 (catálogo seleção + revalidação exportação).
   - Frontend iniciar ALT-04 (categorias retráteis + filtros) e ALT-05 (catálogo seleção + fluxo exportação).
   - GPS real, leitor de tela, recuperação em hospedagem e homologação municipal permanecem abertos (critérios de campo M6).
+
+## ALT-04/05 · correção de aceite local · 13/12/2026
+
+- Base exata `8233bba29d488a444522300206e01ca1c7b1607d` em checkout isolado. A tela de Relatórios agora exige prévia concluída para abrir a seleção, mostra período e filtros aplicados, preserva esses filtros no POST do PDF e invalida a exportação após edição, falha ou divergência entre resumo e registros. Voltar conserva escolhas comuns e gerá-las em erro permite nova tentativa.
+- A seleção sincroniza `campos_basicos` e sete campos, inclusive estado intermediário; ações globais alcançam campos elegíveis e excluem dados pessoais. Opt-in pessoal nunca é restaurado do armazenamento da aba e é limpo após cada tentativa de exportação. As três páginas de massa sintética saíram de `frontend/pages/servidor/` para `tools/fixtures/`, fora da raiz publicada.
+- A prévia usa `/api/resumo` para agregados e uma página de 20 registros para detalhes, com navegação paginada; testes Node `56/56`, `node --check` e `git diff --check` aprovados. Navegador com dados sintéticos confirmou fluxo resumo → seleção → voltar → seleção → PDF, filtros sujos, erro/recuperação, grupo parcial, seleção global, persistência não pessoal, teclado, área de toque de 44 px e largura de 360 px.
+- Aceite completo segue aberto: o backend ainda entrega pontos geográficos exatos no resumo e não fornece payload mínimo do mapa nem token de escopo/revisão para detectar alterações entre prévia e PDF; renderização real do PDF, mapas de concentração, leitor de tela e zoom 200% da página inteira não foram aprovados nesta revisão.

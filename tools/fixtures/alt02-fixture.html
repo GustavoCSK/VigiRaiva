@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/css/app.css"><body><div id="app"></div><script type="module">
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/frontend/assets/css/app.css"><body><div id="app"></div><script type="module">
 window.calls = [];
 window.fetch = async (path) => {
   const url = new URL(path, location.href);
@@ -11,6 +11,6 @@ window.fetch = async (path) => {
   }
   return new Response("{}",{status:404,headers:{"content-type":"application/json"}});
 };
-const {initServer}=await import("/assets/js/server.mjs");
+const {initServer}=await import("/frontend/assets/js/server.mjs");
 await initServer(document.querySelector("#app"),()=>'<header class="site-header"><div class="shell">VigiRaiva</div></header>','<footer class="site-footer">Rodapé</footer>',"painel");
 </script></body></html>

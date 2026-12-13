@@ -17,6 +17,15 @@ import { statusView } from "./status.mjs";
 import { accountView, usersView } from "./accounts.mjs";
 import { animalsView } from "./animals.mjs";
 import { loadReportPreview } from "./report-preview.mjs";
+import {
+  clearPersonalSelection,
+  clearReportItems,
+  readSavedReportSelection,
+  saveReportSelection,
+  selectAllReportItems,
+  setBasicFields,
+  syncBasicFieldsParent,
+} from "./report-selection.mjs";
 
 let territoryPromise;
 const getTerritory = () => (territoryPromise ||= request('/api/territorio'));
@@ -536,26 +545,90 @@ async function reports(app, header, footer, user, page) {
     title("Relatórios") +
       filters(territory) +
       `<section aria-label="Prévia dos relatórios"><h2>Análises do período</h2><div id="report-preview" role="status">Carregando análises…</div></section>` +
-      `<section class="panel"><h2>Conteúdo do PDF</h2><p>Escolha o que incluir. Todos os itens começam desmarcados.</p><form id="report-form"><div class="report-selection-actions"><button type="button" class="secondary" id="select-report-all">Selecionar tudo, exceto dados pessoais</button><button type="button" class="secondary" id="clear-report">Limpar seleção</button></div><fieldset class="report-group" id="export-catalog"><legend>Conteúdo do relatório</legend><p role="status">Carregando opções de exportação…</p></fieldset><p class="muted">Dados pessoais exigem permissão de exportação. O PDF abrange todos os registros filtrados.</p><p id="report-progress" role="status"></p><button class="primary" type="submit">Gerar PDF</button></form></section>`,
+      `<section class="panel" id="report-next"><h2>Próxima etapa</h2><p id="report-ready" role="status">Aguarde a análise do período.</p><button type="button" class="primary" id="open-report-selection" disabled>Gerar relatório</button></section>` +
+      `<section class="panel" id="report-selection" hidden><h2 id="report-selection-title" tabindex="-1">Conteúdo do PDF</h2><p id="report-applied-filters"></p><p>Escolha o que incluir. Todos os itens começam desmarcados.</p><form id="report-form"><div class="report-selection-actions"><button type="button" class="secondary" id="select-report-all">Selecionar tudo, exceto dados pessoais</button><button type="button" class="secondary" id="clear-report">Limpar seleção</button></div><fieldset class="report-group" id="export-catalog"><legend>Conteúdo do relatório</legend><p role="status">Carregando opções de exportação…</p></fieldset><p class="muted">Dados pessoais exigem permissão de exportação. O PDF abrange todos os registros filtrados.</p><p id="report-progress" role="status"></p><div class="report-selection-actions"><button type="button" class="secondary" id="back-to-report">Voltar à análise</button><button class="primary" type="submit">Gerar PDF</button></div></form></section>`,
     user,
   );
   const filterForm = document.querySelector("#filters");
+  const analysis = document.querySelector('[aria-label="Prévia dos relatórios"]');
   let previewRequest;
+  let appliedFilters;
+  const next = document.querySelector("#report-next");
+  const selection = document.querySelector("#report-selection");
+  const openSelection = document.querySelector("#open-report-selection");
+  const ready = document.querySelector("#report-ready");
+  const showAnalysis = () => {
+    selection.hidden = true;
+    filterForm.hidden = false;
+    analysis.hidden = false;
+    next.hidden = false;
+    openSelection.focus();
+  };
+  openSelection.onclick = () => {
+    if (!appliedFilters) return;
+    document.querySelector("#report-applied-filters").textContent =
+      `Período aplicado: ${appliedFilters.inicio || "início"} a ${appliedFilters.fim || "hoje"}. ` +
+      [...filterForm.elements].filter((field) => field.name && !["inicio", "fim"].includes(field.name) && appliedFilters[field.name])
+        .map((field) => `${field.labels?.[0]?.firstChild?.textContent?.trim() || field.name}: ${field.selectedOptions?.[0]?.textContent || appliedFilters[field.name]}`).join("; ");
+    next.hidden = true;
+    filterForm.hidden = true;
+    analysis.hidden = true;
+    selection.hidden = false;
+    document.querySelector("#report-selection-title").focus();
+  };
+  document.querySelector("#back-to-report").onclick = showAnalysis;
   const updatePreview = async () => {
     previewRequest?.abort();
-    previewRequest = new AbortController();
+    const controller = previewRequest = new AbortController();
     const values = Object.fromEntries(new FormData(filterForm));
     const target = document.querySelector("#report-preview");
+    appliedFilters = undefined;
+    openSelection.disabled = true;
+    ready.textContent = "Aguarde a análise do período.";
+    selection.hidden = true;
+    filterForm.hidden = false;
+    analysis.hidden = false;
+    next.hidden = false;
     if (values.inicio && values.fim && values.inicio > values.fim) {
       target.innerHTML = '<p class="alert" role="alert">A data inicial deve ser anterior ou igual à final.</p>';
+      ready.textContent = "Corrija o período e aplique os filtros novamente.";
       return;
     }
     try {
-      await loadReportPreview(values, territory, target, previewRequest.signal);
+      const result = await loadReportPreview(values, territory, target, controller.signal);
+      if (controller.signal.aborted) return;
+      if (!result?.complete) {
+        ready.textContent = "A análise está incompleta. Refine os filtros e aplique novamente antes de gerar o relatório.";
+        return;
+      }
+      appliedFilters = {
+        ...values,
+        inicio: result.period?.inicio || values.inicio,
+        fim: result.period?.fim || values.fim,
+      };
+      ready.textContent = "Análise pronta para este período e filtros.";
+      openSelection.disabled = false;
     } catch (error) {
-      if (!previewRequest.signal.aborted) target.innerHTML = `<p class="alert" role="alert">Não foi possível carregar as análises: ${esc(error.message)}</p>`;
+      if (!controller.signal.aborted) {
+        target.innerHTML = `<p class="alert" role="alert">Não foi possível carregar as análises: ${esc(error.message)}</p>`;
+        ready.textContent = "A análise falhou. Aplique os filtros novamente antes de gerar o relatório.";
+      }
     }
   };
+  const markFiltersStale = () => {
+    previewRequest?.abort();
+    appliedFilters = undefined;
+    openSelection.disabled = true;
+    ready.textContent = "Filtros alterados. Aplique-os para atualizar a análise antes de gerar o relatório.";
+    if (!selection.hidden) showAnalysis();
+  };
+  filterForm.addEventListener("input", markFiltersStale);
+  filterForm.addEventListener("change", markFiltersStale);
+  document.querySelector("#report-preview").addEventListener("report-incomplete", () => {
+    appliedFilters = undefined;
+    openSelection.disabled = true;
+    ready.textContent = "A análise mudou ou está incompleta. Aplique os filtros novamente antes de gerar o relatório.";
+  });
   filterForm.onsubmit = (e) => {
     e.preventDefault();
     updatePreview();
@@ -588,35 +661,48 @@ async function reports(app, header, footer, user, page) {
   }
   function renderCatalog() {
     const may = catalog.filter(allowed);
-    const saved = JSON.parse(sessionStorage.getItem("vigiraiva.report-selection") || "[]");
+    const saved = readSavedReportSelection(
+      sessionStorage,
+      "vigiraiva.report-selection",
+      [...may.map((item) => item.id), ...DETAIL_FIELDS.map(([value]) => value)],
+    );
     catalogNode.innerHTML = may
       .map(
         (item) =>
-          `<label class="report-choice"><input type="checkbox" name="selecao" value="${esc(item.id)}" ${saved.includes(item.id) ? "checked" : ""}> ${esc(item.label)}</label>` +
+          `<label class="report-choice"><input type="checkbox" name="selecao" value="${esc(item.id)}" ${item.id === "campos_basicos" ? 'id="report-fields-parent" aria-controls="report-basic-fields"' : ""} ${saved.includes(item.id) ? "checked" : ""}> ${esc(item.label)}</label>` +
           (item.id === "campos_basicos"
-            ? `<div class="report-items" style="margin-top:var(--space-xs);">${DETAIL_FIELDS.map(
+            ? `<div class="report-items" id="report-basic-fields" role="group" aria-label="Campos básicos" style="margin-top:var(--space-xs);">${DETAIL_FIELDS.map(
                 ([value, label]) =>
                   `<label class="report-choice"><input type="checkbox" name="campo" value="${esc(value)}" ${saved.includes(value) ? "checked" : ""}> ${esc(label)}</label>`,
               ).join("")}</div>`
             : ""),
       )
       .join("");
+    const parent = reportForm.querySelector('[name="selecao"][value="campos_basicos"]');
+    if (parent) syncBasicFieldsParent(parent, [...reportForm.querySelectorAll('[name="campo"]')]);
   }
   loadCatalog();
-  const savedSelection = JSON.parse(sessionStorage.getItem("vigiraiva.report-selection") || "[]");
   reportForm.onchange = (event) => {
-    const checked = [...reportForm.querySelectorAll('input[type="checkbox"]:checked')]
-      .map((input) => input.value)
-      .filter((v) => v);
-    sessionStorage.setItem("vigiraiva.report-selection", JSON.stringify(checked));
+    const parent = reportForm.querySelector('[name="selecao"][value="campos_basicos"]');
+    const children = [...reportForm.querySelectorAll('[name="campo"]')];
+    if (event.target === parent) setBasicFields(children, parent.checked);
+    if (event.target.name === "campo" && parent) syncBasicFieldsParent(parent, children);
+    saveReportSelection(
+      sessionStorage,
+      "vigiraiva.report-selection",
+      [...reportForm.querySelectorAll('input[type="checkbox"]')],
+    );
   };
   reportForm.querySelector("#select-report-all").onclick = () => {
-    for (const input of reportForm.querySelectorAll('input[type="checkbox"]'))
-      if (input.name === "selecao" && input.value !== "dados_pessoais") input.checked = true;
+    selectAllReportItems([...reportForm.querySelectorAll('input[type="checkbox"]')]);
+    const parent = reportForm.querySelector('[name="selecao"][value="campos_basicos"]');
+    if (parent) syncBasicFieldsParent(parent, [...reportForm.querySelectorAll('[name="campo"]')]);
     reportForm.dispatchEvent(new Event("change"));
   };
   reportForm.querySelector("#clear-report").onclick = () => {
-    for (const input of reportForm.querySelectorAll('input[type="checkbox"]')) input.checked = false;
+    clearReportItems([...reportForm.querySelectorAll('input[type="checkbox"]')]);
+    const parent = reportForm.querySelector('[name="selecao"][value="campos_basicos"]');
+    if (parent) syncBasicFieldsParent(parent, [...reportForm.querySelectorAll('[name="campo"]')]);
     reportForm.dispatchEvent(new Event("change"));
   };
   document.querySelector("#report-form").onsubmit = async (e) => {
@@ -627,11 +713,17 @@ async function reports(app, header, footer, user, page) {
       selecao.includes("campos_basicos")
         ? [...f.querySelectorAll('[name="campo"]:checked')].map((x) => x.value)
         : undefined;
+    clearPersonalSelection([...f.querySelectorAll('input[type="checkbox"]')]);
     if (!selecao.length) {
       alertView("Escolha pelo menos um item para o PDF.");
       return;
     }
-    const body = { selecao, filtros: Object.fromEntries(new FormData(filterForm)), ...(campos ? { campos } : {}) };
+    if (!appliedFilters) {
+      alertView("Aplique os filtros e aguarde a análise antes de gerar o PDF.");
+      showAnalysis();
+      return;
+    }
+    const body = { selecao, filtros: { ...appliedFilters }, ...(campos ? { campos } : {}) };
     const button = f.querySelector('button[type="submit"]');
     const progress = f.querySelector("#report-progress");
     button.disabled = true;
