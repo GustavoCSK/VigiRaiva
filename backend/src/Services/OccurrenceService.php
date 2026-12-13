@@ -65,7 +65,7 @@ final class OccurrenceService
             $animalCode = sprintf('AN-%06d', $animalId);
             $this->db->prepare('UPDATE animais SET codigo=? WHERE id=?')->execute([$animalCode, $animalId]);
             $data['animal_id'] = $animalId;
-            $data['enviada_em'] = gmdate('Y-m-d\TH:i:s\Z');
+            $data['enviada_em'] = \VigiRaiva\Support\Clock::now();
             $columns = array_keys($data);
             $sql = 'INSERT INTO ocorrencias (' . implode(',', $columns) . ') VALUES (' . implode(',', array_fill(0, count($columns), '?')) . ')';
             $this->db->prepare($sql)->execute(array_values($data));

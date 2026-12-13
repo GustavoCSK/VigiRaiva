@@ -35,7 +35,7 @@ final class Migrator
                     throw new \RuntimeException('Status migration would break foreign key references');
                 }
                 $stmt = $db->prepare('INSERT INTO migrations VALUES (?, ?)');
-                $stmt->execute([$name, gmdate('Y-m-d\TH:i:s\Z')]);
+                $stmt->execute([$name, \VigiRaiva\Support\Clock::now()]);
                 $db->commit();
             } catch (\Throwable $e) {
                 if ($db->inTransaction()) {

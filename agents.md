@@ -243,3 +243,9 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 
 - QA executou a matriz integrada em `8233bba29d488a444522300206e01ca1c7b1607d` com ambiente Docker isolado e dados sintéticos. ALT-06 reprovado. AC-01/02 tiveram aprovação parcial. A seleção de período, os dois contadores e a transição de pendência funcionaram, mas AC-03 falhou na ordenação. AC-04 encontrou rota da galeria ausente. AC-05 encontrou prévia incompleta. AC-06 confirmou seleção de dados pessoais mantida após novo login. AC-07 confirmou PDF com campos não selecionados, ausência de gráficos e calor e datas UTC. Registro em GMT−3 segue pendente. Passaram 49 testes Node, smoke Docker e seis suítes PHP. A validação em GPS real, leitor de tela, recuperação em hospedagem e homologação municipal segue aberta.
 - M5 T17. QA obteve 1.400 amostras completas e zero erros de operação em cada ensaio. O PDF completo teve p95 de 10,249 s com cotas ampliadas (alvo de 10 s) e 0,217 s com cotas padrão e PDFs de 74 registros e 33 fotos. O ensaio mediu serviços locais. Carga próxima das cotas, repetibilidade e medição via HTTP seguem abertas.
+
+## Revisão local AC-07 e GMT-3 (Backend) · 13/12/2026
+
+- Base isolada em `8233bba`. PDF agora usa seleção validada para seções e campos, apresenta gráficos vetoriais e calor por células, e exibe período/datas em GMT-3. Flags legadas no corpo HTTP são descartadas antes de autorização e geração; chamadas internas antigas seguem compatíveis.
+- Novos registros da aplicação gravam ISO 8601 com offset `-03:00`; a migração aditiva 013 indexa a comparação por instante de linhas novas e UTC legadas sem reescrever dados. Validar e aplicar a migração em cópia antes de qualquer ambiente em uso.
+- Testes sintéticos de PDF e bordas de período incluídos. Revisão de SEC, capacidade M5 T17 e validação integrada ainda pendentes neste checkout local; nada foi publicado.

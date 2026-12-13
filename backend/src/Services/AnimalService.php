@@ -48,6 +48,52 @@ final class AnimalService
         ];
     }
 
+    public function photos(int $animalId, array $query): array
+    {
+        $page = $this->galleryNumber($query['pagina'] ?? '1', 'pagina', 1000000);
+        $limit = $this->galleryNumber($query['limite'] ?? '20', 'limite', 100);
+        $exists = $this->db->prepare('SELECT 1 FROM animais WHERE id=?');
+        $exists->execute([$animalId]);
+        if (!$exists->fetchColumn()) {
+            throw new ApiError(404, 'NOT_FOUND', 'Animal não encontrado');
+        }
+
+        $from = ' FROM fotos f JOIN ocorrencias o ON o.id=f.ocorrencia_id WHERE o.animal_id=:animal_id';
+        $count = $this->db->prepare('SELECT COUNT(*)' . $from);
+        $count->execute([':animal_id' => $animalId]);
+        $total = (int) $count->fetchColumn();
+
+        $stmt = $this->db->prepare(
+            'SELECT f.id foto_id, f.sequencia, o.id ocorrencia_id, o.protocolo, o.enviada_em' . $from .
+            ' ORDER BY datetime(o.enviada_em) DESC, o.id DESC, f.sequencia ASC, f.id ASC LIMIT :limite OFFSET :offset'
+        );
+        $stmt->bindValue(':animal_id', $animalId, PDO::PARAM_INT);
+        $stmt->bindValue(':limite', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', ($page - 1) * $limit, PDO::PARAM_INT);
+        $stmt->execute();
+        $items = array_map(static fn(array $row): array => [
+            'foto_id' => (int) $row['foto_id'],
+            'url' => '/api/imagens/' . $row['foto_id'],
+            'ocorrencia_id' => (int) $row['ocorrencia_id'],
+            'protocolo' => $row['protocolo'],
+            'enviada_em' => (new \DateTimeImmutable($row['enviada_em'], new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('-03:00'))->format('Y-m-d\TH:i:sP'),
+            'sequencia' => (int) $row['sequencia'],
+        ], $stmt->fetchAll(PDO::FETCH_ASSOC));
+        return ['items' => $items, 'pagina' => $page, 'limite' => $limit, 'total' => $total];
+    }
+
+    private function galleryNumber(mixed $value, string $field, int $maximum): int
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw new ApiError(422, 'INVALID_FILTER', "$field inválido");
+        }
+        $text = (string) $value;
+        if (!preg_match('/^[1-9][0-9]*$/D', $text) || strlen($text) > 7 || (int) $text > $maximum) {
+            throw new ApiError(422, 'INVALID_FILTER', "$field inválido");
+        }
+        return (int) $text;
+    }
+
     public function matilha(int $animalId): array
     {
         $this->detail($animalId);
@@ -74,7 +120,7 @@ final class AnimalService
         if (!$add && !$remove) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Informe matilhas para adicionar ou remover');
         }
-        $stamp = gmdate('Y-m-d\TH:i:s\Z');
+        $stamp = \VigiRaiva\Support\Clock::now();
         $before = [];
         $after = [];
         $this->db->exec('BEGIN IMMEDIATE');
@@ -194,7 +240,7 @@ final class AnimalService
             }
             $this->db->prepare("UPDATE animais SET situacao='consolidado',houve_ataque=?,vacinado=?,castrado=?,versao=versao+1 WHERE id=?")->execute([$resolution['houve_ataque'], $resolution['vacinado'], $resolution['castrado'], $keep]);
             $details = ['fontes' => $sources, 'vinculos_anteriores' => $before, 'resolucao' => $resolution];
-            $this->db->prepare('INSERT INTO unificacoes (manter_id,autor_id,data,detalhes) VALUES (?,?,?,?)')->execute([$keep, $user, gmdate('Y-m-d\TH:i:s\Z'), json_encode($details, JSON_THROW_ON_ERROR)]);
+            $this->db->prepare('INSERT INTO unificacoes (manter_id,autor_id,data,detalhes) VALUES (?,?,?,?)')->execute([$keep, $user, \VigiRaiva\Support\Clock::now(), json_encode($details, JSON_THROW_ON_ERROR)]);
             $mergeId = (int) $this->db->lastInsertId();
             $this->staff->audit($user, 'unificar', 'animal', $keep, $details);
             $this->db->commit();

@@ -41,23 +41,28 @@ final class ReportService
     public static function selecao(array $request): array
     {
         $selecao = $request['selecao'] ?? [];
-        if (!is_array($selecao)) {
+        if (!is_array($selecao) || !array_is_list($selecao) || $selecao === []) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Seleção inválida', ['selecao' => 'Informe uma lista de IDs']);
         }
         $known = array_column(self::catalogo(), 'id');
-        $invalidos = array_values(array_diff($selecao, $known));
+        $invalidos = array_values(array_filter($selecao, static fn($id) => !is_string($id) || !in_array($id, $known, true)));
         if ($invalidos) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Seleção contém IDs não reconhecidos', ['selecao' => 'Use apenas IDs do catálogo: ' . implode(', ', $known)]);
         }
 
-        $normalized = $request;
-        $normalized['selecao'] = array_values($selecao);
+        if (count($selecao) !== count(array_unique($selecao))) {
+            throw new ApiError(422, 'VALIDATION_ERROR', 'Seleção contém itens repetidos');
+        }
+        $normalized = ['selecao' => $selecao, 'filtros' => $request['filtros'] ?? []];
 
         // `campos` só faz sentido quando `campos_basicos` está selecionado.
         if (isset($request['campos']) && !in_array('campos_basicos', $selecao, true)) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'campos só é permitido quando campos_basicos está selecionado', ['campos' => 'Remova campos ou selecione campos_basicos']);
         }
 
+        if (array_key_exists('campos', $request)) {
+            $normalized['campos'] = $request['campos'];
+        }
         $flags = [];
         foreach ($selecao as $id) {
             match ($id) {
@@ -79,13 +84,25 @@ final class ReportService
             throw new ApiError(422, 'VALIDATION_ERROR', 'Filtros inválidos');
         }
         $allowed = ['protocolo', 'tipo', 'data', 'local', 'andamento', 'caracteristicas', 'animal'];
-        $fields = $request['campos'] ?? (($request['campos_basicos'] ?? false) === true ? $allowed : ['protocolo', 'tipo', 'data', 'andamento', 'animal']);
+        $isSelection = array_key_exists('selecao', $request);
+        $withBasic = $isSelection ? in_array('campos_basicos', $request['selecao'], true) : true;
+        $fields = $withBasic ? ($request['campos'] ?? ($isSelection ? $allowed : ['protocolo', 'tipo', 'data', 'andamento', 'animal'])) : [];
         if (!is_array($fields) || array_diff($fields, $allowed)) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Campos inválidos');
         }
-        $withPhotos = ($request['incluir_fotos'] ?? false) === true;
-        $withMap = ($request['incluir_mapa'] ?? false) === true;
-        $withPersonal = ($request['incluir_dados_pessoais'] ?? false) === true;
+        $withPhotos = $isSelection ? in_array('fotos', $request['selecao'], true) : ($request['incluir_fotos'] ?? false) === true;
+        $withMap = $isSelection ? in_array('mapa', $request['selecao'], true) : ($request['incluir_mapa'] ?? false) === true;
+        $withPersonal = $isSelection ? in_array('dados_pessoais', $request['selecao'], true) : ($request['incluir_dados_pessoais'] ?? false) === true;
+        if ($isSelection && $withPersonal && $user !== null && !$this->staff->userCanExportPersonal($user)) {
+            throw new ApiError(403, 'FORBIDDEN', 'Sem permissão para exportar dados pessoais', ['dados_pessoais' => 'É necessário a permissão dados_pessoais_exportar']);
+        }
+        $withSummary = $isSelection && in_array('resumo', $request['selecao'], true);
+        if ($withSummary) {
+            $zone = new \DateTimeZone('-03:00');
+            $today = new \DateTimeImmutable('now', $zone);
+            $filters['inicio'] ??= $today->modify('first day of this month')->format('Y-m-d');
+            $filters['fim'] ??= $today->modify('last day of this month')->format('Y-m-d');
+        }
         $this->db->beginTransaction();
         try {
             $filter = $this->staff->filters($filters);
@@ -125,11 +142,7 @@ final class ReportService
             $stmt = $this->db->prepare('SELECT o.*,a.codigo animal_codigo' . $from . ' ORDER BY o.id');
             $stmt->execute($filter['params']);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-            if ($user !== null) {
-                $withPersonal = ($request['incluir_dados_pessoais'] ?? false) === true;
-                $this->db->prepare('INSERT INTO exportacoes (autor_id,data,incluir_dados_pessoais,total_ocorrencias,filtros_sha256) VALUES (?,?,?,?,?)')
-                    ->execute([$user, gmdate('Y-m-d\TH:i:s\Z'), $withPersonal ? 1 : 0, count($rows), hash('sha256', json_encode($filters, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR))]);
-            }
+            $summary = $withSummary ? (new AnalyticsService($this->db, $this->staff))->summary($filters) : null;
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
@@ -138,11 +151,29 @@ final class ReportService
         $pdf = new SimplePdf();
         $pdf->page();
         $pdf->text(40, 790, 'VigiRaiva - Canoinhas, SC', 17);
-        $pdf->text(40, 767, 'Gerado em ' . gmdate('Y-m-d H:i') . ' UTC', 10);
-        $pdf->text(40, 749, 'Filtros: ' . substr(json_encode($filters, JSON_UNESCAPED_UNICODE), 0, 100), 9);
-        $pdf->text(40, 731, 'Total: ' . count($rows), 11);
+        $zone = new \DateTimeZone('-03:00');
+        $pdf->text(40, 767, 'Gerado em ' . (new \DateTimeImmutable('now', $zone))->format('Y-m-d H:i') . ' GMT-3', 10);
+        $pdf->text(40, 749, 'Periodo: ' . ($filters['inicio'] ?? 'todos') . ' a ' . ($filters['fim'] ?? 'todos') . ' (GMT-3)', 9);
+        $pdf->text(40, 731, 'Filtros: ' . substr(json_encode((object) $filters, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), 0, 100), 9);
         $y = 706;
-        foreach ($rows as $row) {
+        if (!$isSelection) {
+            $pdf->text(40, $y, 'Total: ' . count($rows), 11);
+            $y -= 20;
+        }
+        if ($withSummary) {
+            $pdf->text(40, $y, 'Resumo do periodo', 14);
+            $pdf->text(40, $y - 20, 'Total: ' . $summary['geral']['total'] . ' | Pendentes: ' . $summary['geral']['pendentes'] . ' | Concluidos: ' . $summary['geral']['concluidos'], 11);
+            $y = $this->summaryCharts($pdf, $summary, $y - 43);
+        }
+        if ($withBasic || $withPersonal) {
+            if ($y < 90) {
+                $pdf->page();
+                $y = 790;
+            }
+            $pdf->text(40, $y, $withBasic ? 'Registros detalhados' : 'Dados pessoais', 13);
+            $y -= 20;
+        }
+        foreach (($withBasic || $withPersonal ? $rows : []) as $row) {
             if ($y < 65) {
                 $pdf->page();
                 $y = 790;
@@ -155,7 +186,7 @@ final class ReportService
                 $parts[] = $row['categoria'] . ($row['contato'] ? '/' . $row['contato'] : '');
             }
             if (in_array('data', $fields, true)) {
-                $parts[] = substr($row['enviada_em'], 0, 10);
+                $parts[] = (new \DateTimeImmutable($row['enviada_em'], new \DateTimeZone('UTC')))->setTimezone($zone)->format('Y-m-d');
             }
             if (in_array('andamento', $fields, true)) {
                 $parts[] = $row['andamento'];
@@ -163,8 +194,10 @@ final class ReportService
             if (in_array('animal', $fields, true)) {
                 $parts[] = $row['animal_codigo'];
             }
-            $pdf->text(40, $y, substr(implode(' | ', $parts), 0, 105), 9);
-            $y -= 14;
+            if ($parts !== []) {
+                $pdf->text(40, $y, substr(implode(' | ', $parts), 0, 105), 9);
+                $y -= 14;
+            }
             $detail = [];
             if (in_array('local', $fields, true)) {
                 $detail[] = 'Local: ' . $row['latitude'] . ', ' . $row['longitude'];
@@ -183,7 +216,7 @@ final class ReportService
         }
         if ($withMap) {
             $pdf->page();
-            $pdf->text(40, 790, 'Mapa de pontos - Canoinhas', 15);
+            $pdf->text(40, 790, 'Mapa de calor - Canoinhas', 15);
             $feature = json_decode(file_get_contents(dirname(__DIR__, 2) . '/database/boundaries/canoinhas-ciga.geojson'), true, 512, JSON_THROW_ON_ERROR);
             $rings = $feature['geometry']['coordinates'];
             $xs = array_column($rings[0], 0);
@@ -194,6 +227,35 @@ final class ReportService
             $maxLat = max($ys);
             $scale = min(450 / ($maxLon - $minLon), 570 / ($maxLat - $minLat));
             $project = static fn(float $lon, float $lat) => [70 + ($lon - $minLon) * $scale, 150 + ($lat - $minLat) * $scale];
+            $width = 450;
+            $height = 570;
+            $cell = 15;
+            $cols = (int) ceil($width / $cell);
+            $lines = (int) ceil($height / $cell);
+            $density = array_fill(0, $cols * $lines, 0.0);
+            foreach ($rows as $row) {
+                [$x, $y] = $project((float) $row['longitude'], (float) $row['latitude']);
+                $cx = (int) floor(($x - 70) / $cell);
+                $cy = (int) floor(($y - 150) / $cell);
+                for ($dy = -2; $dy <= 2; $dy++) {
+                    for ($dx = -2; $dx <= 2; $dx++) {
+                        $col = $cx + $dx;
+                        $line = $cy + $dy;
+                        if ($col >= 0 && $col < $cols && $line >= 0 && $line < $lines) {
+                            $density[$line * $cols + $col] += exp(-($dx * $dx + $dy * $dy) / 2);
+                        }
+                    }
+                }
+            }
+            $maximum = max($density) ?: 1.0;
+            foreach ($density as $index => $weight) {
+                if ($weight <= 0.01) {
+                    continue;
+                }
+                $intensity = min(1, $weight / $maximum);
+                $pdf->rectangle(70 + ($index % $cols) * $cell, 150 + intdiv($index, $cols) * $cell, $cell, $cell,
+                    1, 1 - 0.82 * $intensity, 0.15 + 0.65 * (1 - $intensity));
+            }
             foreach ($rings as $ring) {
                 for ($i = 1, $n = count($ring); $i < $n; $i++) {
                     [$x1, $y1] = $project((float) $ring[$i - 1][0], (float) $ring[$i - 1][1]);
@@ -201,19 +263,14 @@ final class ReportService
                     $pdf->line($x1, $y1, $x2, $y2);
                 }
             }
-            foreach ($rows as $row) {
-                [$x, $y] = $project((float) $row['longitude'], (float) $row['latitude']);
-                $pdf->line($x - 3, $y, $x + 3, $y);
-                $pdf->line($x, $y - 3, $x, $y + 3);
-            }
-            $pdf->text(40, 120, 'Contorno: CigaGEO Canoinhas. Cruzes: ocorrencias filtradas.', 9);
-            $pdf->text(40, 105, 'Base de ruas nao incluida. Total de pontos: ' . count($rows), 9);
+            $pdf->text(40, 120, 'Contorno: CigaGEO Canoinhas. Cor: concentracao relativa de ocorrencias.', 9);
+            $pdf->text(40, 105, 'Cada ocorrencia tem peso 1. Total de pontos: ' . count($rows), 9);
         }
         if ($withPhotos) {
             foreach ($photos as $photo) {
                 $path = $this->photoPath($photo['caminho']);
                 $pdf->page();
-                $pdf->text(40, 790, 'Foto da ocorrencia ' . $photo['ocorrencia_id'], 14);
+                $pdf->text(40, 790, 'Foto selecionada', 14);
                 $size = getimagesize($path);
                 $ratio = min(510 / $size[0], 680 / $size[1]);
                 $width = $size[0] * $ratio;
@@ -221,7 +278,63 @@ final class ReportService
                 $pdf->image(40, 770 - $height, $width, $height, $path);
             }
         }
-        return $pdf->output();
+        $output = $pdf->output();
+        if ($user !== null) {
+            $this->db->prepare('INSERT INTO exportacoes (autor_id,data,incluir_dados_pessoais,total_ocorrencias,filtros_sha256) VALUES (?,?,?,?,?)')
+                ->execute([$user, \VigiRaiva\Support\Clock::now(), $withPersonal ? 1 : 0, count($rows), hash('sha256', json_encode($filters, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR))]);
+        }
+        return $output;
+    }
+
+    private function summaryCharts(SimplePdf $pdf, array $summary, float $y): float
+    {
+        $pdf->text(40, $y, 'Evolucao mensal', 11);
+        $y -= 18;
+        $series = [
+            'registradas' => ['Registros', [0.18, 0.45, 0.70]],
+            'ataques' => ['Ataques', [0.84, 0.26, 0.20]],
+            'avistamentos' => ['Avistamentos', [0.30, 0.64, 0.36]],
+            'fechadas' => ['Fechamentos', [0.56, 0.35, 0.68]],
+        ];
+        $maximum = 1;
+        foreach ($summary['temporal'] as $item) {
+            foreach ($series as $key => $_) {
+                $maximum = max($maximum, (int) $item[$key]);
+            }
+        }
+        foreach ($summary['temporal'] as $item) {
+            if ($y < 135) {
+                $pdf->page();
+                $y = 790;
+            }
+            $pdf->text(40, $y, $item['mes'], 9);
+            $y -= 12;
+            foreach ($series as $key => [$label, $color]) {
+                $pdf->text(52, $y, $label, 7);
+                $pdf->rectangle(145, $y - 1, 225 * $item[$key] / $maximum, 6, ...$color);
+                $pdf->text(380, $y, (string) $item[$key], 7);
+                $y -= 10;
+            }
+            $y -= 5;
+        }
+        $y -= 9;
+        if ($y < 75) {
+            $pdf->page();
+            $y = 790;
+        }
+        $pdf->text(40, $y, 'Classificacao', 11);
+        $y -= 16;
+        foreach ($summary['classificacao']['por_categoria'] as $item) {
+            if ($y < 75) {
+                $pdf->page();
+                $y = 790;
+            }
+            $pdf->text(40, $y, $item['categoria'], 9);
+            $pdf->rectangle(145, $y - 1, 225 * $item['total'] / max(1, $summary['geral']['total']), 7, 0.18, 0.45, 0.70);
+            $pdf->text(380, $y, (string) $item['total'], 9);
+            $y -= 14;
+        }
+        return $y - 12;
     }
 
     private static function limit(string $key, int $default, int $maximum): int

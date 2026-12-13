@@ -37,7 +37,7 @@ As rotas públicas de território, envio e login não exigem conta; consulta de 
 | `DELETE /api/sessao` | `atendimento` | Sim |
 | `GET /api/ocorrencias`, `GET /api/ocorrencias/{id}` | `atendimento`; contato requer `contato_consultar` | Não |
 | `PATCH /api/ocorrencias/{id}`, `POST /api/ocorrencias/{id}/leitura`, `POST /api/ocorrencias/{id}/andamentos` | `atendimento`; contato nas respostas requer `contato_consultar` | Sim |
-| `GET /api/animais`, `GET /api/animais/{id}` | `atendimento` | Não |
+| `GET /api/animais`, `GET /api/animais/{id}`, `GET /api/animais/{id}/fotos` | `atendimento` | Não |
 | `PATCH /api/animais/{id}` | `atendimento` | Sim |
 | `POST /api/animais/unificacoes` | `atendimento` e `unificacao` | Sim |
 | `POST /api/animais/unificacoes/{id}/correcoes` | `atendimento` e `unificacao_corrigir` | Sim |
@@ -58,11 +58,13 @@ O login responde 415 para outro tipo de conteúdo e 403 para `Origin` diferente 
 
 `GET /api/animais?pagina=1&limite=20` responde `{items,pagina,limite,total}`. `GET /api/animais/{id}` responde `{animal:{id,codigo,situacao,houve_ataque,vacinado,castrado,mesclado_em,versao},ocorrencias:[...]}`. `PATCH /api/animais/{id}` JSON `{versao,houve_ataque:0|1|null,vacinado:0|1|null,castrado:"sim"|"nao"|"em_andamento"|null}` responde `{animal:{...},divergencia_ataque:boolean}`. Valores omitidos permanecem. `POST /api/animais/unificacoes` JSON `{manter_id,mesclar_ids:[...],resolucao:{houve_ataque,vacinado,castrado},versoes:{"1":1,"2":1}}` responde `{animal:{...},unificacao_id}`; operação transacional e auditada. `POST /api/animais/unificacoes/{id}/correcoes` JSON `{ocorrencia_ids:[...],animal_destino_id,motivo,versao}` corrige vínculos com auditoria.
 
+`GET /api/animais/{id}/fotos?pagina=1&limite=20` responde `{items:[{foto_id,url,ocorrencia_id,protocolo,enviada_em,sequencia}],pagina,limite,total}`. `pagina` aceita 1..1000000 e `limite` 1..100; valores inválidos retornam 422. A ordem é `enviada_em` decrescente, ID da ocorrência decrescente, sequência crescente e ID da foto crescente. A galeria consulta a associação atual entre `fotos`, `ocorrencias` e o animal; unificação ou correção aparece sem copiar arquivos. Cada `url` aponta para `/api/imagens/{foto_id}`, que exige sessão e permissão `atendimento`.
+
 ## Painel, mapa, fotos e PDF
 
 `GET /api/indicadores?mes=YYYY-MM` responde `{mes,total,ataques,mordeduras,outros_contatos,avistamentos,nao_lidas}`. `GET /api/mapa-calor?modo=ataques|avistamentos|ambos&inicio=YYYY-MM-DD&fim=YYYY-MM-DD` responde `{modo,total,pontos:[{id,latitude,longitude,peso:1}]}`. Ambos usam o filtro temporal pelo envio em America/Sao_Paulo. `GET /api/imagens/{id}` devolve `image/webp` somente com sessão.
 
-`POST /api/relatorios` JSON `{filtros:{...filtros_da_lista},campos:["protocolo","tipo","data","local","andamento","caracteristicas","animal"],incluir_fotos:false,incluir_mapa:false,incluir_dados_pessoais:false}` devolve `application/pdf` com todos os resultados filtrados. `incluir_dados_pessoais` requer permissão própria; as demais opções também são verificadas no servidor. PDF gerado a partir de uma leitura consistente.
+`POST /api/relatorios` JSON `{selecao:["resumo","campos_basicos","mapa","fotos","dados_pessoais"],filtros:{...},campos?:["protocolo","tipo","data","local","andamento","caracteristicas","animal"]}` devolve `application/pdf`. A seleção é obrigatória, sem IDs repetidos; `campos` só é aceito com `campos_basicos`. O servidor descarta flags legadas do corpo e deriva seções exclusivamente da seleção validada. `dados_pessoais` exige permissão própria. PDF gerado a partir de uma leitura consistente; período e horários são exibidos em GMT-3.
 
 A exportação conta ocorrências e fotos antes de carregar o conjunto. Padrões provisórios: 500 ocorrências, 50 fotos, 16 MiB de WebP e 8 milhões de pixels somados. Acima do limite retorna 422 `REPORT_TOO_LARGE` com orientação para refinar `filtros`; nenhum PDF parcial é devolvido. Os limites são configuráveis, conforme `backend/docs/operations.md`.
 

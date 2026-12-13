@@ -169,6 +169,6 @@ final class AccountService
     private function audit(int $actor, string $action, int $id, array $details): void
     {
         $this->db->prepare('INSERT INTO auditoria (autor_id,acao,entidade,entidade_id,data,detalhes) VALUES (?,?,?,?,?,?)')
-            ->execute([$actor, $action, 'usuario', $id, gmdate('Y-m-d\\TH:i:s\\Z'), json_encode((object) $details, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+            ->execute([$actor, $action, 'usuario', $id, \VigiRaiva\Support\Clock::now(), json_encode((object) $details, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
     }
 }

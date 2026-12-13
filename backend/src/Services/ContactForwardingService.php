@@ -37,7 +37,7 @@ final class ContactForwardingService
                 throw new ApiError(422, 'PERSONAL_DATA_IN_FREE_TEXT', 'Não copie dados pessoais para instituição ou finalidade');
             }
             $reference = 'ocorrencia:' . $id . ':contato';
-            $stamp = gmdate('Y-m-d\TH:i:s\Z');
+            $stamp = \VigiRaiva\Support\Clock::now();
             $this->db->prepare('INSERT INTO repasses_contato (ocorrencia_id,protocolo,contato_referencia,instituicao,finalidade,autor_id,data) VALUES (?,?,?,?,?,?,?)')
                 ->execute([$id, $occurrence['protocolo'], $reference, $institution, $purpose, $user, $stamp]);
             $forwardingId = (int) $this->db->lastInsertId();

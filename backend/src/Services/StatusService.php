@@ -24,7 +24,7 @@ final class StatusService
         if (!is_string($category) || !in_array($category, ['aberto', 'fechado'], true)) {
             throw new ApiError(422, 'VALIDATION_ERROR', 'Categoria inválida', ['categoria' => 'Escolha aberto ou fechado']);
         }
-        $stamp = gmdate('Y-m-d\TH:i:s\Z');
+        $stamp = \VigiRaiva\Support\Clock::now();
         try {
             $this->db->prepare('INSERT INTO status (nome,categoria,codigo,ativo,criado_em,atualizado_em) VALUES (?,?,NULL,1,?,?)')
                 ->execute([$name, $category, $stamp, $stamp]);
@@ -56,7 +56,7 @@ final class StatusService
         }
         try {
             $this->db->prepare('UPDATE status SET nome=?,ativo=?,atualizado_em=? WHERE id=?')
-                ->execute([$name, $active ? 1 : 0, gmdate('Y-m-d\TH:i:s\Z'), $id]);
+                ->execute([$name, $active ? 1 : 0, \VigiRaiva\Support\Clock::now(), $id]);
         } catch (\PDOException $error) {
             throw $this->duplicateName($error);
         }

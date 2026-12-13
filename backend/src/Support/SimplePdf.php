@@ -22,6 +22,10 @@ final class SimplePdf
     {
         $this->command(sprintf('%.2F %.2F m %.2F %.2F l S', $x1, $y1, $x2, $y2));
     }
+    public function rectangle(float $x, float $y, float $width, float $height, float $red, float $green, float $blue): void
+    {
+        $this->command(sprintf('q %.3F %.3F %.3F rg %.2F %.2F %.2F %.2F re f Q', $red, $green, $blue, $x, $y, $width, $height));
+    }
     public function image(float $x, float $y, float $width, float $height, string $path): void
     {
         $source = @imagecreatefromwebp($path);

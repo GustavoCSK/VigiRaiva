@@ -125,7 +125,7 @@ check($moved['ocorrencia']['status_id'] === $concluido && $moved['ocorrencia']['
 $events = $moved['historico_status'];
 check(count($events) === 1, 'one status event recorded');
 check($events[0]['status_novo_nome'] === 'Concluído' && $events[0]['categoria_nova'] === 'fechado' && $events[0]['categoria_anterior'] === null, 'event keeps historical names and categories');
-check(str_contains($events[0]['data'], 'T') && str_ends_with($events[0]['data'], 'Z'), 'event timestamp is UTC');
+check(str_contains($events[0]['data'], 'T') && str_ends_with($events[0]['data'], '-03:00'), 'event timestamp is GMT-3');
 try {
     $staff->status($created['id'], ['status_id' => $concluido, 'versao' => 1], $manager);
     check(false, 'stale version accepted');
@@ -185,7 +185,7 @@ $report = new ReportService($db, $staff, $root);
 $pdf = $report->generate(['incluir_dados_pessoais' => true, 'filtros' => ['protocolo' => $created['protocolo']]], $manager);
 check(str_contains($pdf, '11999999999') && str_contains($pdf, '52998224725') && str_contains($pdf, 'Pessoa Sint') && str_starts_with($pdf, '%PDF-1.4'), 'explicit personal export includes contact');
 $audit = $db->query("SELECT autor_id,incluir_dados_pessoais,total_ocorrencias,data,filtros_sha256 FROM exportacoes WHERE autor_id=$manager")->fetchAll(PDO::FETCH_ASSOC);
-check(count($audit) === 1 && (int) $audit[0]['incluir_dados_pessoais'] === 1 && (int) $audit[0]['total_ocorrencias'] === 1 && strlen((string) $audit[0]['data']) > 0 && strlen((string) $audit[0]['filtros_sha256']) === 64, 'export audited with author, UTC-implied time, count and personal flag');
+check(count($audit) === 1 && (int) $audit[0]['incluir_dados_pessoais'] === 1 && (int) $audit[0]['total_ocorrencias'] === 1 && str_ends_with((string) $audit[0]['data'], '-03:00') && strlen((string) $audit[0]['filtros_sha256']) === 64, 'export audited with author, GMT-3 time, count and personal flag');
 $plain = $report->generate(['campos' => ['protocolo'], 'filtros' => []], $agent);
 check(!str_contains($plain, 'Pessoa Sintética'), 'default export omits personal data');
 $rows = $db->query("SELECT COUNT(*) FROM exportacoes WHERE autor_id=$agent AND incluir_dados_pessoais=1")->fetchColumn();

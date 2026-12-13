@@ -47,7 +47,7 @@ final class StaffService
             $conditions[] = 'EXISTS (SELECT 1 FROM lesoes l WHERE l.ocorrencia_id=o.id AND l.lesao=?)';
             $params[] = $query['lesao'];
         }
-        $zone = new \DateTimeZone('America/Sao_Paulo');
+        $zone = new \DateTimeZone('-03:00');
         foreach (['inicio' => '>=', 'fim' => '<'] as $key => $operator) {
             if (empty($query[$key])) {
                 continue;
@@ -59,7 +59,7 @@ final class StaffService
             if ($key === 'fim') {
                 $date = $date->modify('+1 day');
             }
-            $conditions[] = "o.enviada_em $operator ?";
+            $conditions[] = "datetime(o.enviada_em) $operator datetime(?)";
             $params[] = $date->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
         }
         return ['sql' => $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '', 'params' => $params];
@@ -73,7 +73,9 @@ final class StaffService
         $from = ' FROM ocorrencias o JOIN animais a ON a.id=o.animal_id LEFT JOIN status s ON s.id=o.status_id';
         $count = $this->db->prepare('SELECT COUNT(*)' . $from . $filter['sql']);
         $count->execute($filter['params']);
-        $sql = 'SELECT o.id,o.protocolo,o.tipo,o.categoria,o.contato,o.enviada_em,o.latitude,o.longitude,o.bairro_id,o.bairro_estado,o.andamento,o.versao,o.status_id,s.nome status_nome,s.categoria status_categoria,s.ativo status_ativo,a.codigo animal_codigo,(o.primeira_leitura_em IS NOT NULL) lida,(SELECT id FROM fotos f WHERE f.ocorrencia_id=o.id ORDER BY sequencia LIMIT 1) foto_id' . $from . $filter['sql'] . ' ORDER BY o.id DESC LIMIT ? OFFSET ?';
+        $pending = ($query['status'] ?? $query['andamento'] ?? null) === 'pendente';
+        $order = $pending ? 'datetime(o.enviada_em) ASC, o.id ASC' : 'o.id DESC';
+        $sql = 'SELECT o.id,o.protocolo,o.tipo,o.categoria,o.contato,o.enviada_em,o.latitude,o.longitude,o.bairro_id,o.bairro_estado,o.andamento,o.versao,o.status_id,s.nome status_nome,s.categoria status_categoria,s.ativo status_ativo,a.codigo animal_codigo,(o.primeira_leitura_em IS NOT NULL) lida,(SELECT id FROM fotos f WHERE f.ocorrencia_id=o.id ORDER BY sequencia LIMIT 1) foto_id' . $from . $filter['sql'] . ' ORDER BY ' . $order . ' LIMIT ? OFFSET ?';
         $stmt = $this->db->prepare($sql);
         $params = array_merge($filter['params'], [$limit, ($page - 1) * $limit]);
         foreach ($params as $index => $value) {
@@ -107,13 +109,14 @@ final class StaffService
     {
         $query = $this->defaultPeriod($query);
         $filter = $this->filters($query);
-        $from = ' FROM ocorrencias o';
+        $from = ' FROM ocorrencias o JOIN animais a ON a.id=o.animal_id';
 
         $stmt = $this->db->prepare('SELECT COUNT(*)' . $from . $filter['sql']);
         $stmt->execute($filter['params']);
         $total = (int) $stmt->fetchColumn();
 
         $queryPendentes = $query;
+        unset($queryPendentes['status']);
         $queryPendentes['andamento'] = 'pendente';
         $pendFilter = $this->filters($queryPendentes);
         $stmt = $this->db->prepare('SELECT COUNT(*)' . $from . $pendFilter['sql']);
@@ -127,13 +130,43 @@ final class StaffService
         ];
     }
 
+    /** Public counters accept only a period, never staff selectors. */
+    public function publicIndicators(array $query): array
+    {
+        return $this->home(array_intersect_key($query, array_flip(['inicio', 'fim'])));
+    }
+
+    /**
+     * Verifica se o usuário possui a permissão de exportar dados pessoais.
+     * Consume as mesmas permissões armazenadas em `usuarios.permissoes` e perfis
+     * que já as incluem por padrão, sem depender de sessão HTTP (usável pelo
+     * gerador de relatórios como defesa em profundidade além do controlador).
+     *
+     * @return bool
+     */
+    public function userCanExportPersonal(int $userId): bool
+    {
+        $stmt = $this->db->prepare('SELECT permissoes, perfil FROM usuarios WHERE id=? AND ativo=1');
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$user) {
+            return false;
+        }
+        $permissoes = json_decode($user['permissoes'] ?? '[]', true);
+        $permissoes = is_array($permissoes) && array_is_list($permissoes) ? $permissoes : [];
+        if (in_array('dados_pessoais_exportar', $permissoes, true)) {
+            return true;
+        }
+        return $user['perfil'] === 'gestor' || $user['perfil'] === 'administrador';
+    }
+
     /**
      * Período padrão da home: mês corrente em America/Sao_Paulo, só quando
      * `inicio`/`fim` não foram informados.
      */
     private function defaultPeriod(array $query): array
     {
-        $zone = new \DateTimeZone('America/Sao_Paulo');
+        $zone = new \DateTimeZone('-03:00');
         $hoje = new \DateTimeImmutable('now', $zone);
         if (empty($query['inicio'])) {
             $query['inicio'] = $hoje->modify('first day of this month')->format('Y-m-d');
@@ -193,7 +226,7 @@ final class StaffService
 
     public function read(int $id, int $user): array
     {
-        $stamp = gmdate('Y-m-d\TH:i:s\Z');
+        $stamp = \VigiRaiva\Support\Clock::now();
         $stmt = $this->db->prepare('UPDATE ocorrencias SET primeira_leitura_em=?,primeira_leitura_por=? WHERE id=? AND primeira_leitura_em IS NULL');
         $stmt->execute([$stamp, $user, $id]);
         $stmt = $this->db->prepare('SELECT primeira_leitura_em,primeira_leitura_por FROM ocorrencias WHERE id=?');
@@ -270,7 +303,7 @@ final class StaffService
             if ($stmt->rowCount() !== 1) {
                 throw new ApiError(409, 'VERSION_CONFLICT', 'Registro alterado por outra pessoa');
             }
-            $this->db->prepare('INSERT INTO andamentos (ocorrencia_id,autor_id,data,anterior,novo,descricao) VALUES (?,?,?,?,?,?)')->execute([$id, $user, gmdate('Y-m-d\TH:i:s\Z'), $current['andamento'], $next, $description === '' ? null : $description]);
+            $this->db->prepare('INSERT INTO andamentos (ocorrencia_id,autor_id,data,anterior,novo,descricao) VALUES (?,?,?,?,?,?)')->execute([$id, $user, \VigiRaiva\Support\Clock::now(), $current['andamento'], $next, $description === '' ? null : $description]);
             $this->audit($user, 'andamento', 'ocorrencia', $id, ['anterior' => $current['andamento'], 'novo' => $next]);
             $this->db->commit();
         } catch (\Throwable $e) {
@@ -308,7 +341,7 @@ final class StaffService
             $previous = null;
         }
         $descricao = trim((string) ($input['descricao'] ?? ''));
-        $stamp = gmdate('Y-m-d\TH:i:s\Z');
+        $stamp = \VigiRaiva\Support\Clock::now();
         $this->db->beginTransaction();
         try {
             $update = $this->db->prepare('UPDATE ocorrencias SET status_id=?,versao=versao+1 WHERE id=? AND versao=?');
@@ -329,6 +362,6 @@ final class StaffService
 
     public function audit(int $user, string $action, string $entity, int $id, array $details): void
     {
-        $this->db->prepare('INSERT INTO auditoria (autor_id,acao,entidade,entidade_id,data,detalhes) VALUES (?,?,?,?,?,?)')->execute([$user, $action, $entity, $id, gmdate('Y-m-d\TH:i:s\Z'), json_encode($details, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+        $this->db->prepare('INSERT INTO auditoria (autor_id,acao,entidade,entidade_id,data,detalhes) VALUES (?,?,?,?,?,?)')->execute([$user, $action, $entity, $id, \VigiRaiva\Support\Clock::now(), json_encode($details, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
     }
 }

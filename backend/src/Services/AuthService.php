@@ -106,7 +106,7 @@ final class AuthService
             $this->db->prepare('UPDATE usuarios SET senha_hash=?,credencial_versao=? WHERE id=? AND credencial_versao=?')
                 ->execute([password_hash($input['nova_senha'], PASSWORD_DEFAULT), $newVersion, $userId, $user['credencial_versao']]);
             $this->db->prepare('INSERT INTO auditoria (autor_id,acao,entidade,entidade_id,data,detalhes) VALUES (?,?,?,?,?,?)')
-                ->execute([$userId, 'senha_alterada', 'usuario', $userId, gmdate('Y-m-d\\TH:i:s\\Z'), '{}']);
+                ->execute([$userId, 'senha_alterada', 'usuario', $userId, \VigiRaiva\Support\Clock::now(), '{}']);
             $this->db->commit();
         } catch (\Throwable $error) {
             if ($this->db->inTransaction()) {

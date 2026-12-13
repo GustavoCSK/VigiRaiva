@@ -187,7 +187,11 @@ Prossiga após os dois comandos retornarem sucesso e a reconciliação reportar 
 
 - Fotos são opcionais, até cinco por ocorrência; máximo de 8 MiB e 20 milhões de pixels por foto. Apenas JPEG, PNG, GIF e WebP foram implementados. Todos são decodificados e recodificados em WebP, sem metadados de origem. HEIC não é aceito.
 - O limite municipal e os 15 bairros vêm das camadas públicas CigaGEO. A extração, CRS, reparo geométrico e limitações estão em `backend/database/boundaries/README.md`. A migração `003_bairro_state.sql` reclassifica os registros existentes na mesma transação, sem escolher arbitrariamente um bairro sobreposto. `php backend/bin/backfill-bairros.php` permite recalcular após troca da base; classificações manuais futuras ficam preservadas.
-- O mapa incluído no PDF apresenta contorno municipal CigaGEO e cruzes para os pontos filtrados, sem ruas ou mapa base. A seleção de fotos inclui arquivos reais; foto ausente causa falha de geração, preservando a possibilidade de tentar novamente.
+- O mapa incluído no PDF apresenta contorno municipal CigaGEO e células de densidade coloridas para os pontos filtrados, com peso 1 por ocorrência, sem ruas ou mapa base. A seleção de fotos inclui arquivos reais; foto ausente causa falha de geração, preservando a possibilidade de tentar novamente.
+
+### Compatibilidade de horários GMT-3
+
+Novos registros da aplicação gravam timestamp ISO 8601 com offset fixo `-03:00`. Registros antigos em UTC com `Z` permanecem intactos: consultas por período usam `datetime()` do SQLite para comparar instantes, e a migração aditiva `013_timestamp_compatibility.sql` cria índice da expressão. Não reescrever dados antigos em execução. Fazer backup antes de aplicar a migração em um ambiente real e validar a fronteira de mês/dia em cópia isolada. Metadados de testes e ferramentas fora de `backend/src` não fazem parte do contrato de persistência da aplicação.
 - Contatos classificados como mordedura, arranhão e lambedura são ataques; a taxonomia final depende da equipe municipal. Leitura é global; andamento é separado. Protocolos e códigos são derivados de IDs SQLite.
 - As contas criadas pelo CLI recebem as quatro permissões. Ainda não há interface de administração de contas nem integração com identidade municipal. Os limites básicos de login e envios públicos acima são provisórios até política municipal específica.
 
