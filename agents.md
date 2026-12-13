@@ -317,3 +317,13 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - **Não verificados (por especificação)**: GPS aparelho real, leitor de tela real, recuperação hospedagem VPS, homologação municipal, zoom 200%, percurso teclado, paridade visual PDF, M5 T17 capacidade.
 - [Evidência QA](</home/csk/OpenBot/Agents/agent-47a4b5e9-9033-4d07-b055-79d254be4aa4/qa-vigiraiva-39fc497.md>).
 - Candidata `a0f267f` (atual) adiciona M5 T17 capacidade (teste de capacidade APROVADO em CI). QA deve validar capacidade na candidata final.
+
+## Revisão SEC final para a0f267f · 13/12/2026 (noite)
+
+- SEC concluiu revisão final para candidata `a0f267f` (completa M1–M6 + ALT-00–05): **todos os testes automatizados passam** (68 ALT, 30 run.php, 56 Node, HTTP auth, capacidade APROVADO, recuperação upload).
+- **Instalador M6 T18** hotfix SEC verificado (guarda WAL/SHM antes de migrações, validação usuário FPM, args bash -c separados).
+- **ALT-02/03/04/05** autorização completa; tratamento GMT-3 consistente; defesa em profundidade no PDF (controlador + serviço + banco).
+- Dois achados Medium de autorização PDF (SEC-02/03: dupla checagem, deriva legacy) ficam para próxima sprint — reconhecidos.
+- **Sem problemas bloqueantes**. Candidata aprovada para integração final.
+- [Evidência SEC final](</home/csk/OpenBot/Shared/Transfers/538a15ed-4e1e-4807-8815-54688ffa735d/security-review-vigiraiva-a0f267f-final.md>).
+- Candidata atual `6366ee3` (docs + QA evidence) equivalente a `a0f267f` para fins de código.
