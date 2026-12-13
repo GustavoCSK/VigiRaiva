@@ -48,6 +48,7 @@ final class StaffService
             $params[] = $query['lesao'];
         }
         $zone = new \DateTimeZone('-03:00');
+        $dateBounds = [];
         foreach (['inicio' => '>=', 'fim' => '<'] as $key => $operator) {
             if (empty($query[$key])) {
                 continue;
@@ -59,8 +60,13 @@ final class StaffService
             if ($key === 'fim') {
                 $date = $date->modify('+1 day');
             }
+            $dateBounds[$key] = $date->setTimezone(new \DateTimeZone('UTC'));
             $conditions[] = "datetime(o.enviada_em) $operator datetime(?)";
-            $params[] = $date->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+            $params[] = $dateBounds[$key]->format('Y-m-d\TH:i:s\Z');
+        }
+        // Reversed-range: início não pode ser posterior ao fim (fuso local).
+        if (isset($dateBounds['inicio'], $dateBounds['fim']) && $dateBounds['inicio'] > $dateBounds['fim']) {
+            throw new ApiError(422, 'VALIDATION_ERROR', 'Período invertido', ['fim' => 'O fim não pode ser anterior ao início']);
         }
         return ['sql' => $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '', 'params' => $params];
     }

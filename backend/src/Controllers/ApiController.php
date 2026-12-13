@@ -194,8 +194,9 @@ final class ApiController
             return;
         }
         // ALT-04 — resumo do período com categorias colapsíveis (geral, temporal,
-        // classificação, território/mapa de calor, animais).
+        // classificação, território/mapa de calor, animais). Somente staff.
         if ($method === 'GET' && $path === '/api/resumo') {
+            $this->auth->requirePermission('atendimento');
             $this->json($this->analytics->summary($_GET));
             return;
         }
@@ -253,6 +254,9 @@ final class ApiController
             }
         }
         if ($method === 'GET' && preg_match('~^/api/animais/(\d+)/fotos$~', $path, $match)) {
+            // ALT-03 — galeria do animal: somente staff, mesma autorização da
+            // entrega de imagem em /api/imagens/{id}.
+            $this->auth->requirePermission('atendimento');
             $this->json($this->animals->photos((int) $match[1], $_GET));
             return;
         }
@@ -274,6 +278,8 @@ final class ApiController
             return;
         }
         if (preg_match('~^/api/imagens/(\d+)$~', $path, $match) && $method === 'GET') {
+            // Mesma autorização da galeria do animal: somente staff.
+            $this->auth->requirePermission('atendimento');
             $this->image((int) $match[1]);
             return;
         }
@@ -440,6 +446,7 @@ final class ApiController
             throw new ApiError(503, 'IMAGE_UNAVAILABLE', 'Foto indisponível');
         }
         header('Content-Type: image/webp');
+        header('Cache-Control: no-store');
         header('X-Content-Type-Options: nosniff');
         readfile($path);
     }
