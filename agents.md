@@ -273,9 +273,17 @@ As decisões do solicitante foram consolidadas no [plano de desenvolvimento](PLA
 - **Testes**: ALT `64/64` checks OK; `report_limits_test.php` OK; `run.php 30/30` OK; lint limpo; `bash -n` OK.
 - **Candidata atual**: HEAD em `v2-test` (2 merges à frente de `bf0f4c9`). CI aguardando push.
 - **Próximos passos**:
-  - Push e CI para candidata com SEC delta integrado.
+  - Push e CI para candidata com SEC delta + ALT-04 territorial/fechamento integrado.
   - Solicitar revisão SEC final para candidata completa (instalador + ALT-02/03/04/05).
   - Solicitar QA integrada para candidata completa (matriz AC-01 a AC-07, RNF-01 a RNF-09).
   - M5 T17 capacidade: aguardar resposta do Mid-level Backend.
   - ALT-06: depende de validação ALT-02/03/05.
   - Critérios de campo: GPS real, leitor de tela, recuperação hospedagem, homologação municipal — explicitamente abertos.
+
+## ALT-04 territorial/fechamento integrado · 13/12/2026 (noite)
+
+- Commit `7077680` (merge em HEAD): agrega células do mapa por animal + filtros (JOIN com `animais`); fechamentos contam pela data do evento após aplicar filtros não temporais; `inicio`/`fim` usam GMT-3 com compatibilidade para UTC legadas.
+- RF-03/P-02 conferido: counts e pending list usam mesmo intervalo; pendente = `andamento='pendente'` independente de lida; ordenação mais antiga primeiro com ID desempate; escopo público (indicadores) separado.
+- Testes: ALT `67/67` checks OK; `report_limits_test.php` OK; `run.php 30/30` OK; lint limpo; `bash -n` OK.
+- ALT-03 gallery (`18485bd` / `3834d29`) já na branch, coberta por `116d0e6` (staff scope) + `6fce293` (teste galeria).
+- Candidata atual: HEAD em `v2-test` (1 merge à frente de `487fb10`). CI aguardando push.
