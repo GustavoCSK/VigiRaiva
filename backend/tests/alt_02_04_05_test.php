@@ -224,8 +224,12 @@ $edgeBefore = ocorrencia($db, $a1, 'OC-EDGE-BEFORE', 'ataque', '2026-12-01T02:59
 $edgeStart = ocorrencia($db, $a1, 'OC-EDGE-START', 'ataque', '2026-12-01T00:00:00-03:00');
 $edgeLast = ocorrencia($db, $a1, 'OC-EDGE-LAST', 'ataque', '2027-01-01T02:59:59Z');
 $edgeAfter = ocorrencia($db, $a1, 'OC-EDGE-AFTER', 'ataque', '2027-01-01T03:00:00Z');
+// Limites explícitos de midnight/mês em GMT-3: meia-noite do primeiro dia está dentro;
+$midnightStart = ocorrencia($db, $a1, 'OC-MIDNIGHT-START', 'ataque', '2026-12-01T00:00:00-03:00');
+// meia-noite do primeiro dia do mês seguinte está fora do período de dezembro.
+$midnightNext = ocorrencia($db, $a1, 'OC-MIDNIGHT-NEXT', 'ataque', '2027-01-01T00:00:00-03:00');
 $december = $staff->list(['inicio' => '2026-12-01', 'fim' => '2026-12-31']);
-check($december['total'] === 4, 'filtro inclui bordas locais e preserva UTC antigo');
+check($december['total'] === 5, 'filtro inclui bordas locais, midnight GMT-3 e preserva UTC antigo');
 $edgePdf = $report->generate(ReportService::selecao(['selecao' => ['campos_basicos'], 'filtros' => $filters, 'campos' => ['protocolo', 'data']]));
 check(str_contains($edgePdf, 'OC-EDGE-START') && str_contains($edgePdf, 'OC-EDGE-LAST'), 'PDF inclui as duas bordas do periodo');
 check(!str_contains($edgePdf, 'OC-EDGE-BEFORE') && !str_contains($edgePdf, 'OC-EDGE-AFTER'), 'PDF exclui instantes fora do periodo');
