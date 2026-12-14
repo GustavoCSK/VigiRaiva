@@ -21,6 +21,16 @@ test("mordedura aceita identificação vazia", () => {
   assert.deepEqual(validateOccurrence(valid, []), {});
 });
 
+test("os dois relatos preservam as escolhas negativas como string 0", () => {
+  for (const tipo of ["mordedura", "avistamento"]) {
+    const data = { ...valid, tipo, agressivo: "0", em_grupo: "0" };
+    assert.deepEqual(validateOccurrence(data, []), {});
+    const payload = buildOccurrence(data, []);
+    assert.equal(payload.get("agressivo"), "0");
+    assert.equal(payload.get("em_grupo"), "0");
+  }
+});
+
 test("avistamento nunca envia dados pessoais", () => {
   const form = buildOccurrence(
     { ...valid, tipo: "avistamento", nome: "Pessoa", cpf: "123" },
