@@ -60,12 +60,19 @@ export function navigationItems(user) {
 }
 
 export function shell(app, header, footer, page, content, user) {
-  app.innerHTML = `${header(true)}<div class="shell server-layout"><nav class="side-nav" aria-label="Navegação dos servidores">${navigationItems(user)
+  app.innerHTML = `${header(true)}<div class="shell server-layout"><button type="button" class="staff-menu-toggle secondary" aria-controls="staff-nav" aria-expanded="false">Menu do painel</button><nav id="staff-nav" class="side-nav" aria-label="Navegação dos servidores">${navigationItems(user)
     .map(
       ([key, name]) =>
         `<a href="${base + key}.html" ${key === page ? 'aria-current="page"' : ""}>${name}</a>`,
     )
     .join("")}<a href="#" id="logout">Sair</a></nav><main id="main" class="server-main">${content}</main></div>${footer}`;
+  const menuButton = document.querySelector(".staff-menu-toggle");
+  const menu = document.querySelector("#staff-nav");
+  menuButton.onclick = () => {
+    const expanded = menuButton.getAttribute("aria-expanded") === "true";
+    menuButton.setAttribute("aria-expanded", String(!expanded));
+    menu.classList.toggle("is-open", !expanded);
+  };
   document.querySelector("#logout").onclick = async (event) => {
     event.preventDefault();
     try {
