@@ -73,6 +73,13 @@ export function shell(app, header, footer, page, content, user) {
     menuButton.setAttribute("aria-expanded", String(!expanded));
     menu.classList.toggle("is-open", !expanded);
   };
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      menuButton.setAttribute("aria-expanded", "false");
+      menu.classList.remove("is-open");
+      menuButton.focus();
+    }
+  });
   document.querySelector("#logout").onclick = async (event) => {
     event.preventDefault();
     try {

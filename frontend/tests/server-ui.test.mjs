@@ -37,7 +37,7 @@ test("menu do painel alterna expansão sem remover a navegação", async () => {
     getAttribute: (name) => attributes.get(name),
     setAttribute: (name, value) => attributes.set(name, value),
   };
-  const menu = { classList: { toggle: (name, on) => on ? classes.add(name) : classes.delete(name) } };
+  const menu = { classList: { toggle: (name, on) => on ? classes.add(name) : classes.delete(name) }, addEventListener: () => {} };
   const previousDocument = globalThis.document;
   globalThis.document = {
     querySelector: (selector) => ({ ".staff-menu-toggle": button, "#staff-nav": menu, "#logout": {} })[selector],
@@ -52,6 +52,46 @@ test("menu do painel alterna expansão sem remover a navegação", async () => {
     button.onclick();
     assert.equal(attributes.get("aria-expanded"), "false");
     assert.ok(!classes.has("is-open"));
+  } finally {
+    globalThis.document = previousDocument;
+  }
+});
+
+test("Escape fecha o menu móvel e devolve o foco ao botão", async () => {
+  const { shell } = await import("../assets/js/server-ui.mjs");
+  const app = { innerHTML: "" };
+  const attributes = new Map([["aria-expanded", "false"]]);
+  const classes = new Set();
+  let focused = false;
+  const button = {
+    getAttribute: (name) => attributes.get(name),
+    setAttribute: (name, value) => attributes.set(name, value),
+    focus: () => { focused = true; },
+  };
+  const handlers = [];
+  const menu = {
+    classList: {
+      toggle: (name, on) => on ? classes.add(name) : classes.delete(name),
+      add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name),
+      contains: (name) => classes.has(name),
+    },
+    addEventListener: (type, handler) => handlers.push([type, handler]),
+  };
+  const previousDocument = globalThis.document;
+  globalThis.document = {
+    querySelector: (selector) => ({ ".staff-menu-toggle": button, "#staff-nav": menu, "#logout": {} })[selector],
+  };
+  try {
+    shell(app, () => "", "", "painel", "Conteúdo", { permissoes: [] });
+    button.onclick();
+    assert.equal(attributes.get("aria-expanded"), "true");
+    assert.ok(classes.has("is-open"));
+    const [, escape] = handlers.find(([type]) => type === "keydown");
+    escape({ key: "Escape" });
+    assert.equal(attributes.get("aria-expanded"), "false");
+    assert.ok(!classes.has("is-open"));
+    assert.ok(focused);
   } finally {
     globalThis.document = previousDocument;
   }
