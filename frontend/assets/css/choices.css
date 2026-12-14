@@ -20,7 +20,7 @@
 
 .radio-choice {
   position: relative;
-  flex: 1 1 9rem;
+  flex: 1 1 7.5rem;
   min-width: 0;
   cursor: pointer;
 }
