@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Mapa | Painel Vigiraiva</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="/assets/css/variaveis.css">
+    <link rel="stylesheet" href="/assets/css/base.css">
+    <link rel="stylesheet" href="/assets/css/componentes.css">
+    <link rel="stylesheet" href="/assets/css/painel.css">
+</head>
+<body class="painel">
+<a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+<header id="menu-painel"></header>
+<main id="conteudo" class="painel__conteudo" tabindex="-1">
+    <div class="painel__cabecalho">
+        <div class="painel__titulo-grupo">
+            <h1 id="titulo-pagina">Mapa</h1>
+            <p class="painel__subtitulo">Pontos de avistamento e de agressão. O mapa de calor mostra só as agressões que contam nas estatísticas.</p>
+        </div>
+    </div>
+    <div id="aviso-pagina" aria-live="polite"></div>
+    <div id="filtros"></div>
+    <section class="secao" aria-label="Mapa de registros">
+        <div class="painel__cabecalho">
+            <div class="acoes" role="group" aria-label="Modo do mapa">
+                <button class="botao botao--pequeno" type="button" id="modo-pontos" aria-pressed="true">Pontos</button>
+                <button class="botao botao--pequeno" type="button" id="modo-calor" aria-pressed="false">Calor</button>
+            </div>
+            <label class="caixa-selecao"><input type="checkbox" id="mostrar-bairros"> <span>Mostrar contornos dos bairros</span></label>
+        </div>
+        <p id="resumo-mapa" class="texto-suave" aria-live="polite"></p>
+        <div id="mapa" class="mapa mapa--alto"></div>
+        <div id="legenda" class="legenda"></div>
+    </section>
+</main>
+<script src="/assets/vendor/leaflet/leaflet.js"></script>
+<script src="/assets/vendor/leaflet-heat/leaflet-heat.js"></script>
+<script type="module" src="/assets/js/paginas/mapa.js"></script>
+</body>
+</html>

@@ -39,3 +39,33 @@ Checklist operacional: [todo.md](todo.md). Critérios de produto completos perma
 
 ## Continuação · 09/12/2026
 M1 entregue em 8c448c0, com correção YAML 3872328; CI hospedada aprovada (run 48200647746). Árvore limpa antes da retomada. Usuário autorizou continuar todos os marcos restantes. M2 atribuído a Backend e Frontend; SEC e QA recebem a entrega concreta. A ordem M2–M6 e as responsabilidades permanecem. A cada retorno, PO encaminha correções, valida, entrega e inicia o marco seguinte sem reconfirmação. Produção continua fora do escopo autorizado.
+
+## Continuação de 14/12/2026 · Fidelidade visual à main
+
+O usuário pediu que as páginas equivalentes da `v2-test` fiquem praticamente idênticas à `main`. Páginas e funções exclusivas da v2 usam os mesmos padrões de interface. A referência inicial é `origin/main` (`e4f76b5`). A candidata nasce das alterações locais sobre `a32c0a8` em `/run/media/csk/7320E3191678B0B7/VigiRaiva`. Preservar as alterações em andamento. O usuário decide se a versão será publicada depois de testar localmente.
+
+### 1. Área pública e cadastro · Frontend
+
+- Inventariar as rotas públicas e casar as páginas equivalentes com a estrutura, tipografia, cores, espaçamento e componentes da main. Aplicar os mesmos padrões a termos, privacidade e acessibilidade.
+- Conferir os arquivos HTML/CSS já parcialmente adaptados e alinhar o HTML gerado por `app.mjs`. Manter as rotas existentes e os fluxos completos de mordedura e avistamento. Os quatro grupos de escolha única devem usar botões horizontais com quebra de linha, foco visível e seleção por teclado. Validar “Não” como valor zero e quantidade condicional no agrupamento.
+- Verificar no navegador a página inicial, o cadastro e as páginas informativas em desktop e celular, com tema claro e escuro.
+
+### 2. Painel autenticado · Frontend
+
+- Inventariar as páginas equivalentes e exclusivas, validar a estrutura das páginas parcialmente copiadas e adaptar a navegação, formulários, tabelas, cartões e estados gerados por `server-ui.mjs`. Checar se páginas novas são destinos funcionais ou cópias provisórias.
+- Preservar navegação e login, menu móvel com Escape e retorno de foco, gestão de ocorrências, animais, galeria, matilhas, mapas, conta, alertas, status e usuários. Preservar os dois indicadores com um período aplicado por botão, relatório com intervalo editável que começa no primeiro e termina no último dia do mês, PDF com todos os campos opt-in e registros em GMT−3.
+- Verificar todas as rotas do inventário e os testes Node. Frontend coordena seu agente de nível intermediário com arquivos de responsabilidade separados. Somente um responsável edita cada arquivo compartilhado.
+
+### 3. Contratos e ambiente local · Backend
+
+- Em paralelo, revisar contratos e a forma de subir as duas versões para comparação com portas e dados sintéticos separados. Validar disponibilidade das rotas da v2, sessão e perfis, dados dos formulários, filtros e PDF. Entregar os comandos reais de build, execução e smoke conforme o Compose do repositório.
+- Reportar diferenças e regressões ao PO. Correção de backend comprovadamente necessária depende da coordenação com o PO para evitar mudanças simultâneas nos mesmos arquivos.
+
+### 4. Aceite independente · QA e SEC
+
+- QA monta a matriz de rotas em paralelo e executa o aceite sobre a candidata estável após Frontend. Comparar no navegador cada página equivalente com a main em estados e dados comparáveis. Nas exclusivas da v2, comparar com componentes equivalentes da main. Verificar desktop e celular, claro/escuro, teclado, zoom de 200%, formulários, menu e fluxos funcionais. Registrar resultado por rota em texto com diferenças concretas, passos e gravidade.
+- SEC prepara a revisão e, sobre a candidata estável, verifica defensivamente autenticação, autorização, exposição de dados e comportamento dos campos, galeria, relatório e PDF. Identificar a versão exata revisada e registrar achados e evidências em texto.
+
+### 5. Entrega local · PO
+
+- Consolidar os resultados, encaminhar ajustes ao responsável e validar a candidata final pelas evidências e regressões. Deixar a aplicação pronta para avaliação do usuário na pasta indicada, com os comandos e o endereço local confirmados. Push e implantação ficam fora desta etapa.

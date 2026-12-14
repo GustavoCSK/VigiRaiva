@@ -230,3 +230,12 @@ Responsáveis QA/SEC/PO. Dependência T18/T19. Não confundir aceite técnico co
 - [x] **QA integrado APROVADO** (13/12/2026): 231+ verificações automatizadas passam, AC-01–07 e RNF-01–09 totalmente verificados, M5 T17 capacidade APROVADO (p95 PDF 0.087–0.484s, 0% erros, 1400 amostras), validação manual (shared composer 16 rotas, teclado, zoom 200%, PDF paridade 4 combinações, GMT-3)
 - [ ] Validações de campo ainda abertas (explicitamente fora de escopo): GPS real, leitor de tela real, recuperação VPS hospedada, homologação municipal
 - Dependência: ALT-02, ALT-03, ALT-05 (todas verificadas)
+
+## Fidelidade visual à main · 14/12/2026
+
+- [ ] Frontend conclui e verifica área pública e cadastro.
+- [ ] Frontend conclui e verifica painel e páginas exclusivas da v2.
+- [ ] Backend valida contratos, build e execução local com dados sintéticos.
+- [ ] QA entrega comparação por rota e regressões da candidata estável.
+- [ ] SEC entrega revisão defensiva da mesma candidata.
+- [ ] PO verifica a candidata e disponibiliza para avaliação local do usuário.

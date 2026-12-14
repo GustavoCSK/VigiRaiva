@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Matilhas | Painel Vigiraiva</title>
+    <link rel="icon" href="/assets/img/icone.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/assets/css/variaveis.css">
+    <link rel="stylesheet" href="/assets/css/base.css">
+    <link rel="stylesheet" href="/assets/css/componentes.css">
+    <link rel="stylesheet" href="/assets/css/painel.css">
+</head>
+<body class="painel">
+<a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+<header id="menu-painel"></header>
+<main id="conteudo" class="painel__conteudo" tabindex="-1">
+    <div class="painel__cabecalho">
+        <div class="painel__titulo-grupo">
+            <h1 id="titulo-pagina">Matilhas</h1>
+            <p class="painel__subtitulo">Cães que andam juntos. Cada animal pertence a no máximo uma matilha.</p>
+        </div>
+        <div class="acoes" id="acoes-pagina"><button class="botao botao--primario" type="button" id="nova-matilha" hidden>Nova matilha</button></div>
+    </div>
+    <div id="aviso-pagina" aria-live="polite"></div>
+    <section class="secao" aria-label="Lista de matilhas">
+        <div id="tabela-matilhas"></div>
+    </section>
+</main>
+<script type="module" src="/assets/js/paginas/matilhas.js"></script>
+</body>
+</html>

@@ -1002,3 +1002,14 @@ button, .primary, .secondary, .choice { border-radius: var(--radius); box-shadow
     max-width: 100%;
   }
 }
+
+/* Keep the public chrome on the same reading column as the main site. */
+.site-header.publico__topo .header-row.publico__topo-interno,
+.site-footer.publico__rodape .shell.publico__rodape-interno {
+  width: 100%;
+  max-width: var(--public-width);
+  padding-inline: var(--space-md);
+}
+.site-footer.publico__rodape .shell.publico__rodape-interno {
+  display: grid;
+}

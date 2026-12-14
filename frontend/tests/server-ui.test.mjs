@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hasPermission, navigationItems } from "../assets/js/server-ui.mjs";
+import { hasPermission, navigationItems, known } from "../assets/js/server-ui.mjs";
+
+test("valores booleanos vindos como string mantêm Não=0", () => {
+  assert.equal(known("0"), "Não");
+  assert.equal(known("1"), "Sim");
+});
 
 test("capacidades exigem uma lista válida e o nome exato", () => {
   assert.equal(hasPermission({ permissoes: ["status_gerenciar"] }, "status_gerenciar"), true);
@@ -16,6 +21,9 @@ test("navegação mantém recursos comuns e limita catálogo a gestores", () => 
     "ocorrencias",
     "alertas",
     "animais",
+    "matilhas",
+    "fotos",
+    "novo-registro",
     "mapas",
     "relatorios",
     "conta",
@@ -38,14 +46,15 @@ test("menu do painel alterna expansão sem remover a navegação", async () => {
     setAttribute: (name, value) => attributes.set(name, value),
   };
   const menu = { classList: { toggle: (name, on) => on ? classes.add(name) : classes.delete(name) }, addEventListener: () => {} };
+  const panel = { classList: { toggle: () => {}, remove: () => {} } };
   const previousDocument = globalThis.document;
   globalThis.document = {
-    querySelector: (selector) => ({ ".staff-menu-toggle": button, "#staff-nav": menu, "#logout": {} })[selector],
+    querySelector: (selector) => ({ ".staff-menu-toggle": button, "#staff-nav": menu, "#logout": {}, ".server-layout": panel })[selector],
   };
   try {
     shell(app, () => "", "", "painel", "Conteúdo", { permissoes: [] });
     assert.match(app.innerHTML, /aria-controls="staff-nav" aria-expanded="false"/);
-    assert.match(app.innerHTML, /<nav id="staff-nav" class="side-nav"/);
+    assert.match(app.innerHTML, /<nav id="staff-nav" class="side-nav menu__nav"/);
     button.onclick();
     assert.equal(attributes.get("aria-expanded"), "true");
     assert.ok(classes.has("is-open"));
@@ -78,9 +87,10 @@ test("Escape fecha o menu móvel e devolve o foco ao botão", async () => {
     },
     addEventListener: (type, handler) => handlers.push([type, handler]),
   };
+  const panel = { classList: { toggle: () => {}, remove: () => {} } };
   const previousDocument = globalThis.document;
   globalThis.document = {
-    querySelector: (selector) => ({ ".staff-menu-toggle": button, "#staff-nav": menu, "#logout": {} })[selector],
+    querySelector: (selector) => ({ ".staff-menu-toggle": button, "#staff-nav": menu, "#logout": {}, ".server-layout": panel })[selector],
   };
   try {
     shell(app, () => "", "", "painel", "Conteúdo", { permissoes: [] });

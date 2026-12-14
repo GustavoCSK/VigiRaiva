@@ -17,7 +17,7 @@ test("every staff navigation target is a served HTML entry with the matching vie
       const html = readFileSync(new URL(`${page}.html`, root), "utf8");
       assert.match(html, new RegExp(`data-page="${page}"`));
       assert.match(html, /src="\/assets\/js\/app\.mjs"/);
-      assert.match(server, new RegExp(`\\b${page}:`));
+      assert.match(server, new RegExp(page.includes("-") ? `"${page}":` : `\\b${page}:`));
     }
   }
 });

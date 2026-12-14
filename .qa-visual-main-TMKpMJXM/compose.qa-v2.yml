@@ -1,0 +1,11 @@
+name: vigiraivaqav2
+services:
+  frontend:
+    container_name: vigiraiva-qa-v2-frontend
+  backend:
+    container_name: vigiraiva-qa-v2-backend
+  db-init:
+    container_name: vigiraiva-qa-v2-db-init
+networks:
+  vigiraiva-network:
+    name: vigiraiva-qa-v2-network

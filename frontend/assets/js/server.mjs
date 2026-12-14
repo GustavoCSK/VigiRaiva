@@ -1,6 +1,7 @@
 import { request, session, login } from "./api.mjs";
 import { canForwardContact, filtersFromForm } from "./server-rules.mjs";
 import { makeMap } from "./map.mjs";
+import { buildFormHTML, setupOccurrenceForm, addressSearchHTML, mapCreditHTML } from "./occurrence-form.mjs";
 import {
   alertView,
   base,
@@ -30,19 +31,13 @@ import {
 let territoryPromise;
 const getTerritory = () => (territoryPromise ||= request('/api/territorio'));
 
-/* Período padrão: início ao fim do mês corrente em America/Sao_Paulo (GMT-3) — P-03. */
 const tz = "America/Sao_Paulo";
-const now = new Date();
-const monthYear = Number(
-  new Intl.DateTimeFormat("sv-SE", { timeZone: tz, month: "2-digit" }).format(now),
-);
-const monthYearY = Number(
-  new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric" }).format(now),
-);
-const mesInicio = `${monthYearY}-${String(monthYear).padStart(2, "0")}-01`;
-const mesFim = `${monthYearY}-${String(monthYear).padStart(2, "0")}-${new Date(
-  Date.UTC(monthYearY, monthYear, 0),
-).getUTCDate()}`;
+export function localMonthBounds(date) {
+  const yearMonth = new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit" }).format(date);
+  const [year, month] = yearMonth.split("-").map(Number);
+  return { inicio: `${yearMonth}-01`, fim: `${yearMonth}-${new Date(Date.UTC(year, month, 0)).getUTCDate()}` };
+}
+const { inicio: mesInicio, fim: mesFim } = localMonthBounds(new Date());
 const bairroOptions = (territory) => [
   ['', 'Todos'],
   ...(territory?.bairros || []).map((feature) => [feature.properties.id, feature.properties.nome]),
@@ -165,11 +160,93 @@ export async function initServer(app, header, footer, page) {
     status: statusView,
     conta: accountView,
     usuarios: usersView,
+    fotos: photoIndex,
+    matilhas: packIndex,
+    "novo-registro": newRecord,
   };
   await (views[page] || dashboard)(app, header, footer, user, page);
 }
+async function photoIndex(app, header, footer, user, page) {
+  shell(app, header, footer, page, title("Fotos dos animais") +
+    `<section class="panel cartao"><p>Fotos dos relatos, com acesso ao registro e ao histórico do animal.</p><div id="photo-index" role="status">Carregando fotos…</div><nav class="pagination" id="photo-pages" aria-label="Páginas de fotos"></nav></section>`, user);
+  const list = document.querySelector("#photo-index");
+  const pages = document.querySelector("#photo-pages");
+  let current = 1;
+  async function load() {
+    list.textContent = "Carregando fotos…";
+    try {
+      const data = await request(`/api/ocorrencias?foto=1&pagina=${current}&limite=20`);
+      list.innerHTML = data.items?.length
+        ? `<ul class="animal-photo-grid" aria-label="Fotos dos relatos">${data.items.map((item) => `<li><a href="${base}detalhe.html?id=${Number(item.id)}"><img src="${esc(item.foto_principal_url)}" alt="Foto da ocorrência ${esc(item.protocolo)}" width="320" height="240" loading="lazy"><span><strong>${esc(item.protocolo)}</strong> · ${date(item.enviada_em)}</span></a></li>`).join("")}</ul>`
+        : '<p class="empty">Nenhuma foto encontrada.</p>';
+      const count = Math.ceil(Number(data.total || 0) / 20);
+      pages.innerHTML = count > 1 ? `<button class="secondary botao" data-page="${current - 1}" ${current === 1 ? "disabled" : ""}>Anterior</button><span>Página ${current} de ${count}</span><button class="secondary botao" data-page="${current + 1}" ${current >= count ? "disabled" : ""}>Próxima</button>` : "";
+    } catch (error) {
+      list.innerHTML = `<p class="alert" role="alert">${esc(error.message)}</p>`;
+    }
+  }
+  pages.onclick = (event) => {
+    const next = Number(event.target.closest("button[data-page]")?.dataset.page);
+    if (next > 0) { current = next; load(); list.focus(); }
+  };
+  list.tabIndex = -1;
+  await load();
+}
+
+export function groupPacks(details) {
+  const grouped = new Map();
+  for (const detail of details) for (const pack of detail.matilha || []) {
+    if (!grouped.has(pack.id)) grouped.set(pack.id, { pack, animals: [] });
+    grouped.get(pack.id).animals.push(detail.animal);
+  }
+  return [...grouped.values()];
+}
+
+async function packIndex(app, header, footer, user, page) {
+  shell(app, header, footer, page, title("Matilhas") +
+    `<section class="panel cartao"><p>As matilhas são vinculadas aos animais. Abra um animal para ver ou ajustar seus vínculos conforme sua permissão.</p><div id="pack-index" role="status">Carregando animais…</div><nav class="pagination" id="pack-pages" aria-label="Páginas de animais"></nav></section>`, user);
+  const list = document.querySelector("#pack-index");
+  const pages = document.querySelector("#pack-pages");
+  let current = 1;
+  async function load() {
+    list.textContent = "Carregando animais…";
+    try {
+      const data = await request(`/api/animais?pagina=${current}&limite=20`);
+      const details = await Promise.all((data.items || []).map((animal) => request(`/api/animais/${Number(animal.id)}`)));
+      const grouped = groupPacks(details);
+      list.innerHTML = grouped.length
+        ? `<ul class="pending-list">${grouped.map(({ pack, animals }) => `<li><div><strong>${esc(pack.nome)}</strong><span>${esc(pack.situacao)} · ${animals.length} animal(is) nesta página</span></div><div class="acoes">${animals.map((animal) => `<a href="${base}animais.html?id=${Number(animal.id)}">${esc(animal.codigo)}</a>`).join("")}</div></li>`).join("")}</ul>`
+        : '<p class="empty">Nenhuma matilha vinculada aos animais desta página.</p>';
+      const count = Math.ceil(Number(data.total || 0) / 20);
+      pages.innerHTML = count > 1 ? `<button class="secondary botao" data-page="${current - 1}" ${current === 1 ? "disabled" : ""}>Anterior</button><span>Página ${current} de ${count}</span><button class="secondary botao" data-page="${current + 1}" ${current >= count ? "disabled" : ""}>Próxima</button>` : "";
+    } catch (error) {
+      list.innerHTML = `<p class="alert" role="alert">${esc(error.message)}</p>`;
+    }
+  }
+  pages.onclick = (event) => {
+    const next = Number(event.target.closest("button[data-page]")?.dataset.page);
+    if (next > 0) { current = next; load(); list.focus(); }
+  };
+  list.tabIndex = -1;
+  await load();
+}
+
+async function newRecord(app, header, footer, user, page) {
+  shell(app, header, footer, page, "", user);
+  const main = document.querySelector("#main");
+  main.innerHTML = buildFormHTML("mordedura", base + "painel.html", "← Voltar ao painel");
+  const form = document.querySelector("#report");
+  const mapElement = document.querySelector("#pick-map");
+  mapElement.insertAdjacentHTML("beforebegin", addressSearchHTML);
+  mapElement.insertAdjacentHTML("afterend", mapCreditHTML);
+  setupOccurrenceForm(form, mapElement, {
+    onSuccess: (protocolo) => {
+      main.innerHTML = `<div class="success" style="padding:1rem"><div class="success-mark" aria-hidden="true">✓</div><h2>Relato recebido</h2><p>Protocolo: <strong>${protocolo}</strong></p><p>Guarde este número para sua referência.</p><a class="primary botao botao--primario" href="${base}painel.html">Voltar ao painel</a></div>`;
+    },
+  });
+}
 function loginView(app, header, footer) {
-  app.innerHTML = `${header(true)}<main id="main" class="shell"><div class="login-wrap panel"><h1>Acesso dos servidores</h1><p>Entre com sua conta de trabalho.</p><form id="login"><label>Usuário<input name="usuario" autocomplete="username" required></label><label>Senha<input name="senha" type="password" autocomplete="current-password" required></label><div id="login-error" role="alert"></div><button class="primary">Entrar</button></form></div></main>${footer}`;
+  app.innerHTML = `<main id="main" class="login"><div class="cartao login__cartao"><div class="painel__titulo-grupo"><a class="menu__marca" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>Vigiraiva</a><h1>Acesso da equipe</h1><p class="texto-suave">Vigilância Sanitária e Zoonoses de Canoinhas</p></div><form id="login" class="formulario" method="post" novalidate><div id="login-error" role="alert"></div><label class="campo">Usuário<input class="entrada" name="usuario" autocomplete="username" required></label><label class="campo">Senha<input class="entrada" name="senha" type="password" autocomplete="current-password" required></label><button class="primary botao botao--primario botao--bloco" type="submit">Entrar</button></form><p class="texto-pequeno texto-suave">Esqueceu a senha? Peça ao administrador do sistema para redefinir.</p><a class="texto-pequeno" href="/">Ir para a página pública</a></div></main>`;
   document.querySelector("#login").onsubmit = async (e) => {
     e.preventDefault();
     const f = e.currentTarget,
@@ -186,11 +263,6 @@ function loginView(app, header, footer) {
   };
 }
 async function dashboard(app, header, footer, user, page) {
-  const now = new Date();
-  const tz = "America/Sao_Paulo";
-  const fmt = (d) => new Intl.DateTimeFormat("sv-SE", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-  const mesInicio = `${fmt(now).slice(0, 7)}-01`;
-  const mesFim = `${fmt(now).slice(0, 7)}-${new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()}`;
   shell(
     app,
     header,
@@ -375,7 +447,7 @@ async function detail(app, header, footer, user) {
             ["concluido", "Concluído"],
           ],
           o.andamento,
-        )}<label>Descrição opcional<textarea name="descricao"></textarea></label><button class="primary">Salvar andamento</button></form><h3>Histórico</h3><ul>${(data.historico_andamentos || []).map((h) => `<li>${date(h.criado_em || h.data)} · ${esc(h.andamento_anterior || "")} → ${esc(h.andamento_novo || "")} ${esc(h.descricao || "")}</li>`).join("") || "<li>Sem alterações.</li>"}</ul></section>` + (canSeeContact && (canRepasse || data.historico_repasses?.length) ? `<section class="panel"><h2>Repasse de contato</h2><p>Encaminhe o contato da ocorrência à instituição responsável. O registro guarda protocolo, instituição, finalidade, autor e data, sem expor telefone nem CPF.</p>${canRepasse ? `<form id="repasse" class="filter-form"><label>Instituição destinatária<input name="instituicao" required></label><small class="muted">Informe apenas a instituição. Não inclua nome, telefone nem CPF.</small></label><label>Finalidade<textarea name="finalidade" required></textarea></label><small class="muted">Descreva apenas a finalidade do encaminhamento. Não copie dados pessoais do cidadão.</small><button class="primary" type="submit">Registrar repasse</button></form>` : ""}<h3>Histórico de repasses</h3><ul>${(data.historico_repasses || []).map((r) => `<li>${date(r.data)} · ${esc(r.instituicao)} · ${esc(r.finalidade)} · Autor: servidor ${Number(r.autor_id)}</li>`).join("") || "<li>Sem repasses.</li>"}</ul></section>` : "");
+        )}<label>Descrição opcional<textarea name="descricao"></textarea></label><button class="primary">Salvar andamento</button></form><h3>Histórico</h3><ul>${(data.historico_andamentos || []).map((h) => `<li>${date(h.criado_em || h.data)} · ${esc(h.andamento_anterior || "")} → ${esc(h.andamento_novo || "")} ${esc(h.descricao || "")}</li>`).join("") || "<li>Sem alterações.</li>"}</ul></section>` + (canSeeContact && (canRepasse || data.historico_repasses?.length) ? `<section class="panel"><h2>Repasse de contato</h2><p>Encaminhe o contato da ocorrência à instituição responsável. O registro guarda protocolo, instituição, finalidade, autor e data, sem expor telefone nem CPF.</p>${canRepasse ? `<form id="repasse" class="filter-form"><label>Instituição destinatária<input name="instituicao" required></label><small class="muted">Informe apenas a instituição. Não inclua nome, telefone nem CPF.</small><label>Finalidade<textarea name="finalidade" required></textarea></label><small class="muted">Descreva apenas a finalidade do encaminhamento. Não copie dados pessoais do cidadão.</small><button class="primary" type="submit">Registrar repasse</button></form>` : ""}<h3>Histórico de repasses</h3><ul>${(data.historico_repasses || []).map((r) => `<li>${date(r.data)} · ${esc(r.instituicao)} · ${esc(r.finalidade)} · Autor: servidor ${Number(r.autor_id)}</li>`).join("") || "<li>Sem repasses.</li>"}</ul></section>` : "");
       document.querySelector('#detail .detail-grid').insertAdjacentHTML('beforeend', `<div><dt>Bairro</dt><dd>${esc(bairroName(territory, o.bairro_id, o.bairro_estado))}</dd></div>`);
       const classificationForm = document.querySelector("#classification");
       const syncClassification = () => {
@@ -744,4 +816,11 @@ async function reports(app, header, footer, user, page) {
       button.disabled = false;
     }
   };
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!selection.hidden) {
+      event.preventDefault();
+      showAnalysis();
+    }
+  });
 }
