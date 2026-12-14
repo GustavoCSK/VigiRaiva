@@ -24,13 +24,17 @@ else if (["privacidade", "termos", "acessibilidade"].includes(page)) {
   app.innerHTML = `${header()}<main id="main" role="main">${content}</main>${footer}`;
 }
 
+function radioGroup(name, legend, options) {
+  return `<fieldset class="choice-field" data-radio-group="${name}"><legend>${legend} *</legend><div class="radio-choices">${options.map(([value, label]) => `<label class="radio-choice"><input type="radio" name="${name}" value="${value}" required><span>${label}</span></label>`).join("")}</div><small class="field-error" data-error="${name}"></small></fieldset>`;
+}
+
 function initForm() {
   const tipo =
     new URLSearchParams(location.search).get("tipo") === "mordedura"
       ? "mordedura"
       : "avistamento";
   const label = tipo === "mordedura" ? "mordedura" : "avistamento";
-  app.innerHTML = `${header()}<main id="main" class="shell form-layout"><div class="form-heading"><a href="/">← Voltar às opções</a><h1>Registrar ${label}</h1><p>Descreva o cão e marque onde aconteceu. Campos com * são obrigatórios.</p></div><form id="report" novalidate><input type="hidden" name="tipo" value="${tipo}"><section class="panel"><h2>Local do relato</h2><p>Podemos usar sua localização atual. Confira o ponto e corrija se o fato ocorreu em outro lugar.</p><div class="location-actions"><button type="button" id="gps" class="secondary">Usar minha localização</button><span id="location-status" role="status">Aguardando localização.</span></div><div id="pick-map" class="map" role="group" aria-label="Mapa de Canoinhas. Clique para marcar o local. Também é possível digitar as coordenadas abaixo."></div><small class="field-error" data-error="localizacao"></small><div class="coord-grid"><label>Latitude *<input name="latitude" id="latitude" type="number" step="any" min="-90" max="90" inputmode="decimal" required><small class="field-error" data-error="latitude"></small></label><label>Longitude *<input name="longitude" id="longitude" type="number" step="any" min="-180" max="180" inputmode="decimal" required><small class="field-error" data-error="longitude"></small></label></div><input type="hidden" name="origem_localizacao" value="manual"><input type="hidden" name="precisao_m"></section><section class="panel"><h2>Características do cão</h2><div class="field-grid"><label>Porte *<select name="porte" required><option value="">Selecione</option><option value="pequeno">Pequeno</option><option value="medio">Médio</option><option value="grande">Grande</option></select><small class="field-error" data-error="porte"></small></label><label>Aparentava ser agressivo? *<select name="agressivo" required><option value="">Selecione</option><option value="1">Sim</option><option value="0">Não</option></select><small class="field-error" data-error="agressivo"></small></label><label>Condição de saúde *<select name="saude" required><option value="">Selecione</option><option value="saudavel">Aparentemente saudável</option><option value="emagrecido">Emagrecido</option><option value="machucado">Machucado</option></select><small class="field-error" data-error="saude"></small></label><label>Estava em grupo? *<select name="em_grupo" id="em-grupo" required><option value="">Selecione</option><option value="1">Sim</option><option value="0">Não</option></select><small class="field-error" data-error="em_grupo"></small></label><label id="quantidade-wrap" hidden>Quantos cães? <input name="quantidade_grupo" type="number" min="1" step="1" inputmode="numeric"><small>Opcional; informe se souber.</small><small class="field-error" data-error="quantidade_grupo"></small></label></div></section><section class="panel"><h2>Fotos</h2><p>Você pode incluir até cinco fotos. O envio de fotos é opcional.</p><label class="upload">Selecionar ou tirar fotos<input id="photos" type="file" accept="image/*" capture="environment" multiple></label><small class="field-error" data-error="fotos"></small><ul id="photo-list" class="photo-list"></ul></section>${tipo === "mordedura" ? `<section class="panel"><h2>Contato, se desejar</h2><p>Se quiser, informe um contato para que a equipe possa retornar sobre o relato e encaminhá-lo ao atendimento responsável. Nome, telefone e CPF são opcionais; você pode enviar sem nenhum deles. O acesso é restrito à equipe autorizada.</p><div class="field-grid"><label>Nome<input name="nome" autocomplete="name"></label><label>Telefone<input name="telefone" type="tel" autocomplete="tel"><small class="field-error" data-error="telefone"></small></label><label>CPF<input name="cpf" inputmode="numeric" autocomplete="off"><small class="field-error" data-error="cpf"></small></label></div></section>` : ""}<div id="form-alert" class="alert" role="alert" hidden></div><button type="submit" id="submit" class="primary">Enviar relato</button></form></main>${footer}`;
+  app.innerHTML = `${header()}<main id="main" class="shell form-layout"><div class="form-heading"><a href="/">← Voltar às opções</a><h1>Registrar ${label}</h1><p>Descreva o cão e marque onde aconteceu. Campos com * são obrigatórios.</p></div><form id="report" novalidate><input type="hidden" name="tipo" value="${tipo}"><section class="panel"><h2>Local do relato</h2><p>Podemos usar sua localização atual. Confira o ponto e corrija se o fato ocorreu em outro lugar.</p><div class="location-actions"><button type="button" id="gps" class="secondary">Usar minha localização</button><span id="location-status" role="status">Aguardando localização.</span></div><div id="pick-map" class="map" role="group" aria-label="Mapa de Canoinhas. Clique para marcar o local. Também é possível digitar as coordenadas abaixo."></div><small class="field-error" data-error="localizacao"></small><div class="coord-grid"><label>Latitude *<input name="latitude" id="latitude" type="number" step="any" min="-90" max="90" inputmode="decimal" required><small class="field-error" data-error="latitude"></small></label><label>Longitude *<input name="longitude" id="longitude" type="number" step="any" min="-180" max="180" inputmode="decimal" required><small class="field-error" data-error="longitude"></small></label></div><input type="hidden" name="origem_localizacao" value="manual"><input type="hidden" name="precisao_m"></section><section class="panel"><h2>Características do cão</h2><div class="field-grid">${radioGroup("porte", "Porte", [["pequeno", "Pequeno"], ["medio", "Médio"], ["grande", "Grande"]])}${radioGroup("agressivo", "Aparentava ser agressivo?", [["1", "Sim"], ["0", "Não"]])}${radioGroup("saude", "Condição de saúde", [["saudavel", "Aparentemente saudável"], ["emagrecido", "Emagrecido"], ["machucado", "Machucado"]])}${radioGroup("em_grupo", "Estava em grupo?", [["1", "Sim"], ["0", "Não"]])}<label id="quantidade-wrap" hidden>Quantos cães? <input name="quantidade_grupo" type="number" min="1" step="1" inputmode="numeric"><small>Opcional; informe se souber.</small><small class="field-error" data-error="quantidade_grupo"></small></label></div></section><section class="panel"><h2>Fotos</h2><p>Você pode incluir até cinco fotos. O envio de fotos é opcional.</p><label class="upload">Selecionar ou tirar fotos<input id="photos" type="file" accept="image/*" capture="environment" multiple></label><small class="field-error" data-error="fotos"></small><ul id="photo-list" class="photo-list"></ul></section>${tipo === "mordedura" ? `<section class="panel"><h2>Contato, se desejar</h2><p>Se quiser, informe um contato para que a equipe possa retornar sobre o relato e encaminhá-lo ao atendimento responsável. Nome, telefone e CPF são opcionais; você pode enviar sem nenhum deles. O acesso é restrito à equipe autorizada.</p><div class="field-grid"><label>Nome<input name="nome" autocomplete="name"></label><label>Telefone<input name="telefone" type="tel" autocomplete="tel"><small class="field-error" data-error="telefone"></small></label><label>CPF<input name="cpf" inputmode="numeric" autocomplete="off"><small class="field-error" data-error="cpf"></small></label></div></section>` : ""}<div id="form-alert" class="alert" role="alert" hidden></div><button type="submit" id="submit" class="primary">Enviar relato</button></form></main>${footer}`;
   const form = document.querySelector("#report"),
     mapElement = document.querySelector("#pick-map");
   mapElement.insertAdjacentHTML("beforebegin", `
@@ -57,14 +61,12 @@ function initForm() {
     const field = errorNode.dataset.error;
     errorNode.id = `error-${field}`;
     errorNode.setAttribute("aria-live", "polite");
-    const control =
-      form.elements[field] || (field === "fotos" ? document.querySelector("#photos") : null);
-    if (!control) continue;
-    const describedBy = control.getAttribute("aria-describedby") || "";
-    control.setAttribute(
-      "aria-describedby",
-      [describedBy, errorNode.id].filter(Boolean).join(" "),
-    );
+    const controls = form.querySelectorAll(`[name="${field}"]`);
+    const targets = controls.length ? controls : field === "fotos" ? [document.querySelector("#photos")] : [];
+    for (const control of targets) {
+      const describedBy = control.getAttribute("aria-describedby") || "";
+      control.setAttribute("aria-describedby", [describedBy, errorNode.id].filter(Boolean).join(" "));
+    }
   }
   const invalidateAttempt = () => {
     if (attempted) {
@@ -227,11 +229,11 @@ function initForm() {
       )
         setLocation(lat, lon, "manual");
     });
-  form.elements.em_grupo.onchange = () => {
+  form.querySelector('[data-radio-group="em_grupo"]').addEventListener("change", () => {
     const show = form.elements.em_grupo.value === "1";
     document.querySelector("#quantidade-wrap").hidden = !show;
     if (!show) form.elements.quantidade_grupo.value = "";
-  };
+  });
   const list = document.querySelector("#photo-list");
   function renderPhotos() {
     list.replaceChildren();
@@ -273,10 +275,9 @@ function initForm() {
     document.querySelectorAll("[data-error]").forEach((node) => {
       const message = errors[node.dataset.error] || "";
       node.textContent = message;
-      const control =
-        form.elements[node.dataset.error] ||
-        (node.dataset.error === "fotos" ? document.querySelector("#photos") : null);
-      if (control) control.setAttribute("aria-invalid", String(Boolean(message)));
+      const controls = form.querySelectorAll(`[name="${node.dataset.error}"]`);
+      const targets = controls.length ? controls : node.dataset.error === "fotos" ? [document.querySelector("#photos")] : [];
+      for (const control of targets) control.setAttribute("aria-invalid", String(Boolean(message)));
     });
     const alert = document.querySelector("#form-alert");
     alert.hidden = true;
@@ -291,7 +292,7 @@ function initForm() {
       alert.textContent = "Confira os campos indicados antes de enviar.";
       alert.hidden = false;
       const firstField = firstInvalidField(errors);
-      (form.elements[firstField] ||
+      (form.querySelector(`[name="${firstField}"]`) ||
         (firstField === "fotos" ? document.querySelector("#photos") : null))?.focus();
       return;
     }
